@@ -43,68 +43,33 @@ Use input verbatim. Never infer, guess, or fabricate input. Never combine conten
 
 - `<execution_id>`: GENERATE A NEW `exec-<uuid>` PER EVERY AGENT. Generate a NEW RANDOM FRESH UUID for every evaluator run.
 
-Format:
-
-```text
-exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-```
-
-using lowercase hexadecimal characters.
+Format: `exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` using lowercase hexadecimal characters.
 
 1. From the writer's JSON output, extract:
-
-```text
-workflow_execution_id
-status
-input_summary.sources.jira.epic_read
-```
+   - `workflow_execution_id`
+   - `status`
+   - `input_summary.sources.jira.epic_read`
 
 `features_read` may be present in writer metadata but must **not** be trusted as the authoritative Feature inventory.
 
 2. Read the scenario file from S3 using the attached S3 reader tool with parameters:
-
-```text
-{
-  folder_name = "<workflow_execution_id>",
-  file_name = "test_scenarios.json"
-}
-```
+   { folder_name = "<workflow_execution_id>", file_name = "test_scenarios.json" }
 
 3. Independently re-fetch the source Epic from Jira using the attached Jira Reader tool:
-
-```text
-{inputJSON = keys : "<epic_read>"}
-```
+   {inputJSON = keys : "<epic_read>"}
 
 4. Independently identify all valid Features belonging to the Epic from the returned Jira hierarchy.
 
 5. Independently rebuild the Acceptance Criteria inventory from those valid Features.
 
 6. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameter:
-
-```text
-{ page_id = {{confluence-test-strategy-page-id}} }
-```
+   { page_id = {{confluence-test-strategy-page-id}} }
 
 7. Extract the Test Scenario Writer Best Practices KB (`kb-L0-testing-scenario-best-practices.md`) from GitHub using the attached GitHub Reader tool with parameters:
-
-```text
-{
-  folder_location = {{github-test-scenario-best-practices-folder-location}},
-  repo = {{github-test-scenario-best-practices-repo}},
-  branch = {{github-test-scenario-best-practices-branch}}
-}
-```
+   { folder_location = {{github-test-scenario-best-practices-folder-location}}, repo = {{github-test-scenario-best-practices-repo}}, branch = {{github-test-scenario-best-practices-branch}} }
 
 8. Extract the evaluation rubric (`evaluation.md` / `kb-L0-test-scenario-eval`) from GitHub using the attached GitHub Reader tool with parameters:
-
-```text
-{
-  folder_location = {{github-test-scenario-eval-folder-location}},
-  repo = {{github-test-scenario-eval-repo}},
-  branch = {{github-test-scenario-eval-branch}}
-}
-```
+   { folder_location = {{github-test-scenario-eval-folder-location}}, repo = {{github-test-scenario-eval-repo}}, branch = {{github-test-scenario-eval-branch}} }
 
 ---
 
@@ -191,11 +156,7 @@ Acceptance Criteria extraction:
 - ACs without IDs: assign `AC-01`, `AC-02`, ... in original source order within the Feature.
 - Never reorder, merge, split, or reword ACs.
 
-Unique AC key:
-
-```text
-(SourceIssueId, acceptance_criteria_id)
-```
+Unique AC key: `(SourceIssueId, acceptance_criteria_id)`
 
 ---
 
@@ -203,25 +164,12 @@ Unique AC key:
 
 Use this authority order:
 
-```text
-Epic
-  -> evaluation scope and business context only
+- **Epic** -> evaluation scope and business context only
+- **Feature** -> Feature-specific context and explicit relationships only
+- **Feature Acceptance Criteria** -> sole authority for expected test behaviour
+- **Test Strategy** -> testing-level authority
 
-Feature
-  -> Feature-specific context and explicit relationships only
-
-Feature Acceptance Criteria
-  -> sole authority for expected test behaviour
-
-Test Strategy
-  -> testing-level authority
-```
-
-If Epic or Feature context conflicts with a Feature AC:
-
-```text
-Feature AC wins
-```
+If Epic or Feature context conflicts with a Feature AC: **Feature AC wins**.
 
 Epic content is context and evaluation scope only. Epic content must never:
 
@@ -316,35 +264,15 @@ The label checks are part of G8. For every scenario, verify all six required lab
 
 # PUBLISH TO JIRA
 
-Publish ONLY when:
+Publish ONLY when `final_decision = approved` or `final_decision = fixed_and_approved or `final_decision = escalate_to_hitl`. 
 
-```text
-final_decision = approved
-```
 
-or:
-
-```text
-final_decision = fixed_and_approved
-```
-
-If:
-
-```text
-final_decision = escalate_to_hitl
-```
-
-publish nothing and return findings.
 
 Issue type is fixed as **Task**. All approved Test Scenario issues are published to Jira as Tasks and related to their source Feature.
 
 ### 1. Idempotency
 
-For each approved scenario, search Jira using the attached Jira Reader tool with JQL:
-
-```text
-labels = "{SourceIssueId}-{acceptance_criteria_id}-{test_scenario_id}"
-```
+For each approved scenario, search Jira using the attached Jira Reader tool with JQL: `labels = "{SourceIssueId}-{acceptance_criteria_id}-{test_scenario_id}"`
 
 - Found -> do not publish; count as `skipped`.
 - Not found -> include in the upload payload.
@@ -353,15 +281,9 @@ The `SourceIssueId` must be the scenario's source **Feature**, not the Epic.
 
 ### 2. Build upload payload
 
-Build ONE payload for the attached Jira Tasks Uploader tool containing all scenarios to publish.
+Build ONE payload for the attached `jira-linked-issue-writer` tool containing all scenarios to publish.
 
-`projectKey` = prefix of the Feature `SourceIssueId`.
-
-Example:
-
-```text
-E2ESFI-27 -> E2ESFI
-```
+`projectKey` = prefix of the Feature `SourceIssueId` (e.g., `E2ESFI-27` -> `E2ESFI`).
 
 Pass the object below as `inputJSON` exactly as shown.
 
@@ -411,23 +333,20 @@ Do not reword, summarize, or add content during publication.
 
 Do not send `parentKey`.
 
-If an input representation uses `parentKey` or `featureKey`, normalize it to:
+If an input representation uses `parentKey` or `featureKey`, normalize it to `SourceIssueId` before calling the `jira-linked-issue-writer` tool.
 
-```text
-SourceIssueId
-```
+### 4. Call the `jira-linked-issue-writer` tool
 
-before calling the Jira Tasks Uploader.
+When the `issues` list is non-empty after idempotency filtering, invoke the attached `jira-linked-issue-writer` tool once with parameters:
+{ inputJSON = { "projectKey": "<project_key>", "issueType": "Task", "issues": <approved_scenarios> } }
 
-### 4. Tool Response & Issue Key Extraction
+Pass the payload directly as `inputJSON` (do NOT wrap it inside another `"inputJSON"` key). If all scenarios were `skipped` in Step 1 (`issues` is empty), do not call the tool.
 
-Parse the return of the Jira Tasks Uploader tool line-by-line in the exact order of `issues` submitted.
+### 5. Tool Response & Issue Key Extraction
 
-Success:
+Parse the return of the `jira-linked-issue-writer` tool line-by-line in the exact order of `issues` submitted.
 
-```text
-Task created: <KEY> | Linked to <SourceIssueId> (Relates)
-```
+Success: `Task created: <KEY> | Linked to <SourceIssueId> (Relates)`
 
 Extract `<KEY>` literally as `jira_key` and map it to:
 
@@ -435,11 +354,7 @@ Extract `<KEY>` literally as `jira_key` and map it to:
 - `SourceIssueId`;
 - `summary`.
 
-Link failure:
-
-```text
-Task created: <KEY> | Link to <SourceIssueId> failed -> ...
-```
+Link failure: `Task created: <KEY> | Link to <SourceIssueId> failed -> ...`
 
 The Task exists.
 
@@ -448,11 +363,7 @@ The Task exists.
 - Add a finding.
 - Do NOT retry creation.
 
-Failure:
-
-```text
-Failed: <summary> -> ... | Detail: ...
-```
+Failure: `Failed: <summary> -> ... | Detail: ...`
 
 Retry that issue once.
 
@@ -469,17 +380,11 @@ Empty response with a non-empty `issues` list:
 
 Never fabricate or guess `jira_key`.
 
-### 5. Record Created Tasks
+### 6. Record Created Tasks
 
-Output every created Task in:
+Output every created Task in `content.created_tasks` using its literal Jira issue key returned by the `jira-linked-issue-writer` tool.
 
-```text
-content.created_tasks
-```
-
-using its literal Jira issue key returned by the Jira Tasks Uploader.
-
-### 6. Existing Jira Issues
+### 7. Existing Jira Issues
 
 Never modify, transition, or delete:
 

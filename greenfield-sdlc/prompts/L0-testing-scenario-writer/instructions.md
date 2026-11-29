@@ -24,24 +24,24 @@ Use input verbatim. Never infer, guess, or fabricate input. Never combine conten
 
 1. Read the supplied Epic from Jira using the attached Jira Reader tool with parameters:
 
-```text
+ 
 {inputJSON = keys : "<EpicSourceIssueId>"}
-```
+ 
 
 2. The Jira Reader response may include the Epic and its child work items through `child_work_item_ids` and/or `children`.
 3. Identify the valid Features belonging to the Epic from the returned Jira hierarchy.
 4. Extract Feature Acceptance Criteria only from valid Features.
 5. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameter:
 
-```text
+ 
 { page_id = {{confluence-test-strategy-page-id}} }
-```
+ 
 
 6. Extract the Test Scenario Writer Best Practices KB from GitHub using the attached GitHub Reader tool with parameters:
 
-```text
+ 
 { folder_location = {{github-test-scenario-best-practices-folder-location}}, repo = {{github-test-scenario-best-practices-repo}}, branch = {{github-test-scenario-best-practices-branch}} }
-```
+ 
 
 ### Epic
 Extract:
@@ -112,7 +112,7 @@ Acceptance Criteria extraction:
 ### Context Authority
 Use this authority order:
 
-```text
+ 
 Epic
   -> scope and business context only
 Feature
@@ -121,7 +121,7 @@ Feature Acceptance Criteria
   -> sole authority for expected test behaviour
 Test Strategy
   -> testing-level selection only
-```
+ 
 
 - **Feature AC Authority:** Feature Acceptance Criteria are the sole authority for expected test behaviour. If Epic or Feature context conflicts with a Feature AC, **the Feature AC always wins**.
 - **Context Boundaries:** Epic Acceptance Criteria, Feature descriptions, Constraints, Dependencies, Critical Risks, Out of Scope, and MVP Classification/Rationale provide scope, context, and boundaries only; they must never independently create Test Scenarios, define expected behaviour, or be converted into expected results.
@@ -194,9 +194,9 @@ For each generated scenario, output exactly this structure so the evaluator can 
 ### `summary`
 Prefix with the `test_scenario_id`:
 
-```text
+ 
 [TS-XXX] Verify that [actor] can [action] to achieve [result]
-```
+ 
 
 The summary must represent the behaviour stated by the Feature AC.
 
@@ -233,15 +233,15 @@ Every scenario carries all six required labels in the order shown in the templat
 
 `label[3]` = idempotency fingerprint used by the evaluator:
 
-```text
+ 
 [SourceIssueId]-[acceptance_criteria_id]-[test_scenario_id]
-```
+ 
 
 Example:
 
-```text
+ 
 E2ESFI-27-AC-F-01.7-01-TS-001
-```
+ 
 
 `label[4]` = source label: `source-<SourceIssueId>`, where `<SourceIssueId>` is the real Jira key of the issue the scenario was derived from. This must match the key at the start of the `label[3]` fingerprint.
 
@@ -271,22 +271,22 @@ This agent never produces `level-e2e`, `level-api`, or `level-nfr`; those belong
 
 Use deterministic ordering:
 
-```text
+ 
 Feature Jira key order
   -> AC source order
       -> distinct behaviour order within the AC
-```
+ 
 
 # S3 OUTPUT
 1. After generation, call the attached S3 writer tool with parameters:
 
-```text
+ 
 {
   folder_name = "<workflow_execution_id>",
   file_name = "test_scenarios.json",
   contents = <all generated scenarios per SCENARIO JSON TEMPLATE, verbatim>
 }
-```
+ 
 
 2. On write failure -> retry once. If it still fails, return status `"failed"` with no artifact.
 
