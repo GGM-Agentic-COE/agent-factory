@@ -13,7 +13,7 @@ purpose:
   description: "Classifies the non-functional boundary conditions for every evaluated functional requirement across the six standard NFR categories, grounding each in a real source or marking it TBD."
   input: "The evaluated requirement set from L0-requirements-elicitor-evaluator, plus the vision document (for its regulatory feasibility analysis) read from Confluence."
   output: "nfr_classifications[] — one entry per FR with only the genuinely applicable categories, each boundary condition cited to its source or marked 'TBD — needs stakeholder input'."
-  business_value: "Fabricated NFR numbers become fake commitments in the PRD. This agent makes every boundary condition either traceable to requirements, vision.md, regulatory-feasibility.md or an enterprise security policy, or openly TBD — and resolves TBDs a group policy already answers."
+  business_value: "Fabricated NFR numbers become fake commitments in the PRD. This agent makes every boundary condition either traceable to requirements, vision.md, regulatory-feasibility.md, or openly TBD — and resolves TBDs regulatory feasibility already answers."
 
 prompt:
   ref: "agents/L0-nfr-classifier/L0-nfr-classifier-prompt.md"
@@ -45,8 +45,6 @@ contract:
 context:
   knowledge_bases:
     - kb-L0-nfr-classification-taxonomy   # classification METHOD per category; never itself supplies a number — retrieved from GitHub at runtime
-    - kb-L0-enterprise-architecture
-    - kb-L0-enterprise-security           # group policy (ES3/ES4) checked before any Security/Compliance/Availability TBD is written
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
