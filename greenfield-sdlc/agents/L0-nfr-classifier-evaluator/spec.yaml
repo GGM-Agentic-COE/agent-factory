@@ -10,13 +10,13 @@ metadata:
   created: "2026-10-26"
 
 purpose:
-  description: "Independently re-derives L0-nfr-classifier's NFR classification — category coverage, citation integrity and TBD resolvability — fixes grounded gaps in the JSON, and emits the corrected NFR set with scores and a final decision."
-  input: "L0-nfr-classifier's output (nfr_classifications[]) plus its original input (evaluated requirements and the vision document)."
-  output: "The corrected nfr_classifications[] in the same structure the classifier emits, plus an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
-  business_value: "A TBD left open when a real source already answers it, or a number cited to a source that doesn't support it, flows straight into the PRD. This evaluator catches both, and its corrected JSON — not the raw classifier output — is what L0-prd-composer builds on."
+  description: "Independently re-derives L0-nfr-classifier's NFR classification — category coverage, citation integrity and TBD resolvability — fixes grounded gaps, overwrites <workflow_execution_id>/{product_name}-nfr-classification.json in S3 with the corrected set, and emits scores and a final decision."
+  input: "L0-nfr-classifier's output JSON (workflow_execution_id, status, product_name), the classification and evaluated requirements files read from S3, the vision document from Confluence, and the evaluation file and taxonomy KB from GitHub."
+  output: "The corrected classification file in S3 (same structure the classifier writes), plus JSON carrying its meta points, the S3 location and an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
+  business_value: "A TBD left open when a real source already answers it, or a number cited to a source that doesn't support it, flows straight into the PRD. This evaluator catches both, and its corrected file — not the raw classifier file — is what L0-prd-composer builds on."
 
 prompt:
-  ref: "agents/L0-nfr-classifier-evaluator/L0-nfr-classifier-evaluator-prompt.md"
+  ref: "prompts/L0-nfr-classifier-evaluator/instructions.md"
   version: "1.0.0"
   description: "Re-asks every taxonomy category per FR, verifies each cited source actually supports its boundary condition, checks each TBD against the vision document, fixes grounded gaps, and escalates anything needing new stakeholder input."
 

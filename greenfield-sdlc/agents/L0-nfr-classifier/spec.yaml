@@ -11,12 +11,12 @@ metadata:
 
 purpose:
   description: "Classifies the non-functional boundary conditions for every evaluated functional requirement across the six standard NFR categories, grounding each in a real source or marking it TBD."
-  input: "The evaluated requirement set from L0-requirements-elicitor-evaluator, plus the vision document read from Confluence."
-  output: "nfr_classifications[] — one entry per FR with only the genuinely applicable categories, each boundary condition cited to its source or marked 'TBD — needs stakeholder input'."
+  input: "L0-requirements-elicitor-evaluator's output JSON (workflow_execution_id, status, product_name), the evaluated requirements file read from S3, the vision document from Confluence, and the taxonomy KB from GitHub."
+  output: "{product_name}-nfr-classification.json written to S3 under <workflow_execution_id>/ (nfr_classifications[] — one entry per FR with only the genuinely applicable categories, each boundary condition cited to its source or marked 'TBD — needs stakeholder input'), plus items carrying meta points only and the S3 location in artifacts[0].storage."
   business_value: "Fabricated NFR numbers become fake commitments in the PRD. This agent makes every boundary condition either traceable to requirements or vision.md, or openly TBD — and resolves TBDs the vision already answers."
 
 prompt:
-  ref: "agents/L0-nfr-classifier/L0-nfr-classifier-prompt.md"
+  ref: "prompts/L0-nfr-classifier/instructions.md"
   version: "1.0.0"
   description: "Walks the six taxonomy categories per FR, applies only relevant ones, looks for a grounded number/rule in a fixed source order, and otherwise writes TBD; mechanical self-check only."
 
@@ -32,11 +32,9 @@ contract:
     required_parameters:
       requirements_output: { type: object, description: "L0-requirements-elicitor-evaluator's JSON output — supplies workflow_execution_id, status (must be success) and product_name; the evaluated requirements are read from S3" }
       confluence_vision_page_id: { type: string, description: "Confluence page_id of the approved vision document, passed to tool-L0-confluence-reader" }
-      confluence_vision_page_id: { type: string, description: "Confluence page_id of the vision document" }
       github-nfr-classifier-kb-folder-location: { type: string, description: "GitHub folder holding kb-L0-nfr-classification-taxonomy" }
       github-nfr-classifier-kb-repo-name: { type: string, description: "GitHub repository holding kb-L0-nfr-classification-taxonomy" }
       github-nfr-classifier-kb-branch: { type: string, description: "GitHub branch holding kb-L0-nfr-classification-taxonomy" }
-    optional_parameters:
 
   output:
     $ref: "output_schema.json"   # content.type: "nfr_classification" — schema file not yet created

@@ -10,13 +10,13 @@ metadata:
   created: "2026-10-26"
 
 purpose:
-  description: "Independently verifies L0-requirements-elicitor's requirements are Complete, Verifiable and Consistent, fixes grounded gaps directly in the JSON, and emits the corrected requirement set with scores and a final decision."
-  input: "L0-requirements-elicitor's output (functional_requirements[], compound_splits[]) plus the original vision input for independent coverage re-derivation."
-  output: "The corrected requirement set in the same structure the elicitor emits, plus an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
-  business_value: "The elicitor's self-check only covers Singular and Unambiguous. This evaluator covers the remaining ISO/IEC/IEEE 29148 characteristics, and its corrected JSON, not the raw elicitor output, is what the NFR classifier and PRD composer build on."
+  description: "Independently verifies L0-requirements-elicitor's requirements are Complete, Verifiable and Consistent, fixes grounded gaps, overwrites <workflow_execution_id>/{product_name}-requirements.json in S3 with the corrected set, and emits scores and a final decision."
+  input: "L0-requirements-elicitor's output JSON (workflow_execution_id, status, product_name), the requirements file read from S3, the vision document from Confluence, and the evaluation file and KB from GitHub."
+  output: "The corrected requirements file in S3 (same structure the elicitor writes), plus JSON carrying its meta points, the S3 location and an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
+  business_value: "The elicitor's self-check only covers Singular and Unambiguous. This evaluator covers the remaining ISO/IEC/IEEE 29148 characteristics, and its corrected file, not the raw elicitor file, is what the NFR classifier and PRD composer build on."
 
 prompt:
-  ref: "agents/L0-requirements-elicitor-evaluator/L0-requirements-elicitor-evaluator-prompt.md"
+  ref: "prompts/L0-requirements-elicitor-evaluator/instructions.md"
   version: "1.0.0"
   description: "Re-derives coverage by set membership against vision.md, checks every FR is verifiable and consistent, spot-checks the elicitor's mechanical self-check, fixes grounded gaps, and escalates anything needing new scope judgment."
 

@@ -11,7 +11,7 @@ metadata:
 
 purpose:
   description: "Composes the evaluated functional requirements and evaluated NFR set into one Product Requirements Document, with zero requirements or boundary conditions dropped, and writes it to S3 under <workflow_execution_id>/ for its evaluator."
-  input: "Evaluated requirements from L0-requirements-elicitor-evaluator, the evaluated NFR set from L0-nfr-classifier-evaluator, the human-supplied product_name, and an optional Confluence link to the vision document."
+  input: "L0-nfr-classifier-evaluator's output JSON (workflow_execution_id, status, product_name), the evaluated requirements and NFR classification files read from S3, the vision document from Confluence, kb-L0-prd-template from GitHub, and an optional Confluence link to the vision document."
   output: "{product_name}-prd.md written to S3 under <workflow_execution_id>/, plus items carrying meta points only (keys, counts, per-FR release and NFR/NQ ids, <=150 char summaries) and the S3 location in artifacts[0].storage."
   business_value: "Requirements and NFRs in separate JSON outputs aren't a document a team can review or approve. The PRD is the Phase 1 artifact of record that the planning agents read as their single source of truth, so nothing may be lost or re-interpreted in composing it."
 
@@ -25,7 +25,7 @@ contract:
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-requirements-elicitor-evaluator, L0-nfr-classifier-evaluator]   # always the EVALUATED outputs, never the raw core-agent outputs
+    accepts_from_agents: [L0-nfr-classifier-evaluator]   # the evaluated files of both Phase 1 evaluators are read from S3, never the raw generator files
     accepts_direct_input: false
     accepts_file_upload:
       enabled: false

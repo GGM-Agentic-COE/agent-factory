@@ -6,44 +6,50 @@ An approved vision is a direction, not something a team can build or test
 against. This agent is the first step of Phase 1: it turns the approved
 vision document into a set of functional requirements that are each
 Singular, Traceable, and Unambiguous. It refuses to run unless the vision
-carries a recorded Product Lead approval, so nothing downstream is built on
-an unapproved vision.
+carries a recorded approval, so nothing downstream is built on an unapproved
+vision.
 
 ## What does it do?
 
-Accepts the approved vision document (read from Confluence) and produces:
+Reads the vision document from Confluence and writes the full requirement
+set to S3 as `<workflow_execution_id>/{product_name}-requirements.json`:
+- **product_name** — taken from the vision document's title
+  (`<product_name>-vision.md`)
 - **functional_requirements[]** — one object per atomic, testable capability:
   - `id` (FR-001, FR-002...), `title`, and the `statement` carried verbatim
-  - `citation` to the exact vision.md section the FR came from
+  - `citation` to the exact vision section the FR came from
   - 2-3 `acceptance_criteria` derived directly from the statement
   - `depends_on` (another FR-id or "None"), `priority` (High / Medium / Low)
   - `notes` when the FR came from splitting a compound clause
   - `confidence` and `reasoning`
-- **compound_splits[]** — every vision.md clause that bundled two or more
+- **compound_splits[]** — every vision clause that bundled two or more
   independently testable capabilities, with the FR-ids it was split into
 
-It writes nothing to any store. The JSON output is the artifact of record;
-there is no requirements.md document.
+The S3 file is the artifact of record. The JSON output carries meta points
+only (product_name, counts, FR ids and titles, a short summary) and the S3
+location — never statements or acceptance criteria.
 
 ## How does it work?
 
-1. Generates a new `workflow_execution_id` (it is the first agent in the
-   Phase 1 run) and a fresh `execution_id`
-2. Reads the vision document via `tool-L0-confluence-reader` using the
-   supplied page_id
-3. Validates the precondition: if the vision did not succeed or has no
-   approval comment, returns INSUFFICIENT_CONTEXT and stops
-4. Reads every section of the vision, one by one, and
-   extracts one FR per testable capability
-5. Splits any compound clause into separate FRs and records the split in
-   `compound_splits[]`
-6. Cites every FR to the vision.md section it came from
-7. Retrieves `kb-L0-requirements-quality-standard` from GitHub and runs a
-   mechanical self-check only: no unqualified vague terms, no remaining
-   compound clauses, sequential IDs, every FR cited
-8. Emits the JSON and a plain-text execution summary. Deeper checks
-   (coverage, testability, consistency) are left to
+Tool calls happen in a fixed order, stated at the top of the prompt's
+INSTRUCTIONS:
+1. Reads the vision document with `tool-L0-confluence-reader`
+   (`page_id` = `confluence_vision_page_id`)
+2. Takes `product_name` from the vision document's title — no tool call
+3. Reads `kb-L0-requirements-quality-standard` with the GitHub reader
+4. Generates a new `workflow_execution_id` (it is the first agent in the
+   run, so the id starts here and every later agent copies it) and a fresh
+   `execution_id`
+5. Validates the precondition: if the vision did not succeed or has no
+   approval comment, returns INSUFFICIENT_CONTEXT and writes nothing
+6. Reads every section of the vision, one by one, and extracts one FR per
+   testable capability; splits compound clauses and records each split
+7. Runs a mechanical self-check only against the KB: no unqualified vague
+   terms, no remaining compound clauses, sequential IDs, every FR cited.
+   Deeper checks (coverage, testability, consistency) are left to
    `L0-requirements-elicitor-evaluator`
+8. Writes the requirements file once with `tool-L0-s3-writer` (one retry on
+   error; a location is never reported unless the tool confirmed it)
 
 ## Input
 
@@ -59,19 +65,24 @@ there is no requirements.md document.
 ## Output
 
 - **Type:** `requirements`
-- **Items:** `functional_requirements[]`, `compound_splits[]`
-- **Metadata:** every FR carries `citation`, `confidence` and `reasoning`
+- **Items:** `product_name`, `counts`, `functional_requirements[]`
+  (`id`, `title` only), `summary` (<=150 chars)
+- **Artifacts:** `{product_name}-requirements.json`, `storage.provider: s3`,
+  `storage.folder` = `<workflow_execution_id>`, `storage.location` =
+  `<bucket>/<key>` (null if the write failed)
 - **Summary:** FR count and splits made, which clauses were split and why,
-  self-check changes, KB consulted, guardrails, tools invoked, gaps flagged
+  self-check changes, the S3 location, KB consulted, guardrails, tools
+  invoked, gaps flagged
 
 ## Composition
 
 ```
+prompts/L0-requirements-elicitor/instructions.md
 agents/L0-requirements-elicitor/
-├── L0-requirements-elicitor-prompt.md
 ├── spec.yaml
 └── README.md
 ```
 
-Upstream: Phase 0 human approval gate (approved vision in Confluence).
-Downstream: `L0-requirements-elicitor-evaluator`.
+Upstream: the vision's human approval gate (approved vision in Confluence).
+Downstream: `L0-requirements-elicitor-evaluator` (reads the requirements
+file from S3).
