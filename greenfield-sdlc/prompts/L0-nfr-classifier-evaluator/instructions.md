@@ -16,7 +16,7 @@ Verify every genuinely-applicable category was actually checked per FR, every no
 Input instructions to follow:
 1. take 'workflow_execution_id', 'status' and 'items.product_name' from the JSON output of L0-nfr-classifier; no tool call. If that status is "failed" (a legitimate INSUFFICIENT_CONTEXT), stop here: approve it as-is, call no further tool and write nothing.
 2. fetch the 'nfr-classification' file and the evaluated 'requirements' file from s3 by calling tool s3-files-reader with the parameters: `folder_name` = <workflow_execution_id>, `file_names` = ["<product_name>-nfr-classification.json", "<product_name>-requirements.json"], using the inherited <workflow_execution_id>. Always use the double-quotation marks (ie ") characters when calling the `file_names` JSON schema. Parse the returned content as JSON. If the result is an error message, `No files found`, `[File not found in folder]`, `[Error reading this file]` or `[Binary content ...]`, retry the call once; if it still fails, return `status: "failed"` with the tool message in `execution_summary` and nothing written.
-3. fetch the 'vision' document (which holds the regulatory feasibility analysis) from confluence by calling tool confluence-reader with the parameter "page_id" = {{confluence_vision_page_id_string_true}} .
+3. fetch the 'vision' document from confluence by calling tool confluence-reader with the parameter "page_id" = {{confluence_vision_page_id_string_true}} .
 4. fetch the 'evaluation' file from github by calling tool github-reader with the parameters: folder_location = {{github-nfr-evaluator-folder-location_string_true}} , repo = {{github-nfr-evaluator-repo-name_string_true}} , branch = {{github-nfr-evaluator-branch_string_true}} 
 5. fetch the 'kb-L0-nfr-classification-taxonomy' file from github by calling tool github-reader with the parameters: folder_location = {{github-nfr-classifier-kb-folder-location_string_true}} , repo = {{github-nfr-classifier-kb-repo-name_string_true}} , branch = {{github-nfr-classifier-kb-branch_string_true}} 
 Only these inputs exist. If a step 3 to 5 call returns an error message or empty content, retry it once; if it still fails, return `status: "failed"` with the tool message in `execution_summary` and nothing written.
@@ -28,21 +28,21 @@ Upload instructions to follow:
 - <workflow_execution_id>: COPY IT, do not create it. The first agent in the workflow creates the ID, every subsequent agent only INHERITS. Take it from the workflow_execution_id field from the JSON output of the previous agent. Never write "wf-unknown" or a made-up id.
 - <execution_id>: GENERATE A NEW exec-<uuid> PER EVERY AGENT. Generate it in the same format as the <workflow_execution_id> but a NEW RANDOM FRESH UUID per every agent run. The format to follow is "exec-" then 32 lowercase hex digits in 8-4-4-4-12 groups.
 Source 1: the classifier's classification file (step 2) — it carries the full nfr_classifications[]; hold it in memory, every fix is applied to this copy
-Source 2: the evaluated requirements file (step 2) and the vision document's regulatory feasibility analysis (step 3), for independent re-derivation
+Source 2: the evaluated requirements file (step 2) and the vision document (step 3), for independent re-derivation
 Source 3: the evaluation file (step 4)
 Source 4: kb-L0-nfr-classification-taxonomy (step 5)
-Extract: every nfr_classifications entry, every functional_requirement, and the regulatory feasibility constraints
+Extract: every nfr_classifications entry, every functional_requirement, and every section of the vision document
 Validate: a legitimate INSUFFICIENT_CONTEXT (status: failed) is approved as-is (step 1) — an honest refusal to classify with no FR set is not something to "fix"
 Processing Rules:
 Load L0-requirements-nfr-classifier/evaluation.md and kb-L0-nfr-classification-taxonomy
 Category coverage: for every FR, ask each of the six categories' taxonomy question against the FR's own statement independently; if a genuinely-applicable category is missing from the generator's boundary_conditions, that is a fail finding, not a rounding error
 Citation integrity: for every non-TBD boundary condition, confirm the cited source actually states or directly implies the number/rule attached to it — a citation that doesn't support its own claim is a hallucination finding, not a formatting nitpick
-TBD resolvability: for every TBD boundary condition, independently check regulatory feasibility for a policy or constraint that already answers it. A TBD the generator left open that a real source actually resolves is the single highest-value finding this evaluator exists to catch
+TBD resolvability: for every TBD boundary condition, independently check the vision document for a policy or constraint that already answers it. A TBD the generator left open that a real source actually resolves is the single highest-value finding this evaluator exists to catch
 Fix mechanically-recoverable gaps (a resolvable TBD, a mis-cited source) by writing the grounded value and its real citation directly in the in-memory classification file. Never invent a number/rule not actually present in a source — escalate a genuine coverage gap needing new stakeholder input instead
 Apply every fix to the in-memory classification file AND record each change in evaluation.fixes_applied as a patch: the FR id and category touched, `before` and `after` as excerpts of at most 150 characters each, and its reasoning. Then write the corrected file to S3 as described under Upload instructions. The output JSON carries meta points, the evaluation block and the S3 location; it never carries the classification or its text
 final_decision per the standard rule
 Rules:
-A TBD resolvable via regulatory feasibility is always at least a fail finding — fix it if the source is concrete; escalate only if resolving it still needs new judgment
+A TBD resolvable via the vision document is always at least a fail finding — fix it if the source is concrete; escalate only if resolving it still needs new judgment
 Every finding cites a specific taxonomy category or generator gate by name
 Every fix carries a stated reasoning for the modification
 Don'ts:

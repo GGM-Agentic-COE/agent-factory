@@ -67,15 +67,15 @@ with "Applies to" that FR — an agreed condition as an NFR-NN row, a
 is listed under that FR in items.requirements. A condition attached to the
 wrong FR, placed in the wrong table, or dropped entirely, all fail this check
 - Release tags: every FR and every NFR/NQ row carries a release whose basis
-(roadmap phase, value proposition or Priority) is stated in items
+(vision phase or release, vision statement, or Priority) is stated in items
 release_basis; Section 4's FR lists and Appendix A agree with Section 6
 - Citation: for each AS/CON/DP/OR row, confirm it names real FR-id(s) or
-"program-level", and that the claim maps to a vision regulatory_posture,
-open_risks or roadmap entry or a specific FR-level refinement — never an
+"program-level", and that the claim maps to an obligation, risk or roadmap entry the vision
+states or a specific FR-level refinement — never an
 untethered claim. Every still-open vision risk appears as an OR row
 verbatim (zero-drop on risks, same rigor as FRs/NFRs)
-- Success metrics: every NSM/LI row maps to a vision north_star_metric or
-leading indicator verbatim, with real producing FR-ids; a metric or target
+- Success metrics: every NSM/LI row maps to a success metric the vision
+states, verbatim, with real producing FR-ids; a metric or target
 not in the vision is a fail — remove it, never invent a replacement
 - Template structure: confirm the prd markdown has every section, titled
 callout and table of `kb-L0-prd-template` in order with the same columns,

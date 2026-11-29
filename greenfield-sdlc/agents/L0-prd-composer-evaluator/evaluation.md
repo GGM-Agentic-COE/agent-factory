@@ -16,22 +16,22 @@ at runtime, not duplicated here).
       TBD), not by a total-row-count comparison that could mask a swap
       between FRs.
 - [ ] Every FR's and NFR/NQ row's release tag was checked for a stated basis
-      (roadmap phase, value proposition or Priority), not accepted on trust.
+      (vision phase or release, vision statement, or Priority), not accepted on trust.
 - [ ] Every carried-forward field (Statement, Traces to, Compound
       Requirements Split) was diffed word-for-word against its source
       document — verbatim means verbatim, not paraphrased.
 
 ### Narrative Section Grounding (→ Faithfulness, Hallucination)
 - [ ] Every AS/CON/DP/OR finding cites the specific vision.md
-      constraint_id/open_risk id or FR-NNN it should trace to — not a vague
+      obligation, risk or FR-NNN it should trace to — not a vague
       impression.
 - [ ] Every Risk present in vision.md was checked for presence in prd.md's
       OR rows verbatim (zero-drop on risks, same rigor as FRs/NFRs).
 - [ ] Any new AS, CON, DP or OR row not present in vision.md was
       checked to genuinely originate from a specific FR the composer had
       in front of it — not invented to fill out the section.
-- [ ] Every NSM/LI metric and target was checked against vision.md's
-      north_star_metrics and leading indicators — none accepted because it
+- [ ] Every NSM/LI metric and target was checked against the success metrics
+      vision.md states — none accepted because it
       "sounds like" a metric the product would track.
 
 ### Template Conformance (→ Consistency)
@@ -43,12 +43,12 @@ at runtime, not duplicated here).
 - [ ] Every Out of Scope entry was checked against the actual FR set in
       requirements.md to confirm no FR covers it, even partially — not
       accepted because it "sounds like" it's out of scope.
-- [ ] Every Out of Scope entry traces to a specific vision.md section or
-      Roadmap phase — not a vague impression of what the product probably
+- [ ] Every Out of Scope entry traces to a specific vision.md statement or
+      phase — not a vague impression of what the product probably
       doesn't do yet.
 - [ ] "None identified..." was only accepted after confirming the FR set
-      genuinely exhausts vision.md's Problem/Value Proposition/Roadmap
-      Outline for this phase — not accepted by default.
+      genuinely exhausts what vision.md scopes
+      for this phase — not accepted by default.
 
 ### Glossary Verification (→ Faithfulness, Hallucination)
 - [ ] Every Glossary term was confirmed to actually recur (>1 occurrence)

@@ -51,7 +51,7 @@ invents nothing and writes nothing to Confluence or any other store.
 4. Reads `kb-L0-prd-template` from GitHub with the GitHub reader tool
 5. Carries every FR and NFR boundary condition forward verbatim, in the same
    order; TBD conditions become NQ rows
-6. Tags each FR's release from the vision roadmap/value proposition (Priority
+6. Tags each FR's release from the phases or releases the vision defines (Priority
    as a secondary signal); NFR rows inherit their FR's release unless the
    source frames them as later-phase
 7. Builds the context, compliance, metrics, assumption, dependency and risk

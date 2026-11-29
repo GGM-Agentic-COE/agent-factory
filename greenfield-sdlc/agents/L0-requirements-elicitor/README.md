@@ -33,8 +33,7 @@ there is no requirements.md document.
    supplied page_id
 3. Validates the precondition: if the vision did not succeed or has no
    approval comment, returns INSUFFICIENT_CONTEXT and stops
-4. Reads the vision section by section (Problem, Target Users, Value
-   Proposition, Regulatory Posture, Roadmap Outline, North-Star Metrics) and
+4. Reads every section of the vision, one by one, and
    extracts one FR per testable capability
 5. Splits any compound clause into separate FRs and records the split in
    `compound_splits[]`

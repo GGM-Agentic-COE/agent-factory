@@ -36,8 +36,8 @@ output.
    FR's statement; a missing applicable category is a fail finding
 5. **Citation integrity:** confirms every non-TBD boundary condition's
    source actually states or directly implies the value
-6. **TBD resolvability:** checks every TBD against the regulatory
-   feasibility analysis — a TBD a real source already answers is the
+6. **TBD resolvability:** checks every TBD against the vision
+   document — a TBD a real source already answers is the
    highest-value finding
 7. Fixes grounded gaps in the JSON (a resolvable TBD, a mis-cited source);
    never invents a number — escalates gaps that need stakeholder input
@@ -48,7 +48,7 @@ output.
 
 - **Source:** agent_output from `L0-nfr-classifier`
 - **Required:** `original_input` — the classifier's input
-  (`requirements_output`, `regulatory_feasibility_output`)
+  (`requirements_output` and the vision document)
 - **Required:** `generator_output` — the classifier's JSON output
 - **Required:** `github-nfr-evaluator-folder-location`,
   `github-nfr-evaluator-repo-name`, `github-nfr-evaluator-branch` — where

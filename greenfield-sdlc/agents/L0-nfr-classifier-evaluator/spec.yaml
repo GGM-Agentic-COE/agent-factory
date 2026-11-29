@@ -11,14 +11,14 @@ metadata:
 
 purpose:
   description: "Independently re-derives L0-nfr-classifier's NFR classification — category coverage, citation integrity and TBD resolvability — fixes grounded gaps in the JSON, and emits the corrected NFR set with scores and a final decision."
-  input: "L0-nfr-classifier's output (nfr_classifications[]) plus its original input (evaluated requirements and regulatory feasibility analysis)."
+  input: "L0-nfr-classifier's output (nfr_classifications[]) plus its original input (evaluated requirements and the vision document)."
   output: "The corrected nfr_classifications[] in the same structure the classifier emits, plus an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
   business_value: "A TBD left open when a real source already answers it, or a number cited to a source that doesn't support it, flows straight into the PRD. This evaluator catches both, and its corrected JSON — not the raw classifier output — is what L0-prd-composer builds on."
 
 prompt:
   ref: "agents/L0-nfr-classifier-evaluator/L0-nfr-classifier-evaluator-prompt.md"
   version: "1.0.0"
-  description: "Re-asks every taxonomy category per FR, verifies each cited source actually supports its boundary condition, checks each TBD against regulatory feasibility, fixes grounded gaps, and escalates anything needing new stakeholder input."
+  description: "Re-asks every taxonomy category per FR, verifies each cited source actually supports its boundary condition, checks each TBD against the vision document, fixes grounded gaps, and escalates anything needing new stakeholder input."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -56,7 +56,7 @@ context:
     - gr-L3-agent-rate-limit
   tools:
     - tool-L0-s3-files-reader            # reads the classification and evaluated requirements files from <workflow_execution_id>/ in one call — never lists the folder
-    - tool-L0-confluence-reader          # reads the vision document's regulatory feasibility analysis
+    - tool-L0-confluence-reader          # reads the vision document
     - tool-L0-github-reader-using-PAT    # reads the evaluation file and the taxonomy KB; tool-L0-github-reader-using-app takes the same parameters if that variant is deployed instead
     - tool-L0-s3-writer                  # overwrites <workflow_execution_id>/{product_name}-nfr-classification.json once with the corrected version
 

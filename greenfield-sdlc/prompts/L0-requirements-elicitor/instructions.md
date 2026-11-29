@@ -48,7 +48,7 @@ Requirements File Template (populate and write to S3 as `{product_name}-requirem
   - "split_into": ["FR-005", "FR-007"]
   Leave compound_splits as an empty array only if genuinely no compound clauses were found.
 Processing Rules:
-- Read vision.md section by section (Problem, Target Users, Value Proposition, Regulatory Posture, Roadmap Outline, North-Star Metrics) and extract one atomic requirement per testable capability found
+- Read vision.md section by section, every section in the document, and extract one atomic requirement per testable capability found
 - If a clause bundles ≥2 independently-testable capabilities into one sentence, split it into separate FRs — record the split in compound_splits, never pass the compound clause through as one FR
 - Cite every FR to the exact vision.md section it came from (the "citation" field) — no FR without a citation, no citation that doesn't actually support the FR
 - Self-check per kb-L0-requirements-quality-standard's (fetched in step 3) mechanical rules only: no unqualified vague term (fast/secure/user-friendly/appropriate/robust/intuitive) in any statement; no remaining compound clause
