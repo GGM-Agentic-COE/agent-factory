@@ -28,12 +28,12 @@ not duplicated here).
       the number/rule is confirmed to appear in that source verbatim (or as
       a direct logical consequence of it) — not merely "plausible."
 - [ ] Every Compliance-category boundary condition traces only to
-      regulatory-feasibility.md or kb-L0-enterprise-security, never to an
+      the vision document, never to an
       unsupported inference from the FR statement alone.
 
 ### TBD Verification (→ Faithfulness, Consistency)
-- [ ] Every TBD was independently re-checked against regulatory-feasibility.md
-      and kb-L0-enterprise-security before being accepted as genuinely open.
+- [ ] Every TBD was independently re-checked against the vision document
+      before being accepted as genuinely open.
 - [ ] The Coverage Summary's TBD count (if present) matches an actual count
       of "TBD — needs stakeholder input" rows, not an estimate.
 

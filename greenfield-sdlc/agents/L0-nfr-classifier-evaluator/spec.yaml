@@ -10,15 +10,15 @@ metadata:
   created: "2026-10-26"
 
 purpose:
-  description: "Independently re-derives L0-nfr-classifier's NFR classification — category coverage, citation integrity and TBD resolvability — fixes grounded gaps in the JSON, and emits the corrected NFR set with scores and a final decision."
-  input: "L0-nfr-classifier's output (nfr_classifications[]) plus its original input (evaluated requirements and regulatory feasibility analysis)."
-  output: "The corrected nfr_classifications[] in the same structure the classifier emits, plus an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
-  business_value: "A TBD left open when a real source already answers it, or a number cited to a source that doesn't support it, flows straight into the PRD. This evaluator catches both, and its corrected JSON — not the raw classifier output — is what L0-prd-composer builds on."
+  description: "Independently re-derives L0-nfr-classifier's NFR classification — category coverage, citation integrity and TBD resolvability — fixes grounded gaps, overwrites <workflow_execution_id>/{product_name}-nfr-classification.json in S3 with the corrected set, and emits scores and a final decision."
+  input: "L0-nfr-classifier's output JSON (workflow_execution_id, status, product_name), the classification and evaluated requirements files read from S3, the vision document from Confluence, and the evaluation file and taxonomy KB from GitHub."
+  output: "The corrected classification file in S3 (same structure the classifier writes), plus JSON carrying its meta points, the S3 location and an evaluation block (scores, findings, fixes_applied with before/after and reasoning, final_decision)."
+  business_value: "A TBD left open when a real source already answers it, or a number cited to a source that doesn't support it, flows straight into the PRD. This evaluator catches both, and its corrected file — not the raw classifier file — is what L0-prd-composer builds on."
 
 prompt:
-  ref: "agents/L0-nfr-classifier-evaluator/L0-nfr-classifier-evaluator-prompt.md"
+  ref: "prompts/L0-nfr-classifier-evaluator/instructions.md"
   version: "1.0.0"
-  description: "Re-asks every taxonomy category per FR, verifies each cited source actually supports its boundary condition, checks each TBD against regulatory feasibility, fixes grounded gaps, and escalates anything needing new stakeholder input."
+  description: "Re-asks every taxonomy category per FR, verifies each cited source actually supports its boundary condition, checks each TBD against the vision document, fixes grounded gaps, and escalates anything needing new stakeholder input."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -30,8 +30,8 @@ contract:
     accepts_file_upload:
       enabled: false
     required_parameters:
-      original_input: { type: object, description: "The input L0-nfr-classifier received — requirements_output and regulatory_feasibility_output, used for independent re-derivation" }
-      generator_output: { type: object, description: "L0-nfr-classifier's JSON output (nfr_classifications[])" }
+      generator_output: { type: object, description: "L0-nfr-classifier's JSON output — supplies workflow_execution_id, status and product_name; the classification and evaluated requirements are read from S3" }
+      confluence_vision_page_id: { type: string, description: "Confluence page_id of the approved vision document, passed to tool-L0-confluence-reader" }
       github-nfr-evaluator-folder-location: { type: string, description: "GitHub folder holding the classifier's evaluation file" }
       github-nfr-evaluator-repo-name: { type: string, description: "GitHub repository holding the classifier's evaluation file" }
       github-nfr-evaluator-branch: { type: string, description: "GitHub branch holding the classifier's evaluation file" }
@@ -55,8 +55,10 @@ context:
     - gr-L1-tool-permissions
     - gr-L3-agent-rate-limit
   tools:
+    - tool-L0-s3-files-reader            # reads the classification and evaluated requirements files from <workflow_execution_id>/ in one call — never lists the folder
+    - tool-L0-confluence-reader          # reads the vision document
     - tool-L0-github-reader-using-PAT    # reads the evaluation file and the taxonomy KB; tool-L0-github-reader-using-app takes the same parameters if that variant is deployed instead
-    # read-only — all corrections live in the JSON output; nothing is written to any external store
+    - tool-L0-s3-writer                  # overwrites <workflow_execution_id>/{product_name}-nfr-classification.json once with the corrected version
 
 quality:
   evaluation_ref: "evaluation.md"   # THIS evaluator's own meta-quality bar, not the classifier's rubric

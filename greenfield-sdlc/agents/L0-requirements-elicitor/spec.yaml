@@ -12,13 +12,13 @@ metadata:
 purpose:
   description: "Converts an approved vision document into a set of atomic, traceable functional requirements, splitting every compound clause into separate FRs."
   input: "The approved vision document (read from Confluence by page_id), including its Product Lead approval comment."
-  output: "functional_requirements[] (FR-NNN, verbatim statement, citation, acceptance criteria, dependency, priority) and compound_splits[], emitted as JSON only."
+  output: "{product_name}-requirements.json written to S3 under <workflow_execution_id>/ (functional_requirements[] with FR-NNN, verbatim statement, citation, acceptance criteria, dependency, priority; compound_splits[]), plus items carrying meta points only (product_name, counts, FR ids and titles) and the S3 location in artifacts[0].storage."
   business_value: "A vision is not buildable until it is broken into singular, testable, traceable requirements. This agent opens Phase 1 and refuses to run without a recorded human approval of the vision, so nothing downstream is built on an unapproved direction."
 
 prompt:
-  ref: "agents/L0-requirements-elicitor/L0-requirements-elicitor-prompt.md"
+  ref: "prompts/L0-requirements-elicitor/instructions.md"
   version: "1.0.0"
-  description: "Reads vision.md section by section, extracts one atomic FR per testable capability, splits compound clauses, cites every FR to its vision.md section, and runs a mechanical self-check against kb-L0-requirements-quality-standard."
+  description: "Reads every section of the vision, generates the workflow_execution_id, extracts one atomic FR per testable capability, splits compound clauses, cites every FR to its vision.md section, runs a mechanical self-check against kb-L0-requirements-quality-standard, and writes the requirement set to S3."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -52,7 +52,7 @@ context:
   tools:
     - tool-L0-confluence-reader          # reads the approved vision document
     - tool-L0-github-reader-using-PAT    # reads kb-L0-requirements-quality-standard; tool-L0-github-reader-using-app takes the same folder_location/repo/branch parameters if that variant is deployed instead
-    # read-only — this agent writes nothing to any store; the JSON output is the artifact of record
+    - tool-L0-s3-writer                  # writes <workflow_execution_id>/{product_name}-requirements.json once; the output JSON carries meta points and the location only
 
 quality:
   evaluation_ref: "evaluation.md"   # generator rubric loaded by L0-requirements-elicitor-evaluator (S6) — not yet present in this folder
