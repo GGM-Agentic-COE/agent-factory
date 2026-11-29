@@ -1,11 +1,11 @@
 # L0 Test Scenario — Evaluation Criteria
 
-**Knowledge Base:** kb-L0-test-scenario-eval  
+**Knowledge Base:** kb-L0-test-scenario-eval (retrieved from GitHub)  
 **Consumed by:** L0-testing-scenario-evaluator  
-**Companion KB:** Test Scenario Writer Best Practices KB (shared with `L0-test-scenario-writer`; detailed writing rules and examples, including Section 9 for `level-api`)  
+**Companion KB:** Test Scenario Writer Best Practices KB (retrieved from GitHub; shared with `L0-test-scenario-writer`; detailed writing rules and examples, including Section 9 for `level-api`)  
 **Purpose:** Rubric for independently evaluating Test Scenarios produced by `L0-test-scenario-writer` and `L0-e2e-scenario-writer`. Every criterion is binary pass/fail. The evaluator must re-derive results from freshly fetched Jira and Confluence data. Never trust the writer's Feature inventory, AC inventory, scenario content, or self-assessment.
 
-**Source artifacts:** Scenario file from Blob Storage (`<wf-execution-id>/test_scenarios.json`), source Epic and its valid child Features + Feature ACs (Jira Reader), and the Test Strategy (Confluence Reader: Test Levels table, Test Types `Functional acceptance` row, TP-04 only).
+**Source artifacts:** Scenario file from S3 (`<workflow_execution_id>/test_scenarios.json`), source Epic and its valid child Features + Feature ACs (Jira Reader), the Test Strategy (Confluence Reader: Test Levels table, Test Types `Functional acceptance` row, TP-04 only), and the Test Scenario Writer Best Practices KB (GitHub Reader).
 
 HLD, LLD, API contracts, and code are out of bounds.
 
@@ -78,7 +78,7 @@ The level label is independent of `testing_level`. Neither is derived from the o
 | Duplicate AC keys identified | Every duplicate `(SourceIssueId, AC ID)` in source is identified | Duplicate missed |
 | INSUFFICIENT_CONTEXT genuine | If writer halted, the stated reason holds against re-fetched sources | Writer halted although sources were sufficient |
 
-**Evaluation method:** Re-fetch the source Epic from Jira. Independently discover valid Features beneath it. Exclude non-Feature children and existing generated Test Scenario Tasks. Rebuild the AC inventory keyed on `(SourceIssueId, AC ID)`. Diff the rebuilt inventory against scenarios in the Blob file.
+**Evaluation method:** Re-fetch the source Epic from Jira. Independently discover valid Features beneath it. Exclude non-Feature children and existing generated Test Scenario Tasks. Rebuild the AC inventory keyed on `(SourceIssueId, AC ID)`. Diff the rebuilt inventory against scenarios in the S3 file.
 
 The writer's `features_read` output is informational only and is never authoritative.
 
@@ -196,7 +196,7 @@ Never infer Integration solely from Epic membership, shared pillar, conceptual s
 | Summary format | Summary starts with `[TS-XXX] Verify that` using its own `test_scenario_id` | Missing or mismatched prefix |
 | Label exact | `label` contains exactly `ai-generated`, the agent label (`L0-test-scenario-writer` or `L0-e2e-scenario-writer`), the hyphenated layer label (e.g. `L2-Service`), and the trace-ID fingerprint `[SourceIssueId]-[acceptance_criteria_id]-[test_scenario_id]` | Missing, reordered, or mismatched label; `source-*` or level labels evaluated in G9 |
 | TS-ID ordering | `TS-001...` sequential per Feature; Features ascending by Jira key; ACs source order; behaviours AC order | Gaps, duplicates, cross-Feature numbering, or nondeterministic ordering |
-| Blob file valid | `test_scenarios.json` parses as JSON and contains only scenario objects | Malformed/unparseable file or unrelated content |
+| S3 file valid | `test_scenarios.json` parses as JSON and contains only scenario objects | Malformed/unparseable file or unrelated content |
 
 **Evaluation method:** Schema-check every scenario. Verify `issueType = Task`, `SourceIssueId`, absence of `parentKey`, `Integration Point` presence only on `level-api`, deterministic ordering, labels, and fingerprints.
 
@@ -222,7 +222,7 @@ Never infer Integration solely from Epic membership, shared pillar, conceptual s
 | E2E no step duplication | `level-e2e` scenarios only: the Navigable Path and Expected Result are not copied or trivially paraphrased from an existing Feature-level scenario | Steps or result duplicated from a Feature scenario |
 | E2E per-Epic cap | `level-e2e` scenarios only: no Epic has more than five `level-e2e` scenarios in the evaluated set | More than five `level-e2e` scenarios present for a single Epic |
 
-**Evaluation method:** For every scenario, extract the `label` array from the Blob file. Locate the trace-ID fingerprint, the `source-*` entry, and the level label. Re-fetch the source issue from Jira using the key from the `source-*` label and record its issue type. Compare the level label against the issue type mapping. For `level-api` scenarios, compare the AC text, the named components, the `Integration Point`, and the Expected Result against the re-fetched Feature, its ACs, and the Test Strategy, following Section 9 of the Test Scenario Writer Best Practices KB. For `level-e2e` scenarios, additionally cross-check the scenario's Navigable Path and SourceIssueId against the valid Feature inventory and existing Feature-level scenarios.
+**Evaluation method:** For every scenario, extract the `label` array from the S3 file. Locate the trace-ID fingerprint, the `source-*` entry, and the level label. Re-fetch the source issue from Jira using the key from the `source-*` label and record its issue type. Compare the level label against the issue type mapping. For `level-api` scenarios, compare the AC text, the named components, the `Integration Point`, and the Expected Result against the re-fetched Feature, its ACs, and the Test Strategy, following Section 9 of the Test Scenario Writer Best Practices KB. For `level-e2e` scenarios, additionally cross-check the scenario's Navigable Path and SourceIssueId against the valid Feature inventory and existing Feature-level scenarios.
 
 The trace-ID fingerprint must already be present before any source or level label check is performed. Checks for source key consistency, source existence, and level-type match are always derived from freshly fetched Jira data, never from the writer's metadata.
 
