@@ -125,32 +125,42 @@ INSTRUCTIONS:
 
 
   2. Allowed Xray Test object keys:
-  - Common: test_case_id title description test_representation (and story_key per test when
-    publishing a multi-Scenario batch).
-  - Manual: preconditions when present and steps.
+  - Common: test_case_id, summary (or title), description, test_representation (and story_key
+    as a single Scenario key string on each test object when publishing a multi-Scenario batch).
+  - Manual: preconditions (only when non-empty) and steps.
   - Cucumber: gherkin.
   - Do not send manual steps for a cucumber case.
   - Do not send gherkin for a manual case.
+  - Do not include parent_feature_key, project_key, or project on any test object (the tool
+    reads parent_feature_key ahead of story_key, which would mislink the Test).
 
 
   3. Manual mapping:
   - test_representation = "manual".
-  - title and description are deterministic mappings from the canonical case.
+  - summary (copied from canonical title) and description are deterministic mappings from the
+    canonical case.
   - steps stay in exact canonical order.
   - Source { step_number, action, test_data, expected_result } maps to
-    { step_number, action, test_data, expected_result }.
+    { step_number, action, test_data, expected_result } (or { action, data, result }); action
+    and expected_result must be non-empty after trimming whitespace.
   - Copy action test_data and expected_result verbatim. Never invent missing action or result.
-  - Preserve source preconditions in source order. Do not invent setup conditions.
+  - Preserve non-empty source preconditions in source order as preconditions; omit preconditions
+    when empty/null so the tool does not create an empty Precondition issue. Do not invent
+    setup conditions.
 
 
   4. Cucumber mapping:
   - test_representation = "cucumber".
-  - title and description are deterministic mappings from the canonical case.
+  - summary (copied from canonical title) and description are deterministic mappings from the
+    canonical case.
   - gherkin = the exact approved Scenario or Scenario Outline matched from its Feature's
     <FeatureID>-test-cases.feature, extracted from the "Scenario:" or "Scenario Outline:" line
-    onward (isolating it from the Feature wrapper, Rule wrapper, and leading @tag line so
-    gherkin begins directly with "Scenario:" or "Scenario Outline:", with step keywords indented
-    two spaces as required by XrayJiraCompleteTraceabilityTool).
+    onward (excluding Feature:, Rule:, Source (...), and leading @tag lines) and uniformly
+    dedented using LF ("\n") line endings so:
+      • gherkin begins at column 0 with "Scenario:" or "Scenario Outline:",
+      • step keywords ("Given ", "When ", "Then ", and any "And ", "But ", "Examples:") are
+        indented by exactly two leading spaces (so literal "\n  Given ", "\n  When ", and
+        "\n  Then " appear as required by XrayJiraCompleteTraceabilityTool).
   - Preserve the Scenario line, Given, When, Then, And, But, Examples, and values verbatim;
     preserve all tags from the leading tag line (including level tags @feature, @task, @api) in
     description Labels.
@@ -167,14 +177,15 @@ INSTRUCTIONS:
   6. Payload:
   Call the attached Xray writer tool XrayJiraCompleteTraceabilityTool with:
     { project_key = {{project_key_string_true}},
-      story_key = "<single Scenario key, or empty string \"\" when tests span multiple Scenarios>",
+      story_key = "<single Scenario key string, or empty string \"\" when tests span multiple Scenarios>",
       tests_json = [<complete mapped batch>] }
   - tests_json must be a real JSON array not a quoted JSON string Markdown or envelope object.
   - story_key is only the tool parameter name. When scenario_issue_keys contains one Scenario key,
-    pass it as top-level story_key. When scenario_issue_keys contains multiple Scenario keys, pass
-    top-level story_key = "" and include "story_key": "<case's Scenario key>" on each test object
-    in tests_json (taken from the case's source_test_scenario_ids and verified against
-    scenario_issue_keys).
+    pass it as top-level story_key (and omit story_key on test objects). When scenario_issue_keys
+    contains multiple Scenario keys, pass top-level story_key = "" (empty string) and include
+    "story_key": "<single Scenario key>" on every test object in tests_json (taken from the
+    case's grounded source_test_scenario_ids matching scenario_issue_keys; never an array or
+    comma-separated string, and never include parent_feature_key).
   - Never substitute Feature key Scenario parent source inventory data or an inferred Jira key.
 
 
@@ -187,13 +198,19 @@ INSTRUCTIONS:
   - TC IDs and canonical relative order are unchanged.
   - Every submitted representation is manual or cucumber (no review case in tests_json), and at
     least one manual or cucumber case remains to submit.
-  - Every manual case has only canonical steps and preconditions.
-  - Every cucumber case has exactly its matching approved Gherkin and no manual steps.
+  - Every manual case has non-empty action and expected_result on every step, and preconditions
+    included only when non-empty.
+  - Every cucumber case has no manual steps, and its gherkin starts with "Scenario:" or
+    "Scenario Outline:" and contains literal "\n  Given ", "\n  When ", and "\n  Then " (if a
+    cucumber Scenario lacks one of those keywords required by XrayJiraCompleteTraceabilityTool,
+    do not invent steps; block publication with publish_summary.blocked_reason).
   - Each <FeatureID>-test-cases.feature contains exactly the cucumber cases for that Feature in
     canonical order (or only the Feature line when that Feature has zero cucumber cases).
-  - project_key and scenario_issue_keys (and each test's story_key) are resolved.
+  - project_key and scenario_issue_keys (and each test's single-key story_key without
+    parent_feature_key) are resolved.
   - tests_json is a real correctly escaped array and the complete batch fits one call.
-  - Fix only mechanical mapping defects. Never modify the S3 artifacts or test intent.
+  - Fix only mechanical mapping defects (such as indentation/line endings of extracted Gherkin).
+    Never modify the S3 artifacts or test intent.
 
 
   8. Single call:
@@ -204,21 +221,33 @@ INSTRUCTIONS:
 
 
   9. Parse Xray writer response:
-  - The updated writer returns structured JSON. Parse it as returned. Do not infer missing results.
-  - Preserve the writer result in tool_messages using the minimum returned information required
-    for the report.
-  - Match writer results to submitted TC IDs using returned test_case_id when present. If absent
-    use submission position only when the response preserves a one-to-one ordered result list.
-  - status = created means the Test was created and xray_test_key comes from test_key.
+  - The writer returns structured JSON: { status, created_count, failed_count, results } (or
+    { status: "failed", error, validation_errors, results: [] }). Parse it as returned. Do not
+    infer missing results.
+  - Preserve top-level writer errors, validation_errors, and per-item stage/error/link failures
+    in tool_messages using the minimum returned information required for the report.
+  - Match writer results to submitted TC IDs using returned test_case_id when present (returned on
+    created items). When test_case_id is absent (such as on failed items), use submission
+    position and summary when results preserves a one-to-one ordered list with tests_json.
+  - status = "created" means the Test was created and xray_test_key comes from test_key.
   - test_type must match the submitted representation:
     manual -> Manual
     cucumber -> Cucumber
     A mismatch is a publication failure for that TC.
-  - story_link is linked only when the writer confirms the relation. Failed or absent confirmation
-    must never be converted to linked.
-  - Precondition key and association results apply only when returned by the writer.
-  - Writer status failed or fewer attributable results than submitted cases means no retry.
-    Unmatched cases are unknown and require direct Xray verification.
+  - story_link mapping from the tool's story_link string:
+    • starts with "Linked " -> "linked"
+    • starts with "Link failed" -> "failed"
+    • null / absent -> "not_attempted" (or "unknown" when a story_key link was expected)
+    Never convert a failed or absent confirmation to "linked".
+  - Preconditions mapping from returned precondition_key and precondition_link:
+    • Apply only when precondition_key is returned by the writer.
+    • Record distinct returned precondition_key values in preconditions[] (first occurrence
+      counts toward precondition_created_count; subsequent tests in the same batch sharing that
+      precondition_key count toward precondition_reused_count and append to linked_test_keys).
+    • A returned precondition_link = "failed" is an association failure (status = "partial").
+  - Writer status = "failed" (e.g. validation_errors) or fewer attributable results than submitted
+    cases means no retry. Set blocked_reason when top-level error/validation_errors prevented any
+    creation; unmatched cases are "unknown" and require direct Xray verification.
 
 
   10. Publisher status:
