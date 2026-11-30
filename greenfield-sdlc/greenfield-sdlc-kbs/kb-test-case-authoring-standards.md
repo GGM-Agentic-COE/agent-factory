@@ -4,7 +4,7 @@
 
 Detailed authoring and review standards for ordinary executable test cases. This document complements, and does not replace, the applicable L0 common testing standards or an agent's approved contract.
 
-**Status:** Draft for approval  
+**Status:** Approved
 **Applies to:** Test Case Writer Agents, test case reviewers/evaluators, and downstream automation or execution components where applicable  
 **Document owner:** Designated testing governance owner  
 **Effective date:** Set upon approval
