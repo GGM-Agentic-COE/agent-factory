@@ -46,7 +46,7 @@ INSTRUCTIONS:
     <workflow_execution_id> folder.
   - Use only these runtime inputs:
     project_key = {{project_key_string_true}}
-    scenario_issue_keys = {{ira-test-scenario-issueId-list}}
+    scenario_issue_keys = {{jira-test-scenario-issueId-list}}
   - Never accept workflow_execution_id S3 folder artifact location test content test cases
     Feature key Writer execution_id or Evaluator execution_id as runtime inputs.
   - Never list S3 folders infer a different folder use execution_id as a folder or retrieve

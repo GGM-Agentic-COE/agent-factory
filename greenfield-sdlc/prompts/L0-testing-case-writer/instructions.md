@@ -38,7 +38,7 @@ INSTRUCTIONS:
      {   "keys" : {{jira-source-issue-id}} }
        The tool accepts a list of keys; fetch all supplied Feature keys in one call.
      - extract all Jira Test Scenarios using the attached Jira reader tool with
-       { "keys" : {{ira-test-scenario-issueId-list}} }
+       { "keys" : {{jira-test-scenario-issueId-list}} }
        The tool accepts a list of keys; fetch all supplied Scenario keys in one call.
      - extract the Test Strategy using the attached Confluence reader tool with
        { page_id = {{confluence-test-strategy-page-id}} }
