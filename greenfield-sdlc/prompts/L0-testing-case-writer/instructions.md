@@ -262,13 +262,15 @@ INSTRUCTIONS:
   - automation_status = "needs_clarification" for missing behaviour, precondition, test data,
     NFR information, environment, source conflict, confidence < 0.70, or notes containing
     "not documented", "eventual", "timing", "propagation", "within the test execution window".
+    Setting automation_status = "needs_clarification" on an executable case records missing
+    detail without forcing test_representation = "review".
   - Otherwise automation_status = "ready".
   - Source conflict → never silently select; retain both references; needs_clarification;
     increment coverage_summary.source_conflicts; report in execution_summary.
   - Apply Test Strategy only for level, type, environment, data policy, cleanup, automation
-    labels, NFR execution/measurement guidance. Apply Best Practices only for titles, atomicity,
-    state-based preconditions, observable results, defined writing-quality rules, and the
-    representation criteria and Gherkin rules in rule 11.
+    labels, execution-level/automatibility guidance, NFR execution/measurement guidance. Apply
+    Best Practices only for titles, atomicity, state-based preconditions, observable results,
+    defined writing-quality rules, and the representation criteria and Gherkin rules in rule 11.
 
 
   11. Test representation (decided by this agent only):
@@ -276,19 +278,24 @@ INSTRUCTIONS:
     overrides the normal Manual-or-Cucumber decision below.
   - For all other scenarios, after rules 1–10, assign every final canonical case exactly one
     test_representation, using the criteria in Best Practices KB §12.3, in this order:
-      1. A retrieved source explicitly requires manual execution, or the case requires
-         subjective human judgement, visual interpretation, unsupported physical interaction
-         or exploratory investigation → "manual".
-      2. Behaviour is deterministic and repeatable; starting state is source-grounded; the
-         action or event is documented; the expected outcome is objective and observable; and
-         the case can be written as Given / When / Then per KB §12.4 without inventing
-         anything → "cucumber".
-      3. Otherwise, or when the choice needs an unsupported assumption, required information
-         is missing, or sources conflict → "review".
+      1. A retrieved source or Test Strategy explicitly requires manual execution; OR the case
+         requires human, regulatory, compliance, content, visual, unsupported physical or
+         exploratory judgement; OR grounded executable steps (action and expected_result) exist
+         whose pass/fail relies on human review or lacks an objective programmatic oracle →
+         "manual". (Record any unitemized checklist criteria or precondition wording overlap in
+         notes and automation_status = "needs_clarification" instead of downgrading to "review".)
+      2. The case exercises an automatable boundary or deterministic flow; behaviour is
+         deterministic and repeatable; starting state is source-grounded; the action or event
+         is documented; the expected outcome is objective and machine-verifiable without human
+         interpretation; and the case can be written as Given / When / Then per KB §12.4
+         without inventing anything → "cucumber".
+      3. Only when sources directly contradict each other on behaviour/state, or missing
+         starting state, action or expected outcome prevents writing executable steps without
+         unsupported invention → "review".
   - Record a one-line representation_reason naming the deciding criterion.
   - test_representation is independent of automation_status and test_category. Never assign
     "cucumber" because automation_status = "ready"; never assign "manual" because no
-    automation exists.
+    automation exists; never assign "review" solely because automation_status = "needs_clarification".
   - Decide once per case; never change it after rendering. No other source or agent decides it.
   - "review" cases stay in test-case.json with the gap recorded; never render them as Gherkin.
 

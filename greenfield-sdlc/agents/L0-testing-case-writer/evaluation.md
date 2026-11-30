@@ -56,7 +56,7 @@ Evaluate every gate independently using freshly retrieved Jira Scenarios (the so
 
 | Criterion | Pass | Fail |
 |---|---|---|
-| KB §12.3 compliance | Each case's `test_representation` (`manual` \| `cucumber` \| `review`) matches `kb-test-case-authoring-standards` §12.3 (or §12.6 for `level-api`) with a one-line `representation_reason` | Representation contradicts §12.3/§12.6 or derived solely from `automation_status` or `test_category` |
+| KB §12.3 compliance | Each case's `test_representation` (`manual` \| `cucumber` \| `review`) matches `kb-test-case-authoring-standards` §12.3 (or §12.6 for `level-api`) with a one-line `representation_reason`; executable human-review / un-itemized-oracle cases use `manual` (with `automation_status = "needs_clarification"` if minor clarity notes remain), and `review` is reserved for source contradictions or missing state/action/outcome that prevent executable steps | Representation contradicts §12.3/§12.6, is derived solely from `automation_status` or `test_category`, or downgrades an executable `manual`/`cucumber` case to `review` solely for minor clarification notes |
 | Review isolation | `review` cases remain in `test-case.json` with gaps recorded and never appear in any `.feature` file | `review` case rendered in Gherkin |
 
 ### `QG-07` — Gherkin & Artifact Synchronization

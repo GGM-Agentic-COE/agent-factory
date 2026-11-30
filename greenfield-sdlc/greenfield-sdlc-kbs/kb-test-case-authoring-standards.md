@@ -240,26 +240,26 @@ Assign exactly one value per case:
 
 | Value | Assign when |
 |---|---|
-| `manual` | An approved source explicitly requires manual execution, **or** the case requires subjective human judgment, visual interpretation, unsupported physical interaction, or exploratory investigation. |
-| `cucumber` | **All** of the following hold: the behavior is deterministic and repeatable; the starting state is source-grounded and expressible as a precondition; the action or event is documented; the expected outcome is objective and observable; and the case can be written faithfully as Given / When / Then without inventing anything (see Section 12.4). |
-| `review` | The choice would require an unsupported assumption, required information is missing, or sources conflict. |
+| `manual` | An approved source or Test Strategy explicitly requires manual execution, **or** the case requires human, regulatory, compliance, content, visual, or exploratory judgment, **or** grounded executable steps (`action` and `expected_result`) exist whose pass/fail relies on human review or lacks an objective programmatic oracle (record any open checklist or clarity details in `automation_status = "needs_clarification"` and `notes` rather than downgrading to `review`). |
+| `cucumber` | **All** of the following hold: the case exercises an automatable boundary or deterministic flow; the behavior is deterministic and repeatable; the starting state is source-grounded and expressible as a precondition; the action or event is documented; the expected outcome is objective, machine-observable, and verifiable without human interpretation; and the case can be written faithfully as Given / When / Then without inventing anything (see Section 12.4). |
+| `review` | Sources directly contradict each other on behavior/state, **or** missing starting state, action, or expected outcome prevents writing executable steps without unsupported invention. |
 
 Decision order:
 
 ```text
-1. Manual explicitly required by a source, or human judgment needed?  → manual
-2. All cucumber conditions met?                                       → cucumber
-3. Otherwise                                                          → review
+1. Manual required, human/compliance/visual judgment needed, or executable steps lack a programmatic oracle? → manual
+2. All cucumber conditions met (automatable, deterministic, machine-observable, faithful Given/When/Then)?  → cucumber
+3. Contradictory sources or missing state/action/outcome prevents executable steps?                           → review
 ```
 
 Rules:
 
 - Record a one-line `representation_reason` tied to the criterion that decided it, when the contract supports it.
-- Representation and automation suitability are independent. Do not classify a case as `cucumber` because it is an automation candidate, and do not classify it as `manual` because no automation exists yet.
+- Representation and automation suitability (`automation_status`) are independent. Do not classify a case as `cucumber` simply because it is an automation candidate, do not classify it as `manual` simply because no automation exists yet, and do not downgrade an executable `manual` or `cucumber` case to `review` solely because `automation_status = "needs_clarification"`.
 - `cucumber` does not mean step definitions or automation code exist, and does not authorize their creation.
-- Valid combinations include `cucumber` + `review` (behavior specifiable, automation feasibility unknown) and `manual` + `no`.
+- Valid combinations include `cucumber` + `review`/`needs_clarification` (behavior specifiable as Gherkin, minor data/environment clarification pending), `manual` + `needs_clarification` (executable human-review case with unitemized checklist detail), and `manual` + `no`.
 - Test category (functional, boundary, security, NFR, compliance, and so on) does not decide representation by itself.
-- A `review` case stays in the canonical collection with its gap recorded. It is not rendered as Gherkin and is not published as a final test type until it is resolved.
+- A `review` case stays in the canonical collection with its gap recorded. It is not rendered as Gherkin and is skipped (never published or silently reclassified) during test-management publication, while valid `manual` and `cucumber` cases in the batch remain publishable.
 
 ### 12.4 Gherkin authoring
 
@@ -344,9 +344,10 @@ All statements below are hypothetical.
 
 | Hypothetical source statement | Representation | Reason |
 |---|---|---|
-| “An order with all required details is created and the documented confirmation is shown.” | `cucumber` | Deterministic, grounded state, documented action, observable result |
+| “An order with all required details is created and the documented confirmation is shown.” | `cucumber` | Automatable, deterministic, grounded state, documented action, machine-observable result |
 | “The confirmation page must be easy to understand.” | `manual` | Requires subjective human judgment |
-| “Notifications are sent within an acceptable time.” | `review` | No threshold is documented, so an objective outcome cannot be asserted |
+| “Finalised declaration is reviewed to verify it meets baseline regulatory labelling.” | `manual` | Human/regulatory review with executable steps (`automation_status = "needs_clarification"` if itemized checklist criteria are pending) |
+| “Source A states the order is rejected; Source B states the order is auto-approved (or expected outcome is omitted).” | `review` | Direct source contradiction or missing state/action/outcome prevents writing executable steps without guessing |
 
 Illustrative Gherkin for the first row (pattern only):
 
