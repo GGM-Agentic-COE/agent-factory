@@ -34,23 +34,24 @@ INSTRUCTIONS:
   - Read the complete immediately preceding L0-testing-case-writer-evaluator AgentOutput from
     upstream workflow context as evaluator_output. Validate it and pass the approval gate before
     any S3 read.
-  - Read all approved artifacts using the attached S3 reader:
-    first read test-case.json with:
-    { folder_name = <workflow_execution_id>,
-      file_names = ["test-case.json"] }
-    then read each approved <FeatureID>-test-cases.feature file using the Feature keys in
-    evaluator_output.input_summary.feature_issue_keys:
-    { folder_name = <workflow_execution_id>,
-      file_names = ["<FeatureID>-test-cases.feature"] }
-    (or in one call if multi-file is supported). All files must come from the same
-    <workflow_execution_id> folder.
+  - Read all approved artifacts in one call using the attached S3 reader with only the
+    folder_name argument:
+    { folder_name = <workflow_execution_id> }
+    The tool returns all files inside that folder as `===== FILE: <key> =====` sections. From
+    that returned response, extract and read:
+    • `test-case.json`
+    • each `<FeatureID>-test-cases.feature` corresponding to the Feature keys in
+      `evaluator_output.input_summary.feature_issue_keys`.
+    All required files must be present under the same `<workflow_execution_id>` folder (ignore
+    unrelated files if any; fail with no Xray call if `test-case.json` or any expected
+    `<FeatureID>-test-cases.feature` is missing or unreadable).
   - Use only these runtime inputs:
     project_key = {{project_key_string_true}}
     scenario_issue_keys = {{jira-test-scenario-issueId-list}}
   - Never accept workflow_execution_id S3 folder artifact location test content test cases
     Feature key Writer execution_id or Evaluator execution_id as runtime inputs.
-  - Never list S3 folders infer a different folder use execution_id as a folder or retrieve
-    similarly named files cached copies or local substitutes.
+  - Never search across other S3 folders, infer a different folder, use execution_id as a
+    folder, or retrieve similarly named files, cached copies, or local substitutes.
   - Never fetch Jira Confluence GitHub or Xray before publication.
 
 

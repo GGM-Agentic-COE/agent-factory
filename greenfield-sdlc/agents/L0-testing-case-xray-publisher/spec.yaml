@@ -49,7 +49,7 @@ contract:
       project_key_string_true:
         type: string
         description: Target Jira project key for Xray Test publication.
-      ira-test-scenario-issueId-list:
+      jira-test-scenario-issueId-list:
         type: array
         description: List of grounded Jira Test Scenario issue keys used to validate
           source_test_scenario_ids and populate story_key.
@@ -60,7 +60,7 @@ contract:
 context:
   knowledge_bases: []
   tools:
-  - tool-L0-s3-files-reader
+  - tool-L0-s3-reader
   - tool-L0-XRAY-writer
 quality:
   evaluation_ref: evaluation.md
@@ -70,4 +70,4 @@ quality:
 versioning:
   input_version: '1.0'
   output_version: '1.1'
-  instruction_hash: sha256:5b9a5a3a6108179303f89540aa8ac529cb9bf7c97ca565fa882a77569e4ad81b
+  instruction_hash: sha256:9b53377852e3f5ec548d8202799a0691e1951ed4902e1bb81f2830c0d7b8b596
