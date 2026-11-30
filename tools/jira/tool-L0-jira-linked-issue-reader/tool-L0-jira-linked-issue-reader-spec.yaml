@@ -1,0 +1,93 @@
+spec_version: "1.0"
+artifact_type: tool
+metadata:
+  name: tool-L0-jira-linked-issue-reader
+  version: "1.1.0"
+  layer: L0
+  owner: agentic-ai-coe
+purpose:
+  description: >
+    Fetches one or more Jira issues by key and returns a clean JSON tree per issue containing
+    title, status, plain-text description (converted from ADF), labels, assignee, due date,
+    reporter, all issue links (linked_issues — blocks, is blocked by, relates to, clones, etc.),
+    and the full recursive child hierarchy up to a configurable depth. Makes no writes to Jira.
+  platform: jira
+  operation: read
+interface:
+  parameters:
+    inputJSON:
+      type: object
+      required: true
+      description: >
+        Dictionary with the following fields:
+          key          (string, required unless 'keys' is set) - single Jira issue key, e.g. 'PROJ-101'.
+          keys         (array[string], required unless 'key' is set) - list of Jira issue keys.
+          maxDepth     (integer, optional, default 5) - maximum child levels to recurse; set to 0 for root-only.
+          includeChildren (boolean, optional, default true) - set to false to skip child traversal entirely.
+          baseUrl      (string, optional) - overrides base_url from the secret. Trailing '/' is stripped.
+          userEmail    (string, optional) - overrides id from the secret.
+          apiToken     (string, optional) - overrides api_key from the secret and JIRA_API_TOKEN env var.
+        A bare key string, comma-separated string, JSON string, or list is coerced to a dict automatically.
+        A payload wrapped in a second inputJSON key results in a Fatal error.
+  returns:
+    type: string
+    description: >
+      JSON string. A single object when 'key' is used (one issue); a JSON array when 'keys' is used.
+      Each issue node follows this fixed schema:
+        issue_id            (string)  - Jira key, e.g. 'PROJ-101'
+        title               (string)  - issue summary
+        status              (string)  - status name, e.g. 'In Progress'
+        description         (string)  - plain text, ADF converted; marks stripped
+        labels              (array)   - Jira labels
+        assignee            (string|null) - display name of the assignee
+        due_date            (string|null) - due date in YYYY-MM-DD format
+        reporter            (string|null) - display name of the reporter
+        linked_issues       (array)   - each entry: { link_type, direction, issue_id, title, status }
+        child_work_item_ids (array)   - flat list of direct child keys
+        children            (array)   - recursive nodes following the same schema
+      An issue that cannot be fetched returns { "issue_id": "<KEY>", "error": "HTTP <status>", "detail": "<body>" }.
+      On fatal failure: "Fatal error: provide 'key' (string) or 'keys' (list).",
+                        "Fatal error (network): <detail>", or "Fatal error: <detail>".
+credentials:
+  source: aws-secrets-manager
+  secret_name: "<name-of-secret-in-aws-secrets-manager>"
+  access_method: pod-identity
+  fields_used: [base_url, id, api_key]
+configuration:
+  setup_required: [SECRET_NAME, secrets-manager region_name]
+  defaults:
+    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
+    secrets-manager region_name: "us-east-1"
+    DEFAULT_MAX_DEPTH: 5
+    PAGE_SIZE: 100
+identity:
+  tool_id: "tool-L0-jira-linked-issue-reader-001"
+  role: tool-executor
+  invocable_by:
+    roles: [orchestrator]
+    agents: [any-agent-with-read-permission]
+  permissions:
+    operation: read
+    platform: jira
+    scope: "project-level"
+  credential_scoping:
+    method: org-from-context
+    vault_path_template: "/secrets/{org_id}/jira"
+resilience:
+  timeout_seconds: 30
+  retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
+  circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
+security:
+  input_validation: >
+    Pydantic field_validator coerces inputJSON to a dict from string/list/JSON-string inputs.
+    Absence of both 'key' and 'keys' returns a Fatal error string.
+    Individual issue fetch failures return an inline error object; the run continues for remaining keys.
+  output_sanitization: >
+    HTTP status code printed to stdout per fetch; Jira response body included in inline error objects.
+    Credentials are not printed or included in output.
+  logging: >
+    Prints "GET <key> -> <status_code>" to stdout for every issue fetch.
+    Child JQL search failures are silently swallowed (issue treated as leaf).
+  credential_handling: >
+    Jira base URL, account email and API token read once at module import from AWS Secrets Manager
+    via Pod Identity. Caller may override baseUrl, userEmail and apiToken in inputJSON.
