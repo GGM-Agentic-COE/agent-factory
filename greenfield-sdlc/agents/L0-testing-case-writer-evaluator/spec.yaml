@@ -1,0 +1,106 @@
+spec_version: '1.0'
+artifact_type: agent
+metadata:
+  name: L0-testing-case-writer-evaluator
+  version: 1.1.0
+  layer: L0
+  phase: testing
+  owner: agentic-ai-coe
+  created: '2026-11-30'
+purpose:
+  description: Independently verify generated test case artifacts (test-case.json
+    and per-Feature <FeatureID>-test-cases.feature files) against freshly retrieved
+    Jira Scenarios, contextual Jira Features, Confluence Test Strategy, GitHub Best
+    Practices KB, and evaluation.md across gates QG-01 through QG-10, apply permitted
+    deterministic fixes with S3 overwrite, and issue an evaluation verdict without
+    changing test_representation.
+  input: generator_output from L0-testing-case-writer, test-case.json and per-Feature
+    .feature artifacts (S3), Jira Scenarios and contextual Features (Jira), Test Strategy
+    (Confluence), and evaluation.md rubric plus Best Practices KB (GitHub).
+  output: AgentOutput content.type=test_case_evaluation containing source_verification,
+    quality_gates (QG-01 to QG-10), initial and final scores, findings, artifact_updates,
+    final_decision, and corrected_generator_output.
+  business_value: Acts as the sole quality gate before Xray publication, catching ungrounded
+    behaviour, fabricated citations, missing Scenario traceability, or JSON-to-Gherkin
+    drift and applying safe deterministic fixes without inventing cases or reclassifying
+    representations.
+prompt:
+  ref: prompts/L0-testing-case-writer-evaluator/instructions.md
+  version: 1.1.0
+  description: Independently re-fetch Jira Scenarios and contextual Features, Confluence
+    Test Strategy, and GitHub rubrics, evaluate S3 artifacts across QG-01 through QG-10,
+    apply permitted deterministic fixes with S3 overwrite, and issue an evidence-backed
+    verdict.
+contract:
+  input_schema: '$ref: schemas/agent-input-contract-schema.json'
+  output_schema: '$ref: schemas/agent-output-schema.json'
+  input:
+    accepts_from_agents:
+    - L0-testing-case-writer
+    accepts_direct_input: false
+    accepts_file_upload:
+      enabled: false
+      formats: []
+    required_parameters:
+      generator_output:
+        type: object
+        description: Complete AgentOutput JSON from L0-testing-case-writer containing
+          workflow_execution_id, input_summary.feature_issue_keys, and content.artifacts.
+      test_case_evaluation_rubric_github_folder_name_string_true:
+        type: string
+        description: GitHub folder location containing evaluation.md.
+      test_case_evaluation_rubric_github_repository_name_string_true:
+        type: string
+        description: GitHub repository containing evaluation.md.
+      test_case_evaluation_rubric_github_branch_name_string_true:
+        type: string
+        description: GitHub branch containing evaluation.md.
+      ira-test-scenario-issueId-list:
+        type: array
+        description: List of Jira Test Scenario issue keys (sole basis for test case
+          generation).
+      jira-source-issue-id:
+        type: array
+        description: List of Jira Feature issue keys (supporting context and per-Feature
+          file grouping only).
+      confluence-test-strategy-page-id:
+        type: string
+        description: Confluence page ID of the Test Strategy document.
+      test_case_best_practices_github_folder_name_string_true:
+        type: string
+        description: GitHub folder location of the Test Case Best Practices KB.
+      test_case_best_practices_github_repository_name_string_true:
+        type: string
+        description: GitHub repository containing the Test Case Best Practices KB.
+      test_case_best_practices_github_branch_name_string_true:
+        type: string
+        description: GitHub branch containing the Test Case Best Practices KB.
+    optional_parameters: {}
+  output:
+    type: test_case_evaluation
+    artifact_updates:
+    - name: test-case.json
+      provider: s3
+      folder_name: <workflow_execution_id>
+    - name: <FeatureID>-test-cases.feature
+      provider: s3
+      folder_name: <workflow_execution_id>
+context:
+  knowledge_bases:
+  - ref: ../L0-testing-case-writer/evaluation.md
+  - kb-test-case-authoring-standards.md
+  tools:
+  - tool-L0-confluence-reader
+  - tool-L0-github-reader-using-PAT
+  - tool-L0-jira-reader
+  - tool-L0-s3-reader
+  - tool-L0-s3-writer
+quality:
+  evaluation_ref: evaluation.md
+  min_score: 8.0
+  hallucination_check: true
+  consistency_check: true
+versioning:
+  input_version: '1.0'
+  output_version: '1.1'
+  instruction_hash: sha256:af95db5d50315c0ef55ec63b561aebac32cdcd3885f266e2df2c7d4d23eee799

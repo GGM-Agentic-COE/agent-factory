@@ -8,7 +8,7 @@ This rubric works alongside `kb-test-case-authoring-standards` (Best Practices K
 
 ## Quality Gates (`QG-01` – `QG-10`)
 
-Evaluate every gate independently using freshly retrieved Jira Scenarios, Jira Features, Test Strategy, and Best Practices KB. Never trust generator self-assessments or coverage claims without re-derivation.
+Evaluate every gate independently using freshly retrieved Jira Scenarios (the sole basis for test case generation), Jira Features (supporting context and per-Feature file grouping only), Test Strategy, and Best Practices KB. Never trust generator self-assessments or coverage claims without re-derivation.
 
 ### `QG-01` — Input Verification & Source Grounding
 
@@ -18,28 +18,28 @@ Evaluate every gate independently using freshly retrieved Jira Scenarios, Jira F
 | Scenario `source-<KEY>` and `level-*` labels | Every processed Scenario has a valid `source-<KEY>` matching a supplied Feature and a valid `level-*` (`level-feature`, `level-task`, `level-api`); missing/invalid label stopped as `INSUFFICIENT_CONTEXT` | Scenario without `source-<KEY>` or valid `level-*` generated cases instead of reporting `INSUFFICIENT_CONTEXT` |
 | Legitimate `INSUFFICIENT_CONTEXT` check | If generator returned `INSUFFICIENT_CONTEXT`, independent retrieval confirms the stated missing source/label/`Integration Point` is genuinely absent | False `INSUFFICIENT_CONTEXT` claim when all required sources and labels exist |
 
-### `QG-02` — AC, Compliance & NFR Coverage
+### `QG-02` — Scenario Coverage, Compliance & NFR Grounding
 
 | Criterion | Pass | Fail |
 |---|---|---|
-| Positive coverage | Every in-scope Scenario AC and Feature AC with a documented successful outcome has at least one grounded positive case, or is recorded with a valid gap | Testable AC silently omitted |
-| Negative coverage | Negative cases are written where Jira sources explicitly support adversarial, rejection, boundary, security, invariant, NFR, or compliance failure conditions (capped at 25 in priority order) | Supported negative obligation omitted without gap/cap record, or negative cap ignored |
-| Compliance clauses | Every explicitly compliance-tagged Jira clause is covered (or flagged with `coverage_complete = false` and listed in `uncovered_clauses`) | Tagged compliance clause uncovered while claiming `coverage_complete = true` |
-| NFR grounding | NFR cases copy ID, category, threshold, unit, measurement condition, measurement window, and source from Jira (or record missing elements in `untestable_nfrs`) | Invented NFR threshold/unit or untestable NFR converted into an arbitrary pass/fail test |
+| Positive coverage | Every in-scope Jira Scenario (and its Scenario ACs/observable behaviour) with a documented successful outcome has at least one grounded positive case, or is recorded with a valid gap; un-scenariod Feature ACs outside supplied Scenarios are not treated as missing coverage | Testable Scenario silently omitted, or standalone case created directly from an un-scenariod Feature AC |
+| Negative coverage | Negative cases are written on the basis of supplied Scenarios where Scenario or contextual Feature sources explicitly support adversarial, rejection, boundary, security, invariant, NFR, or compliance failure conditions for those Scenarios (capped at 25 in priority order) | Supported Scenario negative obligation omitted without gap/cap record, negative cap ignored, or standalone negative case invented for un-scenariod Feature behaviour |
+| Compliance clauses | Every explicitly compliance-tagged Jira clause applicable to an in-scope Scenario is covered (or flagged with `coverage_complete = false` and listed in `uncovered_clauses`) | Applicable tagged compliance clause uncovered while claiming `coverage_complete = true` |
+| NFR grounding | NFR cases applicable to an in-scope Scenario copy ID, category, threshold, unit, measurement condition, measurement window, and source from Jira (or record missing elements in `untestable_nfrs`) | Invented NFR threshold/unit or untestable NFR converted into an arbitrary pass/fail test |
 
 ### `QG-03` — Traceability & Citation Gate
 
 | Criterion | Pass | Fail |
 |---|---|---|
 | Verbatim citations | Every case has `>= 1` entry in `source_references`; every `source_phrase` appears verbatim in a verified Jira source and directly supports the case | Missing `source_references`, fabricated quote, or resolved source does not support the case |
-| Identifier traceability | `rule_reference`, `IssueIds`, and `source_test_scenario_ids` accurately match the cited ACs and Scenarios | Wrong issue key, fabricated AC/requirement ID, or Scenario key attached to unrelated Feature AC |
+| Identifier traceability | Every case carries a non-empty `source_test_scenario_ids` pointing to a supplied Scenario; `rule_reference`, `acceptance_criteria_ids`, `IssueIds`, and `source_test_scenario_ids` accurately match the cited Scenarios, ACs, and contextual parent Features | Empty or fabricated `source_test_scenario_ids`, standalone Feature-AC case with no Scenario basis, wrong issue key, or mismatched IDs |
 | Dropped-citation threshold | `dropped_case_percentage <= 20` (accurately computed from `removed_for_no_valid_reference / generated_before_validation * 100`) | `dropped_case_percentage > 20` or miscalculated |
 
 ### `QG-04` — Grounding, Fidelity & Negative/Boundary Rigor
 
 | Criterion | Pass | Fail |
 |---|---|---|
-| Zero fabrication | No invented behaviour, rules, actors, roles, screens, limits, error messages, status codes, notifications, or fallback outcomes | Any behavioural element absent from Jira Scenario/Feature introduced |
+| Zero fabrication & Scenario basis | Every case derives from a supplied Scenario (contextualized by its parent Feature) with no invented behaviour, rules, actors, roles, screens, limits, error messages, status codes, notifications, or fallback outcomes | Any behavioural element absent from Jira Scenario/contextual Feature introduced, or standalone case fabricated from un-scenariod Feature content |
 | Negative-case structure | Every negative case populates `forbidden_state_or_constraint`, `adverse_input`, `expected_safe_behavior`, and `failure_signal`; every positive case sets all four to `null` | Missing negative field, positive case with populated negative fields, or invented failure signal |
 | Boundary & conflict handling | Only documented edges tested; source conflicts preserve both references and mark `needs_clarification` rather than choosing silently | Inferred min/max boundaries or silently resolved source conflict |
 | No unsupported expansion or duplication | No near-duplicate cases; cases merged only when obligation, behaviour, conditions, input class, and expected result are identical | Near-duplicates or merged cases with differing expected outcomes/categories |
@@ -90,7 +90,7 @@ Applies to every case derived from a Scenario carrying the `level-api` label (ma
 
 | Criterion | Pass | Fail |
 |---|---|---|
-| Canonical ordering & IDs | `TC-001, TC-002, ...` sequential across positive and negative after ordering (Scenario ACs → Feature ACs → other requirement IDs; positive before negative per `rule_reference`) | Duplicate, gapped, or non-canonical TC IDs |
+| Canonical ordering & IDs | `TC-001, TC-002, ...` sequential across positive and negative after ordering (ascending contextual Feature key → Scenario source order and Scenario AC order → contextual cited rule order; positive before negative per `rule_reference`) | Duplicate, gapped, or non-canonical TC IDs |
 | Output isolation | `generator_output` returns metadata, inventories, coverage summaries, and `artifacts` only; never embeds full test cases, steps, or Gherkin | Complete test cases or artifact bodies embedded inside `AgentOutput` |
 
 ---
@@ -99,8 +99,8 @@ Applies to every case derived from a Scenario carrying the `level-api` label (ma
 
 | Severity | Criteria |
 |---|---|
-| `blocker` | Invented behaviour or values; fabricated citations or non-matching `source_phrase`; uncovered tagged compliance obligation; processed Scenario missing `source-<KEY>` or valid `level-*` instead of `INSUFFICIENT_CONTEXT`; guessed missing `Integration Point`; `dropped_case_percentage > 20`; missing/corrupt `test-case.json`; materially false generator `status` (`success` when `failed` condition applies) |
-| `major` | Missing testable AC coverage; any `level-api` failure (`manual` representation, renamed/invented component, technical details in steps, unsupported negative hand-off); meaning-altering `test_representation` violation; unsupported environment; missing `<FeatureID>-test-cases.feature` (`storage: null`); JSON-to-Gherkin semantic drift |
+| `blocker` | Invented behaviour or values; fabricated citations or non-matching `source_phrase`; standalone case fabricated from un-scenariod Feature content with empty/missing `source_test_scenario_ids`; uncovered applicable tagged compliance obligation; processed Scenario missing `source-<KEY>` or valid `level-*` instead of `INSUFFICIENT_CONTEXT`; guessed missing `Integration Point`; `dropped_case_percentage > 20`; missing/corrupt `test-case.json`; materially false generator `status` (`success` when `failed` condition applies) |
+| `major` | Missing testable Scenario coverage; any `level-api` failure (`manual` representation, renamed/invented component, technical details in steps, unsupported negative hand-off); meaning-altering `test_representation` violation; unsupported environment; missing `<FeatureID>-test-cases.feature` (`storage: null`); JSON-to-Gherkin semantic drift |
 | `minor` | Arithmetic discrepancy in counts, percentages, or coverage summary lists; non-canonical TC-ID numbering/order; missing, incorrect, or misplaced level tag derivable from source Scenario `level-*`; non-null negative fields on a positive case; missing `automation_status = "needs_clarification"` on timing/ambiguity note; formatting defects |
 
 ---
@@ -109,10 +109,10 @@ Applies to every case derived from a Scenario carrying the `level-api` label (ma
 
 Compute all 6 component scores independently on a `0.00`–`10.00` scale (rounded to 2 decimal places), where `10.00` represents full compliance (including `hallucination = 10.00` when zero fabrication/hallucination is found):
 
-- **`faithfulness`** (`0.00–10.00`, weight `0.25`): Grounding of positive/negative cases, preconditions, expected results, and `level-api` component behaviour against verified Jira ACs (`QG-01`, `QG-04`, `QG-09`).
-- **`hallucination`** (`0.00–10.00`, weight `0.20`): Absence of invented rules, UI elements, thresholds, error messages, endpoints/payloads in `level-api`, or ungrounded data (`QG-04`, `QG-05`, `QG-09`).
+- **`faithfulness`** (`0.00–10.00`, weight `0.25`): Grounding of positive/negative cases, preconditions, expected results, and `level-api` component behaviour against verified Jira Scenarios and contextual Feature rules (`QG-01`, `QG-04`, `QG-09`).
+- **`hallucination`** (`0.00–10.00`, weight `0.20`): Absence of invented rules, UI elements, thresholds, error messages, endpoints/payloads in `level-api`, ungrounded data, or standalone cases without a Scenario basis (`QG-04`, `QG-05`, `QG-09`).
 - **`consistency`** (`0.00–10.00`, weight `0.15`): Alignment across canonical JSON, `.feature` files, counts, coverage lists, canonical TC order, representation rules, and level tags (`QG-06`, `QG-07`, `QG-08`, `QG-10`).
-- **`relevance`** (`0.00–10.00`, weight `0.15`): Coverage of in-scope Scenario/Feature ACs, compliance clauses, NFRs, and absence of out-of-scope regression/near-duplicate cases (`QG-02`).
+- **`relevance`** (`0.00–10.00`, weight `0.15`): Coverage of in-scope Jira Scenarios alongside applicable compliance clauses and NFRs, and absence of out-of-scope Feature-only cases, regression, or near-duplicate cases (`QG-02`).
 - **`reasoning_quality`** (`0.00–10.00`, weight `0.10`): Accuracy of `representation_reason`, confidence scoring, gap/conflict reporting, and `automation_status` classification (`QG-05`, `QG-06`).
 - **`citation_completeness`** (`0.00–10.00`, weight `0.15`): Verbatim `source_phrase` validity, ID traceability, and `dropped_case_percentage` (`QG-03`).
 
