@@ -113,7 +113,10 @@ be the agent that sets it.
      (`HarvestLink/wf-<earlier id>`), only a workflow id (`wf-1a2b`) or a full
      location (`s3://<bucket>/…/idea-brief.json`). It generates a workflow id
      and writes to a new run folder `<product>/<new id>`, never to the
-     earlier folder.
+     earlier folder. With the brief pasted as direct input and **no folder**,
+     `<product>` comes from the brief's product name or idea title, so the
+     document is still saved; source_folder is then null, and the later
+     agents take the same brief from their own `idea-brief.json` input.
    Either way it reads and parses `idea-brief.json` from source_folder
    (`tool-L0-s3-files-reader`) — by key path, never scanned as markdown
 1b. Reads the Document Template, `regulatory-feasibility-template.md`, from

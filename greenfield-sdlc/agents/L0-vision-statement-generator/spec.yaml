@@ -57,7 +57,7 @@ context:
     - gr-L0-consistency-check   # checks reconciliation: no upstream Amber/Red item silently dropped
   tools:
     - tool-L0-github-reader-using-app  # reads the Document Template (vision-template.md) ONLY — template_repo / template_branch / vision_statement_template_folder; one call
-    - tool-L0-s3-files-reader        # reads regulatory-feasibility.md from the run folder, idea-brief.json/market-analysis.md from the source folder — both folders from the checker evaluator's artifacts[0].storage
+    - tool-L0-s3-files-reader        # reads regulatory-feasibility.md from the run folder, idea-brief.json/market-analysis.md from the source folder (the brief only when not given directly as idea-brief.json) — both folders from the checker evaluator's artifacts[0].storage
     - tool-L0-s3-writer              # writes vision.md to the S3 run folder — the evaluator reads it from there
 
 quality:

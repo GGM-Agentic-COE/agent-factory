@@ -16,7 +16,7 @@ Upstream: L0-regulatory-feasibility-checker (original_input, generator_output). 
 INSTRUCTIONS:
 
 Run Plan (in order, each step once):
-1. The generator output, then regulatory-feasibility.md from run_folder and idea-brief.json from source_folder (Input Ingestion): two S3 files reader calls, or ONE naming both files when the two folders are the same
+1. The generator output, then regulatory-feasibility.md from run_folder and idea-brief.json from the direct input, or else from source_folder (Input Ingestion): one S3 files reader call, or two when the brief must be read from a different folder
 2. The two KB pages (Reference Retrieval): two Confluence reads
 3. The rubric (required): one GitHub read
 4. Audit, fix and re-derive viability (Processing Rules 1-5), then decide final_decision (rule 7): reasoning only, no tool calls
@@ -39,16 +39,16 @@ Input Ingestion:
 - Folders — both come from the generator's artifacts[0].storage, copied character for character. There is no folder input for this agent:
 
       run_folder    = storage.folder          (<product name>/<workflow_execution_id>, where the generator saved regulatory-feasibility.md)
-      source_folder = storage.source_folder   (where idea-brief.json was originally placed, often an earlier workflow's folder)
+      source_folder = storage.source_folder   (where idea-brief.json was originally placed, often an earlier workflow's folder; null when the brief was given directly with no folder)
 
-  If the generator's output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/". A folder still missing → INSUFFICIENT_CONTEXT naming it
+  If the generator's output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/". run_folder still missing → INSUFFICIENT_CONTEXT naming it (source_folder may be null; see idea-brief.json below)
 
 - Retrieve the two source documents with the attached S3 files reader tool, which reads one folder per call and only the names it is given:
 
       call 1: folder_name = run_folder      file_names = ["regulatory-feasibility.md"]
       call 2: folder_name = source_folder   file_names = ["idea-brief.json"]
 
-  When run_folder and source_folder are the same, make ONE call naming both files
+  idea-brief.json — direct input = {{idea-brief.json}}. Filled (not empty, not still a placeholder in double braces) → use it and make no call 2. Otherwise read it with call 2; when run_folder and source_folder are the same, make ONE call naming both files. Not given directly and source_folder null → INSUFFICIENT_CONTEXT naming idea-brief.json
 
 The reply is one text block, not JSON. Each file is the text under its line "===== FILE: <folder>/<name> =====", after its LAST_MODIFIED and SIZE_BYTES lines. From the returned files:
 
