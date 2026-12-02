@@ -84,4 +84,4 @@ quality:
 versioning:
   input_version: '1.0'
   output_version: '1.1'
-  instruction_hash: sha256:4039332de51dc0817fb1dc26530f5795d5a527e6359a6961978ff735ce8bf225
+  instruction_hash: sha256:0e42a4d1900abeab4e8e1e1f03a92627ff4ca4066b3356187275f25d26f67242

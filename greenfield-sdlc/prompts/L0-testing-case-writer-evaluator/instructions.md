@@ -49,7 +49,7 @@ INSTRUCTIONS:
          repo = {{test_case_evaluation_rubric_github_repository_name_string_true}},
          branch = {{test_case_evaluation_rubric_github_branch_name_string_true}} }
      - extract all Jira Scenarios using the attached Jira reader tool with
-       { "keys" : {{ira-test-scenario-issueId-list}} }
+       { "keys" : {{jira-test-scenario-issueId-list}} }
        The tool accepts a list; fetch all supplied Scenario keys in one call.
      - extract all Jira Features using the attached Jira reader tool with
        {   "keys" : {{jira-source-issue-id}} }

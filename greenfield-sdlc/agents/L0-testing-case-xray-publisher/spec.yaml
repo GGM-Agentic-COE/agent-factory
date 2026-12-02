@@ -1,0 +1,73 @@
+spec_version: '1.0'
+artifact_type: agent
+metadata:
+  name: L0-testing-case-xray-publisher
+  version: 1.1.0
+  layer: L0
+  phase: testing
+  owner: agentic-ai-coe
+  created: '2026-11-30'
+purpose:
+  description: Validate evaluator-approved test case artifacts (test-case.json and
+    per-Feature <FeatureID>-test-cases.feature files from S3), preserve canonical ordering,
+    Scenario linkage, and upstream test_representation without altering or reclassifying
+    cases, block rejected or unpublishable batches, skip any unresolved review cases
+    with warnings, and publish all validated manual and cucumber cases to Xray in a
+    single pass linked to their grounded Scenario keys.
+  input: Upstream L0-testing-case-writer-evaluator AgentOutput (evaluator_output),
+    approved test-case.json and per-Feature <FeatureID>-test-cases.feature files from
+    S3 under <workflow_execution_id>, Jira project_key, and scenario_issue_keys.
+  output: AgentOutput content.type=xray_publish_report reporting publish_context,
+    published_tests, preconditions, tool_messages, validation_warnings, and publish_summary
+    with strictly tool-confirmed Xray keys, links, and counts.
+  business_value: Enforces the post-evaluation publication gate and performs controlled,
+    single-pass Xray Test creation and Scenario traceability linkage without rewriting,
+    reclassifying, or publishing rejected or unresolved review cases.
+prompt:
+  ref: prompts/L0-testing-case-xray-publisher/instructions.md
+  version: 1.1.0
+  description: Gate on evaluator_output final_decision (approved, fixed_and_approved,
+    or needs_clarification), read S3 test artifacts from the inherited workflow folder,
+    skip any review cases with warnings, validate canonical Manual and Cucumber mappings,
+    publish once via XrayJiraCompleteTraceabilityTool linked to Scenario keys, and
+    report confirmed Xray outcomes.
+contract:
+  input_schema: '$ref: schemas/agent-input-contract-schema.json'
+  output_schema: '$ref: schemas/agent-output-schema.json'
+  input:
+    accepts_from_agents:
+    - L0-testing-case-writer-evaluator
+    accepts_direct_input: false
+    accepts_file_upload:
+      enabled: false
+      formats: []
+    required_parameters:
+      evaluator_output:
+        type: object
+        description: Complete preceding AgentOutput JSON from L0-testing-case-writer-evaluator
+          containing workflow_execution_id, final_decision, and input_summary.feature_issue_keys.
+      project_key_string_true:
+        type: string
+        description: Target Jira project key for Xray Test publication.
+      jira-test-scenario-issueId-list:
+        type: array
+        description: List of grounded Jira Test Scenario issue keys used to validate
+          source_test_scenario_ids and populate story_key.
+    optional_parameters: {}
+  output:
+    type: xray_publish_report
+    artifacts: []
+context:
+  knowledge_bases: []
+  tools:
+  - tool-L0-s3-reader
+  - tool-L0-XRAY-writer
+quality:
+  evaluation_ref: evaluation.md
+  min_score: 7.0
+  hallucination_check: true
+  consistency_check: true
+versioning:
+  input_version: '1.0'
+  output_version: '1.1'
+  instruction_hash: sha256:9b53377852e3f5ec548d8202799a0691e1951ed4902e1bb81f2830c0d7b8b596

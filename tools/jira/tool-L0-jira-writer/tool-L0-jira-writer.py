@@ -22,16 +22,22 @@ class AWSSecretReaderPodIdentity(BaseTool):
         "Reads a fixed AWS Secret using Pod Identity and returns all key value pairs as a dict"
     )
     args_schema: Type[BaseModel] = AWSSecretReaderPodIdentitySchema
- 
-    # SETUP-REQUIRED
-    SECRET_NAME: str = "aava/temp/varun-temp-key-values"
-    AWS_REGION: str = "us-east-1"
- 
+
+    # Review every line tagged "SETUP-REQUIRED:" below before deploying this tool to a new environment or client.
+    # SETUP-REQUIRED: must match the secret name created in your AWS Secrets Manager
+    SECRET_NAME: str = "your-aws-secret-string"
+
+
     def _run(self) -> Dict[str, Any]:
         try:
-            client = boto3.client("secretsmanager", region_name=self.AWS_REGION)
-            response = client.get_secret_value(SecretId=self.SECRET_NAME)
-            secret_dict = json.loads(response.get("SecretString", "{}"))
+
+            # SETUP-REQUIRED: AWS region where that secret lives (us-east-1 or us-east-2 depending on deployment)
+
+            client = boto3.client('secretsmanager', region_name='us-east-2')
+            get_secret_value_response = client.get_secret_value(SecretId=self.SECRET_NAME)
+            secret_string = get_secret_value_response.get('SecretString', '{}')
+            secret_dict = json.loads(secret_string)
+
             if not isinstance(secret_dict, dict):
                 raise ValueError("Secret value is not a JSON object")
             return secret_dict
