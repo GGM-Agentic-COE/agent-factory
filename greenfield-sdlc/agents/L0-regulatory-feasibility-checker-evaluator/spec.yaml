@@ -61,7 +61,7 @@ context:
   tools:
     - tool-L0-confluence-reader        # reads BOTH regulatory KBs — page ids 518422550 and 519012353, fixed in the prompt, same as the generator; read-only
     - tool-L0-github-reader-using-app  # reads the rubric (evaluation.md) ONLY — repo agentic-sdlc-knowledge-bases, branch main, fixed folder; one call
-    - tool-L0-s3-files-reader        # reads regulatory-feasibility.md (written by the generator) from the run folder (generator's artifacts[0].storage.folder) and idea-brief.json from the source folder (storage.source_folder) — two calls, one when the folders match; no folder input
+    - tool-L0-s3-files-reader        # reads regulatory-feasibility.md (written by the generator) from the run folder (generator's artifacts[0].storage.folder) and idea-brief.json from the source folder (storage.source_folder) unless the brief is given directly as idea-brief.json — two calls, one when the folders match or the brief is direct; no folder input
     - tool-L0-s3-writer              # re-saves regulatory-feasibility.md to the same S3 key when a fix changes its content
     - tool-L0-confluence-writer      # ONLY for rule 6a: every escalate_to_hitl run → "<idea title> - Regulatory Feasibility - Need Review" page, space_key 514162689
 

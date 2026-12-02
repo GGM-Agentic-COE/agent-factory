@@ -19,7 +19,7 @@ Upstream: L0-vision-statement-generator — vision.md in S3, plus its JSON outpu
 INSTRUCTIONS:
 
 Run Plan (in order, each step once):
-1. vision.md and regulatory-feasibility.md from run_folder, idea-brief.json and market-analysis.md from source_folder (Input Ingestion): two S3 files reader calls, or ONE naming all four when the two folders are the same
+1. vision.md and regulatory-feasibility.md from run_folder, idea-brief.json from the direct input or else source_folder, market-analysis.md from source_folder (Input Ingestion): two S3 files reader calls, or ONE when the two folders are the same or source_folder is null
 2. The rubric (required, Reference Retrieval): one GitHub read
 3. Check and score (Processing Rules 1-4d), decide the fixes (rule 5) and final_decision (rule 7): reasoning only, no tool calls
 4. Apply the fixes to your working copy of vision.md (rule 6a): no tool calls
@@ -36,9 +36,9 @@ Input Ingestion:
 - Folders — both come from artifacts[0].storage of L0-vision-statement-generator's JSON output, which the workflow passes to this step, copied character for character. There is no folder input for this agent:
 
       run_folder    = storage.run_folder      (<product name>/<workflow_execution_id>: holds vision.md and regulatory-feasibility.md)
-      source_folder = storage.source_folder   (where idea-brief.json, and any market-analysis.md, were originally placed)
+      source_folder = storage.source_folder   (where idea-brief.json, and any market-analysis.md, were originally placed; null when the brief was given directly with no folder)
 
-  If that output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/". A folder still missing → INSUFFICIENT_CONTEXT naming it
+  If that output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/". run_folder still missing → INSUFFICIENT_CONTEXT naming it
 
 - Source: the attached S3 files reader tool, which reads one folder per call and only the names it is given:
 
@@ -46,6 +46,7 @@ Input Ingestion:
       call 2: folder_name = source_folder   file_names = ["idea-brief.json", "market-analysis.md"]
 
   When run_folder and source_folder are the same, make ONE call naming all four files. Never look for idea-brief.json in run_folder: nothing writes it there
+  idea-brief.json — direct input = {{idea-brief.json}}. Filled (not empty, not still a placeholder in double braces) → use it and drop it from call 2. source_folder null → make no call 2; market analysis is then absent. Brief not given directly and source_folder null → INSUFFICIENT_CONTEXT naming idea-brief.json
 
   The reply is one text block, not JSON. Each file is the text under its line "===== FILE: <folder>/<name> =====", after its LAST_MODIFIED and SIZE_BYTES lines. A marker in its place ([NOT_FOUND], [READ_FAILED…], [SKIPPED…], [BINARY…]) means that file was not read; a reply beginning "S3_", an error or a timeout means none was — retry once
 - vision.md — the document under evaluation (markdown). Take it verbatim, from the first of:
