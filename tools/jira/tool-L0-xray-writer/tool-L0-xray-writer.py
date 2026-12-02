@@ -2,78 +2,23 @@ import json
 import time
 from typing import Any, Dict, List, Optional, Type
 
-import boto3
 import requests
 import urllib3
-from botocore.exceptions import ClientError
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
+import AVASecret
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
-class AWSSecretReaderPodIdentitySchema(BaseModel):
-    pass
-
-
-class AWSSecretReaderPodIdentity(BaseTool):
-    name: str = "AWS Secret Reader with Pod Identity"
-    description: str = (
-        "Reads a fixed AWS Secret using Pod Identity and returns all key value pairs as a dict"
-    )
-    args_schema: Type[BaseModel] = AWSSecretReaderPodIdentitySchema
-
-    # SETUP-REQUIRED
-    SECRET_NAME: str = "aava/temp/varun-temp-key-values"
-    AWS_REGION: str = "us-east-1"
-
-    def _run(self) -> Dict[str, Any]:
-        try:
-            client = boto3.client("secretsmanager", region_name=self.AWS_REGION)
-            response = client.get_secret_value(SecretId=self.SECRET_NAME)
-            secret_dict = json.loads(response.get("SecretString", "{}"))
-            if not isinstance(secret_dict, dict):
-                raise ValueError("Secret value is not a JSON object")
-            return secret_dict
-        except ClientError as exc:
-            raise RuntimeError(f"Error retrieving secret: {exc}") from exc
-        except Exception as exc:
-            raise RuntimeError(f"Unexpected error: {exc}") from exc
-
-
-reader = AWSSecretReaderPodIdentity()
-secrets = reader._run()
-
-api_key = secrets.get("api_key")
-user_email = secrets.get("id")
-jira_base_url = secrets.get("base_url") or secrets.get("jira_base_url")
-xray_client_id = secrets.get("xray_client_id")
-xray_client_secret = secrets.get("xray_client_secret")
-xray_base_url = (
-    secrets.get("xray_base_url") or "https://eu.xray.cloud.getxray.app"
-).strip().rstrip("/")
-
-_missing = [
-    key
-    for key, value in (
-        ("api_key", api_key),
-        ("user_email", user_email),
-        ("jira_base_url", jira_base_url),
-        ("xray_client_id", xray_client_id),
-        ("xray_client_secret", xray_client_secret),
-    )
-    if not value
-]
-if _missing:
-    raise RuntimeError(
-        f"Secret '{AWSSecretReaderPodIdentity.SECRET_NAME}' is missing keys: {_missing}"
-    )
-
-jira_base_url = str(jira_base_url).strip().rstrip("/")
-if not jira_base_url.startswith(("http://", "https://")):
-    jira_base_url = f"https://{jira_base_url}"
-
-jira_auth = (user_email, api_key)
+# Secrets retrieved via AVASecret inside XrayJiraCompleteTraceabilityTool._run()
+api_key = None
+user_email = None
+jira_base_url = None
+xray_client_id = None
+xray_client_secret = None
+xray_base_url = None
+jira_auth = None
 
 
 class XrayJiraCompleteTraceabilitySchema(BaseModel):
@@ -285,6 +230,46 @@ class XrayJiraCompleteTraceabilityTool(BaseTool):
         return f"Link failed HTTP {response.status_code}: {response.text}"
 
     def _run(self, project_key: str, story_key: str, tests_json: Any) -> str:
+        global api_key, user_email, jira_base_url, xray_client_id, xray_client_secret, xray_base_url, jira_auth
+        # Secrets retrieved via AVASecret
+        try:
+            api_key = AVASecret.getValue("api_key")
+            user_email = AVASecret.getValue("id")
+            jira_base_url = AVASecret.getValue("base_url") or AVASecret.getValue("jira_base_url")
+            xray_client_id = AVASecret.getValue("xray_client_id")
+            xray_client_secret = AVASecret.getValue("xray_client_secret")
+            xray_base_url = (
+                AVASecret.getValue("xray_base_url") or "https://eu.xray.cloud.getxray.app"
+            ).strip().rstrip("/")
+        except Exception as exc:
+            return json.dumps(
+                {"status": "failed", "error": f"Error retrieving secrets from AVASecret: {exc}", "results": []},
+                ensure_ascii=False,
+            )
+
+        _missing = [
+            key
+            for key, value in (
+                ("api_key", api_key),
+                ("user_email", user_email),
+                ("jira_base_url", jira_base_url),
+                ("xray_client_id", xray_client_id),
+                ("xray_client_secret", xray_client_secret),
+            )
+            if not value
+        ]
+        if _missing:
+            return json.dumps(
+                {"status": "failed", "error": f"AVASecret is missing keys: {_missing}", "results": []},
+                ensure_ascii=False,
+            )
+
+        jira_base_url = str(jira_base_url).strip().rstrip("/")
+        if not jira_base_url.startswith(("http://", "https://")):
+            jira_base_url = f"https://{jira_base_url}"
+
+        jira_auth = (user_email, api_key)
+
         try:
             raw_tests = _XrayTestFormatter.normalize_tests(tests_json)
             if not raw_tests:
