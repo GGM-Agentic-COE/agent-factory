@@ -91,19 +91,17 @@ The tool schema (`XrayJiraCompleteTraceabilitySchema`) exposes three top-level p
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| Jira API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Used as the password in Jira HTTP Basic Authentication. Checked as required at import. |
-| Jira account email | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Used as the username in Jira HTTP Basic Authentication. Reported as `user_email` if missing at import. |
-| Jira base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `base_url` or `jira_base_url` | `base_url` takes precedence. Whitespace and trailing `/` are removed; `https://` is added if neither `http://` nor `https://` is present. Reported as `jira_base_url` if missing at import. |
-| Xray client ID | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `xray_client_id` | Sent to `/api/v2/authenticate`. Checked as required at import. |
-| Xray client secret | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `xray_client_secret` | Sent to `/api/v2/authenticate`. Checked as required at import. |
-| Xray base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `xray_base_url` (optional) | Defaults to `https://eu.xray.cloud.getxray.app` when absent or empty. Whitespace and trailing `/` are removed. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` must match the name of the secret in your AWS Secrets Manager (`<name-of-secret-in-aws-secrets-manager>`). The secret must be a JSON object. |
-| `AWS_REGION` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` set to `us-east-1` in code. Change it to the AWS region the secret lives in. |
-| AWS credentials | Pod Identity (IAM role on the pod) | No AWS keys in code. The role needs `secretsmanager:GetSecretValue` on the secret named in `SECRET_NAME`. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
 
-Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-xray-writer.py`.
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. Reported as `api_key` in the missing-keys error. |
+| `id` | Email of the Atlassian account that owns the token. Used as the username in Jira HTTP Basic Authentication. Reported as `user_email` in the missing-keys error. |
+| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Takes precedence over `jira_base_url`. Whitespace and trailing `/` are removed; `https://` is added if neither `http://` nor `https://` is present. |
+| `jira_base_url` | Fallback Jira base URL, used only when `base_url` is empty or absent. If both are missing, reported as `jira_base_url` in the missing-keys error. |
+| `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to `/api/v2/authenticate`. Reported as `xray_client_id` in the missing-keys error. |
+| `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to `/api/v2/authenticate`. Reported as `xray_client_secret` in the missing-keys error. |
+| `xray_base_url` | Optional. Xray Cloud base URL; defaults to `https://eu.xray.cloud.getxray.app` when absent or empty. Whitespace and trailing `/` are removed. |
 
 ---
 
@@ -111,15 +109,14 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 
 | Module | Package | Used for |
 |--------|---------|----------|
-| `json` | `stdlib` | Parsing the AWS secret, parsing `tests_json` / `steps`, and serializing JSON outputs |
+| `json` | `stdlib` | Parsing `tests_json` / `steps`, and serializing JSON outputs |
 | `time` | `stdlib` | Imported at module level (currently unused) |
 | `typing` | `stdlib` | Type hints (`Any`, `Dict`, `List`, `Optional`, `Type`) |
-| `boto3` | `boto3` | AWS Secrets Manager client |
 | `requests` | `requests` | Xray Cloud REST/GraphQL and Jira REST calls |
 | `urllib3` | `urllib3` | Disabling `InsecureRequestWarning` |
-| `botocore.exceptions` | `botocore` | Handling `ClientError` from AWS Secrets Manager |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
 | `pydantic` | `pydantic` | Input schemas (`BaseModel`, `Field`) |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 

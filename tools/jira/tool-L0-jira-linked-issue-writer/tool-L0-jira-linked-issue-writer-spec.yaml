@@ -20,15 +20,15 @@ interface:
           issueType      (string, required unless set on every issue) - issue type name for all issues, built-in or custom; no default in code.
           SourceIssueId  (string, required unless set on every issue) - real Jira key of the issue each created issue is linked to; no default in code; key name is case-sensitive.
           linkType       (string, optional, default 'Relates') - Jira issue link type name used for the link.
-          baseUrl        (string, optional) - overrides base_url from the secret.
-          userEmail      (string, optional) - overrides id from the secret.
+          baseUrl        (string, optional) - overrides base_url from AVASecret.
+          userEmail      (string, optional) - overrides id from AVASecret.
           issues         (array, optional, default []) - issues created in order, each with:
             summary        (string, required)
             description    (string | object, required) - string with '- ' bullets, **bold**, *italic*; an object is rendered as headed sections.
             issueType      (string, optional) - overrides the top-level issue type.
             SourceIssueId  (string, optional) - overrides the top-level source issue key.
             label          (array[string], optional) - sent as Jira labels; label[0] is the logical ID used for cross-linking.
-        No parent field is sent, so sub-task issue types are not supported. An apiToken field is not read; the token always comes from the secret (or JIRA_API_TOKEN env var).
+        No parent field is sent, so sub-task issue types are not supported. An apiToken field is not read; the token always comes from atlassian_sa_api_key via AVASecret (or JIRA_API_TOKEN env var).
         The payload must be passed as inputJSON itself; a nested {"inputJSON": {...}} wrapper results in an empty string.
   returns:
     type: string
@@ -42,15 +42,14 @@ interface:
       An empty string when 'issues' is empty. Any other exception (e.g. missing summary or description)
       returns a single "Fatal error: <detail>" and discards the result lines collected so far.
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
-  fields_used: [base_url, id, api_key]
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
+  fields_used: [base_url, id, atlassian_sa_api_key]
 configuration:
-  setup_required: [SECRET_NAME, secrets-manager region_name]
+  setup_required: []
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    secrets-manager region_name: "us-east-2"
     DEFAULT_LINK_TYPE: "Relates"
 identity:
   tool_id: "tool-L0-jira-linked-issue-writer-001"
@@ -73,4 +72,4 @@ security:
   input_validation: "Pydantic requires inputJSON to be a dict; issueType and SourceIssueId must resolve per issue or that issue is skipped with a Failed line; summary/description presence is only enforced by the KeyError that ends the run"
   output_sanitization: "Jira HTTP status and raw response body returned on per-issue create or link failure; other exceptions returned as a 'Fatal error' string with the exception text"
   logging: "Prints the HTTP status and full Jira response body to stdout for every create and link call; credentials are not printed"
-  credential_handling: "Jira base URL, account email and API token read once at module import from AWS Secrets Manager via Pod Identity; caller may override baseUrl and userEmail but not the token"
+  credential_handling: "Jira base URL, account email and API token read via AVASecret on each call (secret errors returned as 'Error retrieving secrets from AVASecret: <detail>'); caller may override baseUrl and userEmail but not the token"

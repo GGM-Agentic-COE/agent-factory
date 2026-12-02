@@ -70,15 +70,21 @@ space_key = {{space_key_or_SPACEKEY/folderID}}
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Confluence API token, sent as the HTTP Basic Auth password. Needs the scopes `write:confluence-content`, `read:confluence-content.all` and `read:confluence-space.summary`, plus permission to add pages in the space. |
-| Account email | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
-| Confluence base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `confluence_base_url` | Address the REST paths are appended to. For scoped API tokens, use the `https://api.atlassian.com/ex/confluence/<cloudId>/wiki` form. A trailing `/` is removed. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Replace it with the name of your secret. The pod's IAM role needs `secretsmanager:GetSecretValue` on it. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` defaults to `us-east-1`. Set it to the region the secret lives in. |
-| Secret key names | Code — module level | `SETUP-REQUIRED:` the keys `api_key`, `id` and `confluence_base_url` must match the keys in the secret JSON. |
-| `_TIMEOUT` | Code — module level | Defaults to `30` seconds for every Confluence request. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
+
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_api_key` | Atlassian API token, sent as the HTTP Basic Auth password. Needs the scopes `write:confluence-content`, `read:confluence-content.all` and `read:confluence-space.summary`, plus permission to add pages in the space. |
+| `id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
+| `confluence_base_url` | Address the REST paths are appended to. For scoped API tokens, use the `https://api.atlassian.com/ex/confluence/<cloudId>/wiki` form. A trailing `/` is removed. |
+
+The keys are not checked for presence. If one is empty, the call fails later at the Confluence request.
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `_TIMEOUT` | Set in code at module level. Defaults to `30` seconds for every Confluence request. |
 
 Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-confluence-writer.py`.
 
@@ -90,13 +96,11 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 |--------|---------|----------|
 | `os` | stdlib | Imported; not used |
 | `re` | stdlib | Markdown parsing and target resolution |
-| `json` | stdlib | Parsing the secret string |
 | `typing` | stdlib | Type hints |
 | `requests` | `requests` | Confluence REST API calls |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` handling |
 | `pydantic` | `pydantic` | Input schema (`BaseModel`, `Field`) |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 

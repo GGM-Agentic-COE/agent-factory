@@ -68,16 +68,18 @@ interface:
       error, and test_type (included on stage "create_test" only).
       Any unhandled runtime exception (e.g., Xray auth failure or network error during _jira_link) returns:
         {"status": "failed", "error": "<detail>", "results": []}.
+      Secret errors are returned, not raised:
+        {"status": "failed", "error": "Error retrieving secrets from AVASecret: <detail>", "results": []} or
+        {"status": "failed", "error": "AVASecret is missing keys: [...]", "results": []}.
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
-  fields_used: [api_key, id, base_url, jira_base_url, xray_client_id, xray_client_secret, xray_base_url]
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
+  fields_used: [atlassian_sa_api_key, id, base_url, jira_base_url, ascendion_xray_client_id, ascendion_xray_client_secret, xray_base_url]
 configuration:
-  setup_required: [SECRET_NAME, AWS_REGION]
+  setup_required: []
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    AWS_REGION: "us-east-1"
     xray_base_url: "https://eu.xray.cloud.getxray.app"
     link_type: "Relates"
 identity:
@@ -105,4 +107,4 @@ security:
   input_validation: "All tests in tests_json are normalized and validated as a full batch before Xray authentication or any write call; 'review' items, missing summary/project_key, invalid manual steps, or malformed Gherkin reject the entire batch with zero creations"
   output_sanitization: "Raw HTTP status codes, response bodies, and Xray GraphQL error arrays are returned in JSON error/result fields; unhandled exceptions return JSON with the exception string; credentials and bearer tokens are not included in tool output"
   logging: "No explicit stdout logging or log files; urllib3 InsecureRequestWarning is disabled at import; all HTTP calls use verify=False"
-  credential_handling: "Jira and Xray credentials and base URLs are read once at module import from AWS Secrets Manager via Pod Identity and cannot be overridden by caller arguments; missing required secret keys or secret-read failures raise RuntimeError at import"
+  credential_handling: "Jira and Xray credentials and base URLs are read via AVASecret on each call and cannot be overridden by caller arguments; secret-read failures or missing required keys return JSON errors (\"Error retrieving secrets from AVASecret: <detail>\" or \"AVASecret is missing keys: [...]\")"

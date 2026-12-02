@@ -78,18 +78,21 @@ inputJSON = {
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|---|---|---|
-| Jira base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `base_url` | Site root, e.g. `https://<your-domain>.atlassian.net`. Used when `baseUrl` is not passed. |
-| Jira account email | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Basic-auth user. Used when `userEmail` is not passed. |
-| Jira API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Basic-auth password. Falls back to `JIRA_API_TOKEN` env var, then to `inputJSON.apiToken`. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | **SETUP-REQUIRED:** must match the name of the secret in your AWS Secrets Manager. The secret must be a JSON object. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | **SETUP-REQUIRED:** set to `us-east-1` in code. Change to the region where the secret lives. |
-| AWS credentials | Pod Identity (IAM role on the pod) | No AWS keys in code. The role needs `secretsmanager:GetSecretValue` on the secret. |
-| `DEFAULT_MAX_DEPTH` | Code — module constant | Defaults to `5`. Used when the payload does not set `maxDepth`. |
-| `PAGE_SIZE` | Code — module constant | Defaults to `100`. Number of children fetched per JQL page. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
 
-Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-jira-linked-issue-reader.py`.
+| Value | Description |
+|-------|-------------|
+| `base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl` in the input. |
+| `id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
+| `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. The caller can override it with `apiToken`. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `JIRA_API_TOKEN` environment variable | Read from the pod environment as a fallback when the `atlassian_sa_api_key` value is empty and `apiToken` is not passed. |
+| `DEFAULT_MAX_DEPTH` | Set in code as a module constant. Defaults to `5`; used when the payload does not set `maxDepth`. |
+| `PAGE_SIZE` | Set in code as a module constant. Defaults to `100`; number of children fetched per JQL page. |
 
 
 ## 5. Import modules required
@@ -97,14 +100,13 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 | Module | Package | Used for |
 |---|---|---|
 | `os` | stdlib | `JIRA_API_TOKEN` environment fallback |
-| `json` | stdlib | Parsing the secret; serialising output |
+| `json` | stdlib | Parsing string input; serialising output |
 | `requests` | requests | Jira REST calls |
 | `requests.auth` | requests | `HTTPBasicAuth` |
 | `typing` | stdlib | Type hints |
 | `pydantic` | pydantic | Input schema (`BaseModel`, `Field`, `field_validator`) |
 | `crewai.tools` | crewai | `BaseTool` base class |
-| `boto3` | boto3 | Secrets Manager client |
-| `botocore.exceptions` | botocore | `ClientError` |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 
 ## 6. Nuances

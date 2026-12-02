@@ -40,18 +40,18 @@ interface:
       "Error creating file. Please try again later or contact support.",
       "An error occurred while processing your request. Please try again later or contact support."
       (details in azure_blob_operations.log).
+      Secret errors are returned, not raised: "Error retrieving secrets from AVASecret: <detail>".
 
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
   fields_used: [azure_connection_string]
 
 configuration:
-  setup_required: [SECRET_NAME, secrets_manager_region, container_name, blob_storage_url]
+  setup_required: [container_name, blob_storage_url]
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    secrets_manager_region: "us-east-1"
     container_name: "<your-azure-container-name>"
     blob_storage_url: "<your-storage-account>.blob.core.windows.net/<your-azure-container-name>"
     max_content_size: 10485760
@@ -83,4 +83,4 @@ security:
   input_validation: "file_name sanitised (\\ / * ? : \" < > | and '..' replaced with '_', leading dots/slashes stripped, empty becomes 'default'); content coerced to string and truncated to 10 MB; folder_name accepted as-is (not sanitised)"
   output_sanitization: "Azure SDK exceptions caught and logged; generic error strings returned to the caller — no stack traces exposed"
   logging: "Operations and sanitisation warnings logged to azure_blob_operations.log (working directory) with stack traces on error; connection string never logged"
-  credential_handling: "Connection string read from AWS Secrets Manager (key azure_connection_string) via Pod Identity at module import; nothing stored in code"
+  credential_handling: "Connection string (key azure_connection_string) read via AVASecret on each call; nothing stored in code"

@@ -31,20 +31,19 @@ interface:
       Empty page body: "# <title>\n\nurl<base_url>\n\n_(Page <page_id> has an empty body.)_".
       On failure: "Error reading Confluence page: <requests exception>" or
       "Error converting page to Markdown: <ExceptionType>: <detail>".
-      At import time, a RuntimeError is raised if the secret cannot be read or is missing keys
-      ("Secret '<SECRET_NAME>' is missing keys: [...]").
+      Secret errors are returned, not raised: "Error retrieving secrets from AVASecret: <detail>" or
+      "Error: AVASecret is missing keys: [...]".
 
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
-  fields_used: [api_key, id, confluence_base_url]
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
+  fields_used: [atlassian_sa_api_key, id, confluence_base_url]
 
 configuration:
-  setup_required: [SECRET_NAME, secrets_manager_region, secret_key_names]
+  setup_required: [secret_key_names]
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    secrets_manager_region: "us-east-1"
     max_chars: 80000
     http_timeout_seconds: 30
 
@@ -71,7 +70,7 @@ resilience:
   circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
 
 security:
-  input_validation: "page_id accepted as-is and placed in the request path; no format check. Secret keys checked for presence at import time; base_url trailing slash stripped"
+  input_validation: "page_id accepted as-is and placed in the request path; no format check. Secret keys checked for presence on each call; base_url trailing slash stripped"
   output_sanitization: "requests exceptions and conversion errors caught and returned as a labelled string; the exception text may include the request URL. The empty-page message includes the Confluence base URL"
   logging: "No dedicated log file; errors are returned directly to the caller rather than logged separately"
-  credential_handling: "Email (secret key 'id') and API token (secret key 'api_key') read from AWS Secrets Manager via Pod Identity at import time and sent as HTTP Basic Auth; never returned or logged"
+  credential_handling: "Email (key 'id') and API token (key 'atlassian_sa_api_key') read via AVASecret on each call and sent as HTTP Basic Auth; never returned or logged"

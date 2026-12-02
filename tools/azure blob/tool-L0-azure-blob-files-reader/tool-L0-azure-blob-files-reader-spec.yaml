@@ -38,18 +38,18 @@ interface:
       "Container '<container_name>' does not exist.",
       "None of the requested files were readable in folder '<folder_name>'. Requested: <names>."
       On any other failure: "An error occurred while reading the folder" (details in azure_blob_operations.log).
+      Secret errors are returned, not raised: "Error retrieving secrets from AVASecret: <detail>".
 
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
   fields_used: [azure_connection_string]
 
 configuration:
-  setup_required: [SECRET_NAME, secrets_manager_region, container_name]
+  setup_required: [container_name]
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    secrets_manager_region: "us-east-1"
     container_name: "<your-azure-container-name>"
     log_file: "azure_blob_operations.log"
 
@@ -79,4 +79,4 @@ security:
   input_validation: "file_names coerced from list, JSON string or comma-separated string, quotes stripped, empties dropped, duplicates skipped; leading '/' stripped from each name; names already starting with the folder prefix are used as-is; folder_name trailing slashes normalised to one"
   output_sanitization: "Azure SDK exceptions caught and logged; a generic error string is returned to the caller; per-file failures are shown as [Error reading this file]"
   logging: "Operations logged to azure_blob_operations.log (working directory) at INFO/ERROR level with stack traces; file sections are also printed to stdout; connection string never logged"
-  credential_handling: "Connection string read from AWS Secrets Manager (key azure_connection_string) via Pod Identity at module import; nothing stored in code"
+  credential_handling: "Connection string (key azure_connection_string) read via AVASecret on each call; nothing stored in code"

@@ -88,24 +88,26 @@ Jira keys are trimmed and uppercased. The key validator uses the ASCII pattern `
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| Jira API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Used as the password in Jira HTTP Basic Authentication. |
-| Jira account identifier | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Used as the username in Jira HTTP Basic Authentication. |
-| Jira base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `base_url` or `jira_base_url` | `base_url` takes precedence. Whitespace and trailing `/` characters are removed. If neither `http://` nor `https://` is present, `https://` is added. |
-| Xray client ID | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `xray_client_id` | Sent to the Xray authentication endpoint. |
-| Xray client secret | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `xray_client_secret` | Sent to the Xray authentication endpoint. |
-| Xray base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `xray_base_url`; otherwise `DEFAULT_XRAY_BASE_URL` | Whitespace and trailing `/` characters are removed. The selected URL must begin with `http://` or `https://`. |
-| Secrets Manager secret identifier | Production file constant `SECRET_NAME` | Identifies the secret read by the tool. Do not pass it through `inputJSON`. |
-| AWS region | Production file constant `AWS_REGION` | Selects the AWS Secrets Manager region. |
-| Default traversal depth | Production file constant `DEFAULT_MAX_DEPTH` | Default is `5`; `maxDepth` values of omitted, `null`, or `0` use this value. |
-| Page size | Production file constant `PAGE_SIZE` | Default is `100` for Jira child search and Xray GraphQL pagination. |
-| Request timeout | Production file constant `REQUEST_TIMEOUT_SECONDS` | Default read timeout is `30` seconds. Requests use `(5, REQUEST_TIMEOUT_SECONDS)` for connect/read timeout. |
-| Setup-required values | Production file | No `SETUP-REQUIRED:` markers are present in the production file. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
 
-The AWS workload identity attached to the pod must permit `secretsmanager:GetSecretValue` for the secret named in `SECRET_NAME`.
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
+| `id` | Jira account identifier (email of the Atlassian account that owns the token). Used as the username in Jira HTTP Basic Authentication. |
+| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Takes precedence over `jira_base_url`. Whitespace and trailing `/` are removed; `https://` is added if no `http://` or `https://` scheme is present. |
+| `jira_base_url` | Fallback Jira base URL, used only when `base_url` is empty or absent. Normalized the same way. |
+| `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to the Xray authentication endpoint. |
+| `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to the Xray authentication endpoint. |
+| `xray_base_url` | Optional. Xray Cloud base URL; defaults to `DEFAULT_XRAY_BASE_URL` (`https://eu.xray.cloud.getxray.app`) when empty or absent. Whitespace and trailing `/` are removed; the URL must begin with `http://` or `https://`. |
 
-Before deploying to another environment, configure the secret and review `SECRET_NAME`, `AWS_REGION`, `DEFAULT_XRAY_BASE_URL`, `DEFAULT_MAX_DEPTH`, `PAGE_SIZE`, and `REQUEST_TIMEOUT_SECONDS` in `xray_jira_reader_multi_v2.py`.
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `DEFAULT_XRAY_BASE_URL` | Set in code on `XrayJiraReaderTool`. Default is `https://eu.xray.cloud.getxray.app`; used when `xray_base_url` is not set. |
+| `DEFAULT_MAX_DEPTH` | Set in code on `XrayJiraReaderTool`. Default is `5`; `maxDepth` values of omitted, `null`, or `0` use this value. |
+| `PAGE_SIZE` | Set in code on `XrayJiraReaderTool`. Default is `100` for Jira child search and Xray GraphQL pagination. |
+| `REQUEST_TIMEOUT_SECONDS` | Set in code on `XrayJiraReaderTool`. Default read timeout is `30` seconds. Requests use `(5, REQUEST_TIMEOUT_SECONDS)` for connect/read timeout. |
 
 ---
 
@@ -113,14 +115,13 @@ Before deploying to another environment, configure the secret and review `SECRET
 
 | Module | Package | Used for |
 |--------|---------|----------|
-| `json` | `stdlib` | Parsing JSON input and secret content; serializing tool output and GraphQL errors. |
+| `json` | `stdlib` | Parsing JSON input; serializing tool output and GraphQL errors. |
 | `re` | `stdlib` | Jira issue-key pattern validation. |
 | `typing` | `stdlib` | Type annotations for dictionaries, lists, optional values, tuples, and the CrewAI schema type. |
 | `requests` | `requests` | Jira REST and Xray Cloud HTTP requests. |
 | `pydantic` | `pydantic` | Defining the `inputJSON` argument schema with `BaseModel` and `Field`. |
 | `crewai.tools` | `crewai` | `BaseTool` base class. |
-| `boto3` | `boto3` | Creating the AWS Secrets Manager client. Imported inside credential loading. |
-| `botocore.exceptions` | `botocore` | Handling AWS Secrets Manager `ClientError`. Imported inside credential loading. |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 

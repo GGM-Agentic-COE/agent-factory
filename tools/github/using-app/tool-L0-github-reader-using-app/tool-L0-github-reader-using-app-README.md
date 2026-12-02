@@ -58,18 +58,20 @@ branch = {{branch}}
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| `app_id` | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `app_id` | Numeric GitHub App ID. Used as the JWT issuer only when `client_id` is absent. One of `app_id` / `client_id` is required. |
-| `client_id` | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `client_id` | GitHub App Client ID. Takes precedence over `app_id` as the JWT issuer. |
-| `private_key` | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `private_key` | The App's RSA private key in PEM form (PKCS#1 or PKCS#8). Literal `\n` sequences are converted to real newlines. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Replace it with the name of the secret holding the keys above. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` hardcoded to `us-east-1`. Set it to the region the secret lives in. |
-| AWS credentials | Pod Identity (IAM role on the pod) | The role needs `secretsmanager:GetSecretValue` on the secret. |
-| GitHub App installation | GitHub — App settings | The App must be installed on the account that owns the repository, with access to that repository and the **Contents: Read** repository permission. |
-| `REQUEST_TIMEOUT` | Code | `30` seconds per GitHub request. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
 
-Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-github-reader-using-app.py`.
+| Value | Description |
+|-------|-------------|
+| `github_app_app_id` | Numeric GitHub App ID. Used as the JWT issuer only when `github_app_client_id` is empty. One of `github_app_app_id` / `github_app_client_id` must have a value. |
+| `github_app_client_id` | GitHub App Client ID (e.g. `Iv23li...`). Takes precedence over `github_app_app_id` as the JWT issuer. |
+| `github_app_private_key` | The App's RSA private key in PEM form (PKCS#1 or PKCS#8). Literal `\n` sequences are converted to real newlines. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| GitHub App installation | Set in GitHub App settings. The App must be installed on the account that owns the repository, with access to that repository and the **Contents: Read** repository permission. |
+| `REQUEST_TIMEOUT` | Set in code at module level. `30` seconds per GitHub request. |
 
 ---
 
@@ -83,13 +85,11 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 | `time` | stdlib | JWT timestamps and cache expiry |
 | `typing` | stdlib | Type hints |
 | `urllib.parse` | stdlib | URL-encoding folder, file and branch paths |
-| `json` | stdlib | Parsing the secret string |
 | `jwt` | `PyJWT[crypto]` | Signing the RS256 App JWT |
 | `requests` | `requests` | GitHub REST API calls |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` handling |
 | `pydantic` | `pydantic` | Input schema (`BaseModel`, `Field`) |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 

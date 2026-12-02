@@ -24,9 +24,9 @@ interface:
           keys         (array[string], required unless 'key' is set) - list of Jira issue keys.
           maxDepth     (integer, optional, default 5) - maximum child levels to recurse; set to 0 for root-only.
           includeChildren (boolean, optional, default true) - set to false to skip child traversal entirely.
-          baseUrl      (string, optional) - overrides base_url from the secret. Trailing '/' is stripped.
-          userEmail    (string, optional) - overrides id from the secret.
-          apiToken     (string, optional) - overrides api_key from the secret and JIRA_API_TOKEN env var.
+          baseUrl      (string, optional) - overrides base_url from AVASecret. Trailing '/' is stripped.
+          userEmail    (string, optional) - overrides id from AVASecret.
+          apiToken     (string, optional) - overrides atlassian_sa_api_key from AVASecret and JIRA_API_TOKEN env var.
         A bare key string, comma-separated string, JSON string, or list is coerced to a dict automatically.
         A payload wrapped in a second inputJSON key results in a Fatal error.
   returns:
@@ -49,15 +49,14 @@ interface:
       On fatal failure: "Fatal error: provide 'key' (string) or 'keys' (list).",
                         "Fatal error (network): <detail>", or "Fatal error: <detail>".
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
-  fields_used: [base_url, id, api_key]
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
+  fields_used: [base_url, id, atlassian_sa_api_key]
 configuration:
-  setup_required: [SECRET_NAME, secrets-manager region_name]
+  setup_required: []
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    secrets-manager region_name: "us-east-1"
     DEFAULT_MAX_DEPTH: 5
     PAGE_SIZE: 100
 identity:
@@ -89,5 +88,5 @@ security:
     Prints "GET <key> -> <status_code>" to stdout for every issue fetch.
     Child JQL search failures are silently swallowed (issue treated as leaf).
   credential_handling: >
-    Jira base URL, account email and API token read once at module import from AWS Secrets Manager
-    via Pod Identity. Caller may override baseUrl, userEmail and apiToken in inputJSON.
+    Jira base URL, account email and API token read via AVASecret on each call
+    (secret errors returned as "Error retrieving secrets from AVASecret: <detail>"). Caller may override baseUrl, userEmail and apiToken in inputJSON.
