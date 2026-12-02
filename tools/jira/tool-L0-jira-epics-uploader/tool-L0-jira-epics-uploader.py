@@ -237,7 +237,7 @@ class JiraIssueCreator(BaseTool):
         try:
             JIRA_BASE_URL   = AVASecret.getValue("base_url")
             JIRA_USER_EMAIL = AVASecret.getValue("id")
-            JIRA_API_TOKEN  = AVASecret.getValue("api_key")
+            JIRA_API_TOKEN  = AVASecret.getValue("atlassian_sa_api_key")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"
 

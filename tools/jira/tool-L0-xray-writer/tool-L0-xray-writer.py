@@ -233,11 +233,11 @@ class XrayJiraCompleteTraceabilityTool(BaseTool):
         global api_key, user_email, jira_base_url, xray_client_id, xray_client_secret, xray_base_url, jira_auth
         # Secrets retrieved via AVASecret
         try:
-            api_key = AVASecret.getValue("api_key")
+            api_key = AVASecret.getValue("atlassian_sa_api_key")
             user_email = AVASecret.getValue("id")
             jira_base_url = AVASecret.getValue("base_url") or AVASecret.getValue("jira_base_url")
-            xray_client_id = AVASecret.getValue("xray_client_id")
-            xray_client_secret = AVASecret.getValue("xray_client_secret")
+            xray_client_id = AVASecret.getValue("ascendion_xray_client_id")
+            xray_client_secret = AVASecret.getValue("ascendion_xray_client_secret")
             xray_base_url = (
                 AVASecret.getValue("xray_base_url") or "https://eu.xray.cloud.getxray.app"
             ).strip().rstrip("/")

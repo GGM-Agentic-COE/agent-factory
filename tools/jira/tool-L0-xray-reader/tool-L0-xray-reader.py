@@ -227,11 +227,11 @@ class XrayJiraReaderTool(BaseTool):
 
         try:
             credentials = {
-                "jira_api_token": AVASecret.getValue("api_key"),
+                "jira_api_token": AVASecret.getValue("atlassian_sa_api_key"),
                 "jira_user": AVASecret.getValue("id"),
                 "jira_base_url": AVASecret.getValue("base_url") or AVASecret.getValue("jira_base_url"),
-                "xray_client_id": AVASecret.getValue("xray_client_id"),
-                "xray_client_secret": AVASecret.getValue("xray_client_secret"),
+                "xray_client_id": AVASecret.getValue("ascendion_xray_client_id"),
+                "xray_client_secret": AVASecret.getValue("ascendion_xray_client_secret"),
                 "xray_base_url": (
                     AVASecret.getValue("xray_base_url") or self.DEFAULT_XRAY_BASE_URL
                 ),

@@ -480,9 +480,9 @@ class GithubAppReader(BaseTool):
         # GitHub App credentials retrieved via AVASecret
         global APP_ID, CLIENT_ID, PRIVATE_KEY
         try:
-            APP_ID = AVASecret.getValue("app_id")
-            CLIENT_ID = AVASecret.getValue("client_id")
-            PRIVATE_KEY = AVASecret.getValue("private_key")
+            APP_ID = AVASecret.getValue("github_app_app_id")
+            CLIENT_ID = AVASecret.getValue("github_app_client_id")
+            PRIVATE_KEY = AVASecret.getValue("github_app_private_key")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"
 
