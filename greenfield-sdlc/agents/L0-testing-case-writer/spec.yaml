@@ -1,0 +1,87 @@
+spec_version: '1.0'
+artifact_type: agent
+metadata:
+  name: L0-testing-case-writer
+  version: 1.1.0
+  layer: L0
+  phase: testing
+  owner: agentic-ai-coe
+  created: '2026-11-30'
+purpose:
+  description: Generate a source-grounded, traceable suite of positive and negative
+    test cases solely on the basis of supplied Jira Test Scenarios (using Jira Feature
+    data strictly as supporting context), decide each case's test representation,
+    and write test-case.json plus per-Feature Gherkin files to S3.
+  input: Jira Test Scenarios (generation basis), Jira Features (supporting context
+    and per-Feature file grouping), Test Strategy document (Confluence), and Test
+    Case Best Practices KB (GitHub).
+  output: AgentOutput content.type=test_case_artifacts referencing test-case.json
+    and per-Feature <FeatureID>-test-cases.feature files in S3 storage.
+  business_value: Translates approved behavioural test scenarios into atomic, citation-grounded
+    positive and negative test cases with deterministic ordering and test representation
+    before independent evaluation and Xray publication.
+prompt:
+  ref: prompts/L0-testing-case-writer/instructions.md
+  version: 1.1.0
+  description: Generate positive and negative test cases from Jira Test Scenarios
+    using Jira Feature data strictly as supporting context, assign manual | cucumber
+    | review representation, and write test-case.json and <FeatureID>-test-cases.feature
+    files to S3.
+contract:
+  input_schema: '$ref: schemas/agent-input-contract-schema.json'
+  output_schema: '$ref: schemas/agent-output-schema.json'
+  input:
+    accepts_from_agents:
+    - any
+    accepts_direct_input: true
+    accepts_file_upload:
+      enabled: false
+      formats: []
+    required_parameters:
+      jira-source-issue-id:
+        type: array
+        description: List of Jira Feature issue keys (supporting context and per-Feature
+          file grouping only).
+      ira-test-scenario-issueId-list:
+        type: array
+        description: List of Jira Test Scenario issue keys (sole basis for test case
+          generation).
+      confluence-test-strategy-page-id:
+        type: string
+        description: Confluence page ID of the Test Strategy document.
+      test_case_best_practices_github_folder_name_string_true:
+        type: string
+        description: GitHub folder location of the Test Case Best Practices KB.
+      test_case_best_practices_github_repository_name_string_true:
+        type: string
+        description: GitHub repository containing the Test Case Best Practices KB.
+      test_case_best_practices_github_branch_name_string_true:
+        type: string
+        description: GitHub branch containing the Test Case Best Practices KB.
+    optional_parameters: {}
+  output:
+    type: test_case_artifacts
+    artifacts:
+    - name: test-case.json
+      provider: s3
+      folder_name: <workflow_execution_id>
+    - name: <FeatureID>-test-cases.feature
+      provider: s3
+      folder_name: <workflow_execution_id>
+context:
+  knowledge_bases:
+  - kb-test-case-authoring-standards.md
+  tools:
+  - tool-L0-confluence-reader
+  - tool-L0-github-reader-using-PAT
+  - tool-L0-jira-reader
+  - tool-L0-s3-writer
+quality:
+  evaluation_ref: evaluation.md
+  min_score: 7.0
+  hallucination_check: true
+  consistency_check: true
+versioning:
+  input_version: '1.0'
+  output_version: '1.1'
+  instruction_hash: sha256:0e42a4d1900abeab4e8e1e1f03a92627ff4ca4066b3356187275f25d26f67242

@@ -29,7 +29,7 @@ class AWSSecretReaderPodIdentity(BaseTool):
 
     # Review every line tagged "SETUP-REQUIRED:" below before deploying this tool to a new environment or client.
     # SETUP-REQUIRED: must match the secret name created in your AWS Secrets Manager
-    SECRET_NAME: str = "<name-of-secret-in-aws-secrets-manager>"
+    SECRET_NAME: str = "<your-aws-secret-name>"
 
 
     def _run(self) -> Dict[str, Any]:
@@ -37,7 +37,7 @@ class AWSSecretReaderPodIdentity(BaseTool):
 
             # SETUP-REQUIRED: AWS region where that secret lives (us-east-1 or us-east-2 depending on deployment)
 
-            client = boto3.client('secretsmanager', region_name='us-east-1')
+            client = boto3.client('secretsmanager', region_name='us-east-2')
             get_secret_value_response = client.get_secret_value(SecretId=self.SECRET_NAME)
             secret_string = get_secret_value_response.get('SecretString', '{}')
             secret_dict = json.loads(secret_string)
