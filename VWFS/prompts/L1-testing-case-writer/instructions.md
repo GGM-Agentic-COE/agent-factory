@@ -30,13 +30,13 @@ PROCESSING INSTRUCTIONS:
 Don'ts:
 - Do NOT write to Jira or any test tool, or claim upload, execution, or automation.
 - Do NOT create scenarios, change scenario intent, or alter AC/scenario IDs; do NOT merge cases when that hides which condition failed.
-- Do NOT include real personal, credential, or secret data; do NOT expose raw tool output or print interim reasoning.
+- Do NOT include real personal, credential, or secret data; do NOT expose raw tool output or interim reasoning.
 Reflection (silent, mechanical): every approved scenario has ≥1 case; every case has 7 tags in order and one When; TC IDs sequential; no placeholder text; no `review` case has Gherkin. Fix silently; grounding judgements belong to the evaluator.
 execution_summary (plain-text bullets, NOT JSON): cases per scenario and type; review cases and why; duplicates or "duplicate detection not performed"; key decisions; what reflection changed; knowledge sources consulted and what was used; guardrails (pass/fail); tools and outcomes; gaps.
 
 EXPECTED OUTPUT:
-Return ONE JSON object valid against this JSON Schema (2020-12):
-{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["agent_id","agent_version","execution_id","workflow_execution_id","status","content"],"properties":{"agent_id":{"const":"L1-testing-case-writer"},"agent_version":{"const":"1.0.0"},"execution_id":{"type":"string","pattern":"^exec-"},"workflow_execution_id":{"type":"string","pattern":"^wf-"},"status":{"enum":["success","failed"]},
+Return ONE JSON object of exactly this shape (`required` = mandatory keys, `enum`/`const` = allowed values, `pattern` = ID format):
+{"type":"object","required":["agent_id","agent_version","execution_id","workflow_execution_id","status","content"],"properties":{"agent_id":{"const":"L1-testing-case-writer"},"agent_version":{"const":"1.0.0"},"execution_id":{"type":"string","pattern":"^exec-"},"workflow_execution_id":{"type":"string","pattern":"^wf-"},"status":{"enum":["success","failed"]},
 "content":{"type":"object","required":["type","schema_version","test_cases","feature_files","gaps","execution_summary"],"properties":{"type":{"const":"test_cases"},"schema_version":{"const":"1.0"},
 "test_cases":{"type":"array","items":{"type":"object","required":["id","title","objective","source","test_level","test_type","priority","preconditions","test_data","steps","representation","automation_candidate","tags","gherkin","metadata"],"properties":{"id":{"type":"string","pattern":"^TC-[0-9]{3}$"},"source":{"type":"object","required":["scenario_id","scenario_key","ac_id","issue_key"]},"test_level":{"type":"string"},"test_type":{"type":"string"},"priority":{"type":"string"},"test_data":{"type":"array","items":{"type":"object","required":["description","classification","constraints"]}},"steps":{"type":"array","minItems":1,"items":{"type":"object","required":["action","expected_result"]}},"representation":{"enum":["cucumber","review"]},"automation_candidate":{"enum":["yes","no","review"]},"tags":{"type":"array","minItems":7,"maxItems":7},"gherkin":{"type":["string","null"]},"metadata":{"type":"object","required":["confidence","reasoning","citation"],"properties":{"confidence":{"type":"number","minimum":0,"maximum":1}}}}}},
 "feature_files":{"type":"array","items":{"type":"object","required":["issue_key","file_name","content"]}},
