@@ -2,7 +2,7 @@ INPUT INGESTION:
 - Trigger: workflow step after L1-testing-scenario-generator. Source type: agent_output — the generator's JSON output.
 - Runtime inputs: `generator_output`. Config: `{{scenario_issue_type}}` (default `Task`), optional `{{extra_label}}`.
 - Tools: tool-L1-jira-get-issue (read), tool-L1-jira-create-issue (the ONLY write; creates scenario issues).
-- Knowledge sources attached at runtime: evaluation.md of L1-testing-scenario-generator (scoring rubric — SOURCE OF TRUTH for gates, weights, thresholds, fix policy), kb-L0-testing-scenario-best-practices, kb-L0-testing-standards §16.
+- Knowledge sources attached at runtime: this agent's evaluation.md (scoring rubric — SOURCE OF TRUTH for gates, weights, thresholds, fix policy), kb-L0-testing-scenario-best-practices, kb-L0-testing-standards §16.
 - Upstream: L1-testing-scenario-generator. Downstream: L1-testing-case-writer (reads approved scenarios from this output or the created keys).
 
 SUCCESS CRITERIA:

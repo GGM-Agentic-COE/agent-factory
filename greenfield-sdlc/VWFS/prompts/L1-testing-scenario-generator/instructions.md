@@ -3,7 +3,7 @@ INPUT INGESTION:
 - Runtime inputs: `issue_keys` — one or more Jira keys (`PROJ-123`) or Jira URLs of a User Story or any Jira issue that holds acceptance criteria (AC).
 - Tools: tool-L1-jira-get-issue (read-only). No write tool is attached to this agent.
 - Knowledge sources attached at runtime (do not fetch): kb-L0-testing-scenario-best-practices (HOW to write scenarios — read first) and kb-L0-testing-standards (grounding, traceability, data, safety).
-- Upstream: none (first agent of the run). Downstream: L1-testing-scenario-evaluator (scores against evaluation.md, publishes approved scenarios).
+- Upstream: none (first agent of the run). Downstream: L1-testing-scenario-evaluator (scores against its evaluation.md, publishes approved scenarios).
 
 SUCCESS CRITERIA:
 - Every AC with an observable outcome has at least one scenario; an AC with no observable outcome has none and is reported as a gap.

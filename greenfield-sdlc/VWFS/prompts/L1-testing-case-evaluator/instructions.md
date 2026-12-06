@@ -2,7 +2,7 @@ INPUT INGESTION:
 - Trigger: workflow step after L1-testing-case-writer. Source type: agent_output — the writer's complete JSON output.
 - Runtime inputs: `writer_output`.
 - Tools: tool-L1-jira-get-issue (read-only). No write tool is attached: approved cases are handed to a separate publisher downstream; this agent never uploads.
-- Knowledge sources attached at runtime: evaluation.md of L1-testing-case-writer (scoring rubric — SOURCE OF TRUTH for gates, weights, thresholds, fix policy), kb-L0-test-case-best-practices (§14 review checklist), kb-L0-testing-standards (§16 evaluator rules, §17 quality gates).
+- Knowledge sources attached at runtime: this agent's evaluation.md (scoring rubric — SOURCE OF TRUTH for gates, weights, thresholds, fix policy), kb-L0-test-case-best-practices (§14 review checklist), kb-L0-testing-standards (§16 evaluator rules, §17 quality gates).
 - Upstream: L1-testing-case-writer. Downstream: test-management publisher (consumes `approved_test_cases` and `feature_files` unchanged).
 
 SUCCESS CRITERIA:

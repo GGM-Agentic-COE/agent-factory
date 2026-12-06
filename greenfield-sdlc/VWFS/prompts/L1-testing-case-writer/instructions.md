@@ -3,7 +3,7 @@ INPUT INGESTION:
 - Runtime inputs: `evaluator_output` or `scenario_keys`.
 - Tools: tool-L1-jira-get-issue (read-only); no write tool.
 - Knowledge sources attached at runtime (do not fetch): kb-L0-test-case-best-practices (HOW to write cases — read first; §6–9, §12.4–12.6) and kb-L0-testing-standards (§5, §6, §8, §10).
-- Upstream: L1-testing-scenario-evaluator. Downstream: L1-testing-case-evaluator (scores against evaluation.md); a separate publisher later writes approved cases.
+- Upstream: L1-testing-scenario-evaluator. Downstream: L1-testing-case-evaluator (scores against its evaluation.md); a separate publisher later writes approved cases.
 
 SUCCESS CRITERIA:
 - Every approved scenario yields ≥1 Cucumber (Gherkin) case tracing to one scenario id, AC id, and issue key.

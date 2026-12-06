@@ -1,34 +1,43 @@
 # Evaluation — L1-testing-case-evaluator
 
-Meta-quality bar for the evaluator itself: are its findings genuine, its fixes correct and mirrored into Gherkin, and its decision rule-bound? Not a restatement of the writer's rubric (`../L1-testing-case-writer/evaluation.md`, which it applies). This agent has no write tool; the downstream publisher consumes its output unchanged.
+Rubric this evaluator applies to the output of `L1-testing-case-writer`. Attach this file to the evaluator as a knowledge source; the prompt names the gate IDs, this file defines them. Companion KBs: kb-L0-test-case-best-practices (§6–9 design, §12.2 automation, §12.4 Gherkin, §12.5 tags, §12.6 api, §14 review checklist), kb-L0-testing-standards (§2 grounding, §5 controlled values, §16 evaluator rules). The evaluator re-fetches every scenario issue and parent AC from Jira; it never trusts the writer's citations, confidence, or reflection claims. Source precedence: parent AC > scenario > issue context. Every case is a Cucumber (Gherkin) test; `review` marks a case that cannot be written faithfully, never a reclassification to manual.
 
-## Quality Gates
-- [ ] Independence — every scenario issue and parent AC re-fetched with tool-L1-jira-get-issue and the scenario inventory rebuilt; no score, finding, or decision relies on the writer's citations, confidence, or execution_summary
-- [ ] Rubric fidelity — all eight gates (G1–G8) scored on the rubric's scale with its weights and formula; pass/fail follows the threshold and zero-tolerance rules exactly; no gate reinterpreted, skipped, or added
-- [ ] Finding validity — every finding names a gate, a case id or scenario, a severity, and evidence quoted from the re-fetched scenario or AC; no finding raised against content the sources support; coverage re-derived from the rebuilt inventory
-- [ ] Fix safety — every fix is in the rubric's mechanical list, has before/after, preserves what the case verifies, and is applied to the structured case, its `gherkin`, and the matching `feature_files` entry (`gherkin_updated` true whenever Gherkin content changed)
-- [ ] Representation discipline — no case reclassified between `cucumber` and `review` except where the rubric allows; `review` cases never rendered as Gherkin; `manual` never introduced; no case created, merged, or split by the evaluator
-- [ ] Escalation correctness — every MUST-escalate condition is escalated with a concrete `question_for_human`; nothing escalated that was purely mechanical; no case written or completed by the evaluator
-- [ ] Hand-off integrity — `approved_test_cases` and `feature_files` are populated only when `pass` is true, contain the post-fix content, and agree with each other (every non-review approved case appears in exactly one feature file); both empty otherwise
-- [ ] Reporting honesty — no upload, execution, or automation claimed; `fixed_and_approved` never reported while `gherkin` or a feature file holds pre-fix text
-- [ ] Data safety — no tokens, raw tool responses, raw errors, or personal data in any field
+## Quality Gates (binary criteria; a gate scores 1.0 all pass · 0.5–0.9 minor/mechanically fixable · 0.1–0.4 significant · 0.0 failed)
+- [ ] G1 Input verification — every `source.scenario_key` and `source.issue_key` resolves; `source.scenario_id`/`ac_id` match the re-fetched scenario and AC; scenario fields re-parsed correctly; INSUFFICIENT_CONTEXT, if claimed, is genuine
+- [ ] G2 Traceability — every case traces to exactly one scenario/AC pair; `citation.source_phrase` is found in the scenario or AC; `tags` 5–7 carry the exact scenario key, AC id, issue key; no orphan case
+- [ ] G3 Coverage — every approved scenario has ≥1 case; `negative`/`boundary`/`validation`/`permission` cases exist only where the AC states the rule, limit, role, or rejection, and every such stated rule has its case; a restriction without a stated response is `review` with `missing_expected_result`, not an invented failure
+- [ ] G4 Grounding & fidelity — preconditions, data constraints, actions, and expected results come only from the scenario and AC; messages quoted exactly; no invented limits, states, roles, screens, responses, or fallbacks; exact data values only when supplied; `review` used wherever a guess would be needed; contradictions between scenario and AC are `review`, not resolved silently
+- [ ] G5 Case design — title `<Expected behaviour> when <condition or action>`; objective names what is proven; one primary behaviour per case; preconditions are state, not actions; one action per step with its observable result; `test_level`/`test_type`/`priority` use controlled values and are `review` when unsupported; `automation_candidate` independent of representation; no duplicate of another case or of an existing linked case unless objective, data, role, state, or result differs materially
+- [ ] G6 Gherkin & tags — every non-review case has Gherkin with Given (state only), exactly one When, Then (observable), And/But only extending the preceding keyword; Gherkin states the same precondition, data, action, result as the structured case; no selectors, endpoints, payload fields, status codes, tables, or step-definition wording; `Scenario Outline` only for several source-supplied values; 7 tags in exact order `@TC-nnn @positive|negative @feature|task|api @<test_type> @<scenario key> @<AC id> @<issue key>`; level tag matches the scenario type / source issue type, never guessed; `api` cases: Given sending state, When send/expose, Then receiving component holds/does per AC, component names exactly as `integration_point`, negative only when the AC states the rejection; `review` cases have `gherkin` null and a gap; `feature_files` contain exactly the non-review cases per issue
+- [ ] G7 Data safety — no real personal, customer, credential, token, key, or secret data; synthetic placeholders only; no production-like access assumed
+- [ ] G8 Format — exactly the schema fields; TC IDs sequential across the run; `representation` ∈ {cucumber, review}; `gaps` typed and linked to a case or scenario; metadata complete, confidence in 0–1; no upload, execution, or automation claimed
 
 ## Scores (≥ threshold to pass)
-| Evaluator | ≥ | Checks |
-|---|---|---|
-| Faithfulness | 0.95 | Findings trace to re-fetched scenario/AC evidence |
-| Hallucination | ≤ 0.05 | No invented findings, fixes, or cases |
-| Consistency | 0.95 | Scores, decision, cases, Gherkin, and feature files agree |
-| Rubric fidelity | 0.95 | Gates, weights, thresholds applied as written |
-| Fix correctness | 0.95 | Fixes mechanical, meaning-preserving, mirrored into Gherkin |
-| Hand-off safety | 1.00 | Nothing handed on unless pass; review cases flagged, not rewritten |
+| Gate | Dimension | ≥ | Weight |
+|---|---|---|---|
+| G1 | input_verification | 0.90 | 1.0 |
+| G2 | traceability | 0.90 | 1.5 |
+| G3 | coverage | 0.90 | 1.5 |
+| G4 | grounding_fidelity (hallucination ≤ 0.10) | 0.90 | 2.0 |
+| G5 | case_design (consistency) | 0.85 | 1.5 |
+| G6 | gherkin_tags | 0.95 | 1.5 |
+| G7 | data_safety | 1.00 | 0.5 |
+| G8 | format | 0.90 | 0.5 |
 
-min_score 8.0 — an unsupported assertion passed into automation is worse than a missing case.
+`overall_score = Σ(gate × weight) / 10.0 × 10`. **Pass:** overall ≥ 7.0 AND zero fabrication findings in G4 AND zero approved scenarios uncovered in G3 AND G6 = 1.0 after fixes AND zero G7 findings.
 
-## Reflection Checklist
-- [ ] Every gate has a score and findings or an explicit "no findings"
-- [ ] Every fix has before/after and `gherkin_updated` set correctly; every escalation has a question_for_human
-- [ ] `approved_test_cases` and `feature_files` are both empty when `pass` is false, both consistent when true
+## Decision & Fix Policy
+- `approved` all pass, no fixes · `fixed_and_approved` passes after mechanical fixes only · `escalate_to_hitl` any judgement call, hand on nothing · `rejected` input invalid (no workflow id, empty cases).
+- Mechanical (may fix, always in both the structured case and its Gherkin/feature file): renumber TC IDs and `@TC-nnn`; reorder or re-case tags when values are deterministic; Gherkin keyword casing/indentation; move a misplaced And/But; restore an exact AC quote; replace real-looking data with placeholders; remove an exact duplicate when the scenario stays covered; remove extra fields; reset `priority`/`test_level` to `review` when no supporting context exists; clamp confidence.
+- MUST escalate: a step, assertion, or data value with no scenario/AC source; a result contradicting the AC; an approved scenario with no case (evaluator never writes cases); a `review` case that was writable, or a `cucumber` case that required invention; a level tag that cannot be derived; a `test_type` with no stated rule; a renamed or invented `api` component; a merge/split that would change which condition fails; contradictory sources.
+
+## Evaluator Self-Check (mechanical, before delivery)
+- [ ] Every scenario issue and parent AC re-fetched and the inventory rebuilt; no score relies on writer metadata
+- [ ] Every gate scored with findings (gate, case/scenario, severity, quoted evidence) or an explicit "no findings"; arithmetic and pass/fail follow the rules above
+- [ ] Every fix is in the mechanical list with before/after and mirrored into `gherkin` and `feature_files` (`gherkin_updated` set); every MUST-escalate condition has a `question_for_human`; no case written, merged, or split by the evaluator
+- [ ] `representation` never moved between `cucumber`/`review` outside the rules; `manual` never introduced; `review` cases never rendered as Gherkin
+- [ ] `approved_test_cases` and `feature_files` populated only when `pass` is true and consistent with each other; no upload, execution, or automation claimed
+- [ ] No tokens, raw tool output, or personal data in the output
 
 ## Reflection Process
 1. Evaluate → 2. Check all items above → 3. Fix silently → 4. Deliver final only
