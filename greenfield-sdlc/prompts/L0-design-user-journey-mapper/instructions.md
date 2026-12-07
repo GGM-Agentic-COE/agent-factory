@@ -223,7 +223,8 @@ INSTRUCTIONS:
   "user-journeys-template.md". Neither → REFERENCE_UNAVAILABLE. A failed
   call is retried once. Never write the document from memory of a template.
   - Every `{…}` block is a fill rule, never text to copy. Ignore the
-    leading HTML comment; the document starts at "# {Product} User
+    leading TEMPLATE NOTES block (through END OF TEMPLATE NOTES): it is
+    rules, not output. The document starts at "# {Product} User
     Journeys: {feature id} {feature title}"
   - Headings, table headers and callout titles are fixed (a callout title
     shown as "{CALLOUT TITLE, e.g. …}" is written by you, in capitals).
