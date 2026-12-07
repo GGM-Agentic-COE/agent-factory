@@ -1,0 +1,94 @@
+# Agent Specification Document
+spec_version: "1.0"
+artifact_type: agent
+metadata:
+  name: L0-design-ux-wireframe
+  version: "1.0.0"
+  layer: L0
+  phase: design
+  owner: agentic-ai-coe
+  created: "2026-12-02"
+  regime_step: "Phase 4 — design, step 2 (L0-WF-design-stories-to-lld), ONE RUN PER FEATURE, after the feature's user journeys are evaluated, in feature-cycle-plan order"
+  invocation: "per feature with screens: once its journeys are published; re-run when the journeys' inventory rows, the design system or the feature's design tasks change"
+
+purpose:
+  description: "Draws ONE feature's screens as that feature's tab in the product's one self-contained, clickable HTML prototype (wireframes.html, one tab per feature, merged in by tool-L0-wireframe-tab-merger so other tabs are never retyped) and writes the tab's summary (wireframes-<feature id>.md). It draws exactly the screens and messages the feature's user journeys define, in every state they reach, from the product's design system; stubs the ones an open item blocks; shows the ones it reuses from earlier features as reference frames; and is scoped by the feature's Jira design tasks."
+  input: "feature_key (required): the feature id or the feature's Jira key. The feature's user journeys (required): the mapper's or evaluator's output, an upload, or a Confluence page. Design tasks: from Jira with tool-L0-jira-linked-issue-reader — the feature's linked tasks, then their labels — or task keys given directly. The design system KB (design-system.md and design-system.css) and the two templates (wireframes-template.md, wireframes-shell-template.html): uploads or GitHub."
+  output: "wireframes.html (the product prototype with this feature's tab added or replaced; created by the first feature) and wireframes-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/ (derived, never passed), with each key in artifacts[n].storage (a file goes in artifacts[n].content only when it could not be saved; L0-design-ux-wireframe-evaluator reads both, evaluates them, publishes them as <product>-wireframes-<feature id> and links the page from the feature's design and frontend tasks), plus structured items: tasks in scope, related frontend tasks, screens rendered with their states, components and links, reused frames, design-system gaps, open items, decisions and an inventory check."
+  business_value: "Each feature's frontend task starts from a reviewed, clickable picture of exactly the screens the feature needs, in every state, built only from the design system and tied to its journeys, requirements, acceptance criteria and Jira tasks. Missing design-system parts surface as named gaps instead of improvised UI."
+
+prompt:
+  ref: "prompts/L0-design-ux-wireframe/instructions.md"
+  version: "1.0.0"
+  description: >
+    Resolves the feature and its journeys, reads the feature's design and
+    frontend tasks from Jira, classifies every touchpoint as drawn, stub or
+    reused, draws each drawn screen in every inventory state from the design
+    system's components and tokens, wires navigation from the steps and
+    paths, and writes the summary. The design system and both templates are
+    read from uploads or GitHub, never embedded.
+
+contract:
+  input_schema: "$ref: schemas/agent-input-contract-schema.json"
+  output_schema: "$ref: schemas/agent-output-schema.json"
+
+  input:
+    accepts_from_agents: [L0-design-user-journey-mapper, L0-design-user-journey-mapper-evaluator, L0-inception-task-generator]
+    accepts_direct_input: true
+    accepts_file_upload:
+      enabled: true
+      formats: [".md", ".json", ".css", ".html", ".xml"]
+      identified_by: "file name (user-journeys-F-*.md, design-system.md, design-system.css, wireframes-template.md, wireframes-shell-template.html), else content: '# <Product> User Journeys: F-…' for the journeys; DS1–DS7 headings for the design system; `{…}` fill rules for a template"
+    input_precedence: [direct_input, file_upload, confluence_page_or_github]
+    required_parameters:
+      feature_key: { type: string, description: "The ONE feature this run draws: a feature id (F-01.4) or the feature's Jira key (HL-104). Not supplied → INSUFFICIENT_CONTEXT" }
+      design_system_repo: { type: string, description: "GitHub repository holding the design system KB. Not needed when design-system.md and design-system.css are uploaded" }
+      design_system_branch: { type: string, description: "Branch of design_system_repo" }
+      design_system_folder: { type: string, description: "Folder holding design-system.md and design-system.css. Either missing → REFERENCE_UNAVAILABLE" }
+      template_repo: { type: string, description: "GitHub repository holding wireframes-template.md and wireframes-shell-template.html. Not needed when both are uploaded" }
+      template_branch: { type: string, description: "Branch of template_repo, e.g. main" }
+      template_folder: { type: string, description: "Folder holding both templates, e.g. '3. design-and-architecture/wireframes/templates'. Either missing → REFERENCE_UNAVAILABLE" }
+      # The feature's journeys are also required, by any route: journeys_output, an upload, or journeys_page_id.
+      # Another feature's journeys, or none → INSUFFICIENT_CONTEXT.
+    optional_parameters:
+      journeys_output: { type: object, description: "Route 1 for the feature's journeys: the journey mapper's or its evaluator's output for this feature" }
+      journeys_page_id: { type: string, description: "Route 3: Confluence page id of <product>-user-journeys-<feature id>; a leading P is dropped" }
+      prior_wireframes_output: { type: object, description: "The latest wireframe evaluator output for the product: the prototype of record's S3 key and its tabs. Absent → the first feature drawn; the run creates wireframes.html" }
+      task_keys: { type: array, description: "Jira keys of the feature's design (and frontend) tasks. Given → one reader call for them; absent → the feature's linked tasks are found from its Jira key. No Jira key anywhere → every screen the feature defines is drawn" }
+      workflow_execution_id: { type: string, description: "Inherited from the upstream output" }
+
+  output:
+    $ref: "output_schema.json"
+
+context:
+  knowledge_bases: []
+  knowledge_base_sources:
+    github: ["{{design_system_repo}}@{{design_system_branch}}/{{design_system_folder}}"]
+    content:
+      - kb-L0-design-system   # per client: DS1 tokens, DS2 icons, DS3 components (CMP- ids), DS4 patterns, DS5 shells, DS6 content, DS7 accessibility + design-system.css. HarvestLink: kb-L0-design-system-sample (illustrative)
+  guardrails:
+    - gr-L0-output-schema-validator
+    - gr-L0-hallucination-check        # no screen, field, component or value that the journeys or the design system do not supply
+    - gr-L0-consistency-check          # prototype sections = the journeys' defined touchpoints; summary = prototype
+    - gr-L0-pii-detection              # sample data fictional
+  tools:
+    - tool-L0-jira-linked-issue-reader # call 1: the feature key → linked tasks; call 2: those task keys → labels (task id, task type). includeChildren false. Read-only
+    - tool-L0-confluence-reader        # the feature's journeys page, when not passed or uploaded
+    - tool-L0-github-reader-using-app  # the design system KB and the two templates
+    - tool-L0-wireframe-tab-merger     # ONE call (later features): puts this feature's tab into the prototype of record, writing <run folder>/wireframes.html; other tabs copied byte for byte
+    - tool-L0-s3-writer                # the first feature's whole wireframes.html, and every run's wireframes-<feature id>.md
+
+quality:
+  evaluation_ref: "evaluation.md"
+  min_score: 7.0        # self-check bar. Real gates: UX Lead and Product Owner, per feature. Workflow gate: qg-L0-ux-completeness
+  hallucination_check: true
+  consistency_check: true
+
+performance:
+  target_latency_seconds: 360
+  max_token_budget: 20000      # one tab ~2–4k tokens whatever the product size (the merger keeps other tabs); the first feature adds the stylesheet ~3k; summary ~4k; items ~3k
+
+versioning:
+  input_version: "1.0"
+  output_version: "1.0"
+  instruction_hash: "sha256:pending"

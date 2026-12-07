@@ -1,0 +1,85 @@
+spec_version: "1.0"
+artifact_type: tool
+metadata:
+  name: tool-L0-wireframe-tab-merger
+  version: "1.0.0"
+  layer: L0
+  owner: agentic-ai-coe
+
+purpose:
+  description: "Puts one feature's tab into a product's tabbed prototype (wireframes.html) in S3: reads the source file, replaces the tab with the same feature id or inserts it in feature-id order, adds or updates its tab-bar link, and writes the merged file to the given folder. Every other byte, including every other feature's tab, is copied unchanged."
+  platform: s3
+  operation: read-write
+
+interface:
+  parameters:
+    folder_name:
+      type: string
+      required: true
+      description: "Folder (prefix) to write the merged file into: the run folder <Product>/<workflow_execution_id>"
+    file_name:
+      type: string
+      required: false
+      default: "wireframes.html"
+      description: "Name of the merged file; reduced to its basename; must end in .html"
+    source_key:
+      type: string
+      required: true
+      description: "Full S3 key of the product prototype to merge into (the previous feature's evaluated prototype). Never modified"
+    tab_html:
+      type: string
+      required: true
+      description: "Exactly one <section class=\"wf-tab\" id=\"F-<n>.<n>\"> … </section> element: the feature's whole tab"
+    tab_label:
+      type: string
+      required: true
+      description: "Tab-bar link text, e.g. 'F-01.4 · Producer-attested allergen declarations'"
+
+  returns:
+    type: object
+    description: >
+      On success: {status: "SUCCESS", action ("added" | "replaced"), feature_id, tabs (ids in order),
+      unchanged_tabs (every other tab, verified byte-identical), source_key, bucket, key ("<folder>/<file_name>"),
+      folder, size_bytes, sha256, uploaded_at (UTC YYYYMMDD_HHMMSS)}.
+      On failure: {status: "FAILED", reason} where reason starts with one of NO_SOURCE, INVALID_FILE_NAME,
+      SOURCE_READ_FAILED, INVALID_SOURCE, INVALID_TAB, INVALID_TAB_ID, UNBALANCED_SECTION, DUPLICATE_IDS,
+      TAB_ORDER, OTHER_TAB_CHANGED, FILE_TOO_LARGE, S3_CLIENT_INIT_FAILED, S3_UPLOAD_FAILED.
+
+credentials:
+  source: pod-identity
+  access_method: boto3-default-credential-chain
+  secret_name: null
+  fields_used: []
+  iam_actions_required: ["s3:GetObject", "s3:PutObject"]
+
+configuration:
+  setup_required: [BUCKET_NAME, AWS_REGION]
+  defaults:
+    BUCKET_NAME: "<your-s3-bucket-name>"
+    AWS_REGION: "us-east-1"
+    MAX_FILE_BYTES: 1000000
+
+identity:
+  tool_id: "tool-L0-wireframe-tab-merger-001"
+  role: tool-executor
+  invocable_by:
+    roles: [orchestrator]
+    agents: [L0-design-ux-wireframe]
+  permissions:
+    operation: read-write
+    platform: s3
+    scope: "org-level"
+  credential_scoping:
+    method: org-from-context
+    vault_path_template: "/secrets/{org_id}/s3"
+
+resilience:
+  timeout_seconds: 30
+  retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
+  circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
+
+security:
+  input_validation: "tab_html must be exactly one balanced wf-tab section with an F-<n>.<n> id; the merged file must have unique ids, tabs in feature-id order and every other tab byte-identical to the source, else nothing is written; output over 1 MB rejected"
+  output_sanitization: "boto3 errors returned as labelled reason strings with the error code"
+  logging: "No dedicated log; results returned to the caller"
+  credential_handling: "No credentials in code; the pod's IAM role is resolved by boto3 via Pod Identity"

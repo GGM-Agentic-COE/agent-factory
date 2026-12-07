@@ -1,0 +1,104 @@
+# Agent Specification Document
+spec_version: "1.0"
+artifact_type: agent
+metadata:
+  name: L0-design-user-journey-mapper
+  version: "2.0.0"
+  layer: L0
+  phase: design
+  owner: agentic-ai-coe
+  created: "2026-11-19"
+  updated: "2026-12-02"
+  regime_step: "Phase 4 — design, step 1 (L0-WF-design-stories-to-lld), ONE RUN PER FEATURE, in feature-cycle-plan order. Runs after the PRD and the feature backlog exist; may run in parallel with the architecture agents"
+  invocation: "per feature: once for each feature with a user interface, earliest cycle first; re-run when the feature, its requirements or a screen it reuses changes"
+
+purpose:
+  description: "Writes user-journeys-<feature id>.md for ONE feature: the personas who use it (defined here, or reused from an earlier feature), the journeys that realise its requirements and acceptance criteria with steps, emotion and alternate and error paths, the closed list of screens (SCR-<n>-nn) and messages (MSG-<n>-nn) the feature adds, the screens it reuses from earlier features, its requirement and acceptance-criteria coverage, and the open items the journeys depend on. Ids are feature-scoped (P-01.4-01, J-01.4-01, SCR-01.4-01, UQ-01.4-01)."
+  input: "feature_key (required): one feature, normally its Jira key, read with tool-L0-jira-linked-issue-reader (Jira is the feature's only stored copy; acceptance criteria are not available from it); a feature id only when the backlog is supplied directly or uploaded. prd.md (required): direct, upload or Confluence page. Earlier features' user-journeys documents or outputs (optional, for reuse): direct, upload or Confluence page ids. vision.md and target-architecture.md (optional). The method KB (and, optionally, a user-context KB) from attached knowledge or Confluence."
+  output: "user-journeys-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/user-journeys-<feature id>.md (derived, never passed), with the key in artifacts[0].storage (the document goes in artifacts[0].content only when it could not be saved; L0-design-user-journey-mapper-evaluator reads it, evaluates it and publishes it to Confluence as <product>-user-journeys-<feature id>), plus structured items: the feature block, personas defined and reused, journeys, steps, paths, screens and messages defined, touchpoints reused, requirement and acceptance coverage, open items and assumptions."
+  business_value: "Each feature reaches its wireframes, UI design and tests with one closed list of the screens it adds, tied to its requirements and acceptance criteria, ready before the cycle that builds it. Shared personas and screens are defined once and reused, so features stay consistent without one product-wide document that every feature has to rewrite."
+
+prompt:
+  ref: "prompts/L0-design-user-journey-mapper/instructions.md"
+  version: "2.0.0"
+  description: >
+    Resolves one feature and its requirements (Rn by position), reuses the
+    personas and screens earlier features define, extracts actors from the
+    feature's FR statements, Usability conditions and acceptance criteria,
+    cuts one journey per persona goal, writes steps on a five-stage model
+    with a 1–5 emotion score, derives the paths the feature handles, builds
+    the feature's screen inventory, and classifies every requirement and
+    acceptance criterion. The Document Template is read from GitHub, not
+    embedded.
+
+contract:
+  input_schema: "$ref: schemas/agent-input-contract-schema.json"
+  output_schema: "$ref: schemas/agent-output-schema.json"
+
+  input:
+    accepts_from_agents: [L0-prd-composer, L0-feature-decomposer, L0-jira-epic-formatter-and-uploader, L0-design-user-journey-mapper, L0-design-user-journey-mapper-evaluator, L0-vision-statement-generator, L0-design-target-architect]
+    accepts_direct_input: true
+    accepts_file_upload:
+      enabled: true
+      formats: [".md", ".json", ".html", ".xml"]   # .html/.xml = a Confluence page export (storage format)
+      identified_by: "file name (prd.md / *-prd.md, features.json, user-journeys-F-*.md, vision.md, target-architecture.md), else content: FR-nnn with NFR tables for the PRD; a features array with feature_id and parent_epic_id; '# <Product> User Journeys: F-…' for an earlier feature's journeys; Problem / Target Users / Value Proposition for the vision; APP-1 with CON-/REQ- ids for the target"
+    input_precedence: [direct_input, file_upload, confluence_page_or_jira]   # resolved per input
+    required_parameters:
+      feature_key: { type: string, description: "The ONE feature this run maps, normally its Jira key (HL-104), read with tool-L0-jira-linked-issue-reader; acceptance criteria are then not available (they sit in customfield_10240, which the reader does not return). A feature id (F-01.4) only with features_output or an uploaded features.json. Not supplied, not found, or a feature id with no backlog → INSUFFICIENT_CONTEXT" }
+      journey_method_kb_page_id: { type: string, description: "Confluence page id of kb-L0-ux-journey-mapping-standard, digits, optionally with a leading P. NOT needed when the KB is attached as a knowledge source. Neither → REFERENCE_UNAVAILABLE" }
+      template_repo: { type: string, description: "GitHub repository holding user-journeys-template.md. Not needed when the template is uploaded" }
+      template_branch: { type: string, description: "Branch of template_repo, e.g. main" }
+      template_folder: { type: string, description: "Folder holding user-journeys-template.md, e.g. '3. design-and-architecture/user-journeys/templates'" }
+      # The PRD is also required, by any route: prd_output, an upload, or prd_page_id. None → INSUFFICIENT_CONTEXT.
+      # No S3 folder parameter: the folder is <Product>/<workflow_execution_id>, derived.
+    optional_parameters:
+      prd_output: { type: object, description: "Route 1 for the PRD" }
+      prd_page_id: { type: string, description: "Route 3 for the PRD: Confluence page id" }
+      features_output: { type: object, description: "Rarely available: L0-feature-decomposer's (or its evaluator's) output, only when this runs in the same workflow; feature_key may then be a feature id, and the feature's acceptance criteria are available" }
+      prior_journeys: { type: array, description: "Earlier features' runs of this agent (or of its evaluator), passed directly, for reuse of the personas, screens and messages they define. Absent with no upload or page ids → first feature mapped" }
+      prior_journeys_page_ids: { type: string, description: "Comma-separated Confluence page ids of earlier features' published journeys (<product>-user-journeys-F-…), one reader call each" }
+      vision_output: { type: object, description: "Route 1 for the vision" }
+      vision_page_id: { type: string, description: "Route 3 for the vision" }
+      target_architecture_output: { type: object, description: "Route 1 for the target architecture; experience component names only" }
+      target_architecture_page_id: { type: string, description: "Route 3 for the target architecture" }
+      user_context_kb_page_id: { type: string, description: "Confluence page id of a use-case user-context KB" }
+      example_repo: { type: string, description: "OPTIONAL style reference: GitHub repository holding a per-feature user-journeys example" }
+      example_branch: { type: string, description: "Branch of example_repo" }
+      example_folder: { type: string, description: "Folder holding the example" }
+      workflow_execution_id: { type: string, description: "Inherited from the upstream output" }
+
+  output:
+    $ref: "output_schema.json"
+
+context:
+  knowledge_bases: []
+  knowledge_base_sources:
+    confluence_page_ids: ["{{journey_method_kb_page_id}}", "{{user_context_kb_page_id}}"]
+    content:
+      - kb-L0-ux-journey-mapping-standard   # UJ1–UJ12; UJ9 inventory and UJ10 coverage are per feature
+      - kb-L1-<usecase>-user-context        # optional
+  guardrails:
+    - gr-L0-output-schema-validator
+    - gr-L0-hallucination-check        # no persona context, channel, option or rule that no source supports
+    - gr-L0-consistency-check          # every touchpoint defined or reused; every FR and criterion of the feature covered once
+    - gr-L0-pii-detection              # personas are roles; no real names
+  tools:
+    - tool-L0-jira-linked-issue-reader              # the feature, when feature_key is a Jira key: {"keys": [key], "includeChildren": false}
+    - tool-L0-confluence-reader        # page id only: the method KB, the user-context KB, and the PRD / vision / target / earlier journeys pages when not passed or uploaded
+    - tool-L0-github-reader-using-app  # the Document Template and, if configured, the reference example
+    - tool-L0-s3-writer                # ONE call: <Product>/<workflow_execution_id>/user-journeys-<feature id>.md
+
+quality:
+  evaluation_ref: "evaluation.md"
+  min_score: 7.0        # self-check bar. Real gates: UX Lead and Product Owner, per feature
+  hallucination_check: true
+  consistency_check: true
+
+performance:
+  target_latency_seconds: 240
+  max_token_budget: 16000      # one feature: document ~4–8k tokens; items ~3k
+
+versioning:
+  input_version: "2.0"
+  output_version: "2.0"
+  instruction_hash: "sha256:pending"

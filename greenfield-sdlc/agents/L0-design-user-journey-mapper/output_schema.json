@@ -1,0 +1,385 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "L0-design-user-journey-mapper-output-schema-v2.0",
+  "title": "UserJourneysItems",
+  "description": "Shape of content.items for L0-design-user-journey-mapper, ONE FEATURE PER RUN. user-journeys-<feature id>.md is the artifact of record; items restates it so L0-design-ux-wireframe, L0-design-ui-hld, the test-case writer and the evaluator can read it without parsing markdown. Ids are feature-scoped: <prefix>-<feature number>-<nn> (P-01.4-01, J-01.4-01, J-01.4-01.S1, SCR-01.4-01, UQ-01.4-01). Ids minted by this run carry this feature's number (checked against document_control.feature.feature_id by the evaluator and the prompt's Reflection; JSON Schema cannot compare two values). Personas, screens and messages an earlier feature defines are listed under referenced_personas and referenced_touchpoints and keep that feature's number. Rules enforced by the schema: (1) an assumed persona needs an open_item_ref; (2) a covered requirement or criterion names steps or paths, a no_ui one gives a reason, an unresolved one names an open item; (3) a path whose handling is 'To be decided' needs an open item; (4) a score of 1 or 2 needs a pain point; (5) wireframe_ready true means nothing is blocked, and an open item blocking wireframes names the touchpoints it blocks; (6) a PRD not read as Approved forces gate_ready false; (7) a no-UI feature has no personas, journeys, steps, paths or touchpoints, and every requirement is no_ui. Items keep machine values; the document prints display words.",
+  "type": "object",
+  "required": [
+    "document_control",
+    "personas",
+    "referenced_personas",
+    "journeys",
+    "steps",
+    "paths",
+    "screens",
+    "messages",
+    "referenced_touchpoints",
+    "coverage",
+    "acceptance_coverage",
+    "open_items",
+    "assumptions",
+    "self_check"
+  ],
+  "$defs": {
+    "feature_id": { "type": "string", "pattern": "^F-[0-9]+\\.[0-9]+$" },
+    "ac_id": { "type": "string", "pattern": "^AC-F-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "fr_id": { "type": "string", "pattern": "^FR-[0-9]+$" },
+    "uq_id": { "type": "string", "pattern": "^UQ-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "persona_id": { "type": "string", "pattern": "^P-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "journey_id": { "type": "string", "pattern": "^J-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "step_id": { "type": "string", "pattern": "^J-[0-9]+\\.[0-9]+-[0-9]{2}\\.S[0-9]+$" },
+    "path_id": { "type": "string", "pattern": "^J-[0-9]+\\.[0-9]+-[0-9]{2}\\.[AE][0-9]+$" },
+    "step_or_path_id": { "type": "string", "pattern": "^J-[0-9]+\\.[0-9]+-[0-9]{2}\\.[SAE][0-9]+$" },
+    "screen_id": { "type": "string", "pattern": "^SCR-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "message_id": { "type": "string", "pattern": "^MSG-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "touchpoint_id": { "type": "string", "pattern": "^(SCR|MSG)-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+    "source_value": { "type": "string", "pattern": "^(direct|upload:.+|confluence:[0-9]+|jira:[A-Z][A-Z0-9]*-[0-9]+|none)$" },
+    "release": { "type": "string", "pattern": "^(MVP|Phase [0-9]+)$" },
+    "coverage_status": { "enum": ["covered", "cross_cutting", "no_ui", "unresolved"] }
+  },
+  "properties": {
+    "document_control": {
+      "type": "object",
+      "required": [
+        "document", "status", "product", "feature", "prd_status_read", "prd_source", "feature_source",
+        "prior_features_read", "vision_source", "target_source", "user_context_source",
+        "no_ui_feature", "gate_ready", "wireframe_ready", "blocked_screens"
+      ],
+      "properties": {
+        "document": { "const": "user-journeys" },
+        "status": { "const": "DRAFT" },
+        "product": { "type": "string", "minLength": 1 },
+        "feature": {
+          "type": "object",
+          "required": ["feature_id", "title", "jira_key", "parent_epic_id", "requirement_refs", "resolved_from", "acceptance_criteria_ids"],
+          "properties": {
+            "feature_id": { "$ref": "#/$defs/feature_id" },
+            "title": { "type": "string", "minLength": 1 },
+            "jira_key": { "type": ["string", "null"], "pattern": "^[A-Z][A-Z0-9]*-[0-9]+$" },
+            "parent_epic_id": { "type": "string", "pattern": "^EP-[0-9]{2}$" },
+            "requirement_refs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fr_id" }, "description": "PRD FRs this feature implements, after resolving Rn by position." },
+            "resolved_from": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "The ids as the feature carried them (R4, or FR-004 when cited directly)." },
+            "acceptance_criteria_ids": { "type": "array", "items": { "$ref": "#/$defs/ac_id" }, "description": "Empty when the feature's criteria were not available (e.g. read from Jira without them)." }
+          }
+        },
+        "prd_status_read": { "enum": ["Approved", "In-Review", "Draft"] },
+        "prd_source": { "type": "string", "pattern": "^(direct|upload:.+|confluence:[0-9]+)$", "description": "Never none: a missing PRD is INSUFFICIENT_CONTEXT." },
+        "feature_source": { "type": "string", "pattern": "^(direct|upload:.+|jira:[A-Z][A-Z0-9]*-[0-9]+)$", "description": "Never none: a missing feature is INSUFFICIENT_CONTEXT." },
+        "prior_features_read": {
+          "type": "array",
+          "description": "Earlier features whose journeys were read for reuse. Empty for the first feature mapped.",
+          "items": {
+            "type": "object",
+            "required": ["feature_id", "source"],
+            "properties": { "feature_id": { "$ref": "#/$defs/feature_id" }, "source": { "$ref": "#/$defs/source_value" } }
+          }
+        },
+        "vision_source": { "$ref": "#/$defs/source_value" },
+        "target_source": { "$ref": "#/$defs/source_value" },
+        "user_context_source": { "type": "string", "pattern": "^(confluence:[0-9]+|attached|none)$" },
+        "no_ui_feature": { "type": "boolean", "description": "True when every requirement the feature implements is No UI." },
+        "gate_ready": { "type": "boolean" },
+        "wireframe_ready": { "type": "boolean" },
+        "blocked_screens": { "type": "array", "items": { "$ref": "#/$defs/touchpoint_id" }, "description": "Every SCR and MSG id defined here that an open item blocking wireframes names." }
+      },
+      "allOf": [
+        { "if": { "properties": { "prd_status_read": { "enum": ["In-Review", "Draft"] } } }, "then": { "properties": { "gate_ready": { "const": false } } } },
+        {
+          "if": { "properties": { "wireframe_ready": { "const": true } } },
+          "then": { "properties": { "blocked_screens": { "maxItems": 0 } } },
+          "else": { "properties": { "blocked_screens": { "minItems": 1 } } }
+        }
+      ]
+    },
+    "personas": {
+      "type": "array",
+      "description": "Section 2, personas DEFINED by this feature. Stated before Assumed. Named by role, never by a human name.",
+      "items": {
+        "type": "object",
+        "required": ["persona_id", "name", "role", "basis", "source_refs", "goals", "pain_points", "context", "open_item_ref"],
+        "properties": {
+          "persona_id": { "$ref": "#/$defs/persona_id" },
+          "name": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "basis": { "enum": ["stated", "assumed"] },
+          "source_refs": { "type": "array", "items": { "type": "string" } },
+          "goals": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "pain_points": { "type": "array", "items": { "type": "string" } },
+          "context": {
+            "type": "object",
+            "required": ["device", "channel", "connectivity", "language_literacy", "accessibility", "environment"],
+            "properties": {
+              "device": { "type": "string" }, "channel": { "type": "string" }, "connectivity": { "type": "string" },
+              "language_literacy": { "type": "string" }, "accessibility": { "type": "string" }, "environment": { "type": "string" }
+            }
+          },
+          "open_item_ref": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        },
+        "allOf": [
+          { "if": { "properties": { "basis": { "const": "assumed" } } }, "then": { "properties": { "open_item_ref": { "$ref": "#/$defs/uq_id" } } } },
+          { "if": { "properties": { "basis": { "const": "stated" } } }, "then": { "properties": { "source_refs": { "minItems": 1 } } } }
+        ]
+      }
+    },
+    "referenced_personas": {
+      "type": "array",
+      "description": "Section 2, personas an EARLIER feature defines, used here unchanged.",
+      "items": {
+        "type": "object",
+        "required": ["persona_id", "name", "defined_in"],
+        "properties": {
+          "persona_id": { "$ref": "#/$defs/persona_id" },
+          "name": { "type": "string", "minLength": 1 },
+          "defined_in": { "$ref": "#/$defs/feature_id" }
+        }
+      }
+    },
+    "journeys": {
+      "type": "array",
+      "description": "Sections 3 and 4. One persona per journey.",
+      "items": {
+        "type": "object",
+        "required": ["journey_id", "title", "persona_id", "trigger", "outcome", "channels", "requirement_refs", "mvp", "moment_of_truth"],
+        "properties": {
+          "journey_id": { "$ref": "#/$defs/journey_id" },
+          "title": { "type": "string", "minLength": 1 },
+          "persona_id": { "$ref": "#/$defs/persona_id" },
+          "trigger": { "type": "string", "minLength": 1 },
+          "outcome": { "type": "string", "minLength": 1 },
+          "channels": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "preconditions": { "type": "array", "items": { "type": "string" } },
+          "requirement_refs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fr_id" } },
+          "mvp": { "enum": ["yes", "partial", "no"] },
+          "moment_of_truth": { "$ref": "#/$defs/step_id" },
+          "hands_off_to": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["journey_id", "from_step"],
+              "properties": { "journey_id": { "$ref": "#/$defs/journey_id" }, "from_step": { "$ref": "#/$defs/step_id" } }
+            }
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "description": "Section 4 happy-path rows, in journey and step order.",
+      "items": {
+        "type": "object",
+        "required": ["step_id", "journey_id", "stage", "user_action", "system_response", "touchpoint_ref", "requirement_refs", "acceptance_criteria_refs", "emotion"],
+        "properties": {
+          "step_id": { "$ref": "#/$defs/step_id" },
+          "journey_id": { "$ref": "#/$defs/journey_id" },
+          "stage": { "enum": ["trigger", "orient", "act", "confirm", "follow_up"] },
+          "user_action": { "type": "string", "minLength": 1 },
+          "system_response": { "type": "string", "minLength": 1 },
+          "touchpoint_ref": { "anyOf": [{ "$ref": "#/$defs/touchpoint_id" }, { "type": "null" }], "description": "A touchpoint defined here or in referenced_touchpoints." },
+          "off_product_act": { "type": ["string", "null"] },
+          "requirement_refs": { "type": "array", "items": { "$ref": "#/$defs/fr_id" } },
+          "acceptance_criteria_refs": { "type": "array", "items": { "$ref": "#/$defs/ac_id" } },
+          "emotion": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "pain_point": { "type": ["string", "null"] },
+          "opportunity": { "type": ["string", "null"] },
+          "open_item_refs": { "type": "array", "items": { "$ref": "#/$defs/uq_id" } }
+        },
+        "allOf": [
+          { "if": { "properties": { "emotion": { "maximum": 2 } } }, "then": { "required": ["pain_point"], "properties": { "pain_point": { "type": "string", "minLength": 3 } } } },
+          { "if": { "properties": { "touchpoint_ref": { "type": "null" } } }, "then": { "required": ["off_product_act"], "properties": { "off_product_act": { "type": "string", "minLength": 3 } } } }
+        ]
+      }
+    },
+    "paths": {
+      "type": "array",
+      "description": "Section 4 alternate (A) and error (E) paths this feature handles.",
+      "items": {
+        "type": "object",
+        "required": ["path_id", "journey_id", "kind", "branches_from", "condition", "handling", "touchpoint_ref", "requirement_refs", "acceptance_criteria_refs", "open_item_ref"],
+        "properties": {
+          "path_id": { "$ref": "#/$defs/path_id" },
+          "journey_id": { "$ref": "#/$defs/journey_id" },
+          "kind": { "enum": ["alternate", "error"] },
+          "branches_from": { "$ref": "#/$defs/step_id" },
+          "condition": { "type": "string", "minLength": 1 },
+          "handling": { "type": "string", "minLength": 1 },
+          "touchpoint_ref": { "anyOf": [{ "$ref": "#/$defs/touchpoint_id" }, { "type": "null" }] },
+          "also_touches": { "type": "array", "items": { "$ref": "#/$defs/touchpoint_id" } },
+          "requirement_refs": { "type": "array", "items": { "$ref": "#/$defs/fr_id" } },
+          "acceptance_criteria_refs": { "type": "array", "items": { "$ref": "#/$defs/ac_id" } },
+          "open_item_ref": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        },
+        "allOf": [
+          { "if": { "properties": { "handling": { "pattern": "^To be decided" } } }, "then": { "properties": { "open_item_ref": { "$ref": "#/$defs/uq_id" } } } }
+        ]
+      }
+    },
+    "screens": {
+      "type": "array",
+      "description": "Section 5.1, screens DEFINED by this feature. The closed list this feature's wireframes draw.",
+      "items": {
+        "type": "object",
+        "required": ["screen_id", "name", "channels", "persona_ids", "purpose", "data_shown", "actions", "states", "used_by", "requirement_refs", "acceptance_criteria_refs", "release", "blocked_by"],
+        "properties": {
+          "screen_id": { "$ref": "#/$defs/screen_id" },
+          "name": { "type": "string", "minLength": 1 },
+          "channels": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "persona_ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/persona_id" } },
+          "purpose": { "type": "string", "minLength": 1 },
+          "data_shown": { "type": "array", "items": { "type": "string" } },
+          "actions": { "type": "array", "items": { "type": "string" } },
+          "states": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["default", "loading", "empty", "error", "success", "offline", "no-permission"] } },
+          "used_by": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step_or_path_id" } },
+          "requirement_refs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fr_id" } },
+          "acceptance_criteria_refs": { "type": "array", "items": { "$ref": "#/$defs/ac_id" } },
+          "release": { "$ref": "#/$defs/release" },
+          "blocked_by": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        }
+      }
+    },
+    "messages": {
+      "type": "array",
+      "description": "Section 5.2, messages DEFINED by this feature.",
+      "items": {
+        "type": "object",
+        "required": ["message_id", "name", "channel", "recipient_persona_ids", "trigger", "must_include", "used_by", "requirement_refs", "blocked_by"],
+        "properties": {
+          "message_id": { "$ref": "#/$defs/message_id" },
+          "name": { "type": "string", "minLength": 1 },
+          "channel": { "type": "string", "minLength": 1 },
+          "recipient_persona_ids": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/persona_id" } },
+          "trigger": { "type": "string", "minLength": 1 },
+          "must_include": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "used_by": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step_or_path_id" } },
+          "requirement_refs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/fr_id" } },
+          "blocked_by": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        },
+        "allOf": [
+          { "if": { "properties": { "channel": { "pattern": "^To be decided" } } }, "then": { "properties": { "blocked_by": { "$ref": "#/$defs/uq_id" } } } }
+        ]
+      }
+    },
+    "referenced_touchpoints": {
+      "type": "array",
+      "description": "Section 5.3, screens and messages an EARLIER feature defines that this feature's steps or paths use. Never redrawn by this feature's wireframes.",
+      "items": {
+        "type": "object",
+        "required": ["touchpoint_id", "name", "defined_in", "used_by", "note"],
+        "properties": {
+          "touchpoint_id": { "$ref": "#/$defs/touchpoint_id" },
+          "name": { "type": "string", "minLength": 1 },
+          "defined_in": { "$ref": "#/$defs/feature_id" },
+          "used_by": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step_or_path_id" } },
+          "note": { "type": "string", "minLength": 1 },
+          "open_item_ref": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        }
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Section 6.1. Every FR this feature implements, exactly once, in FR order.",
+      "items": {
+        "type": "object",
+        "required": ["requirement_id", "title", "status", "step_refs", "touchpoint_refs", "reason", "open_item_ref"],
+        "properties": {
+          "requirement_id": { "$ref": "#/$defs/fr_id" },
+          "title": { "type": "string", "minLength": 1 },
+          "status": { "$ref": "#/$defs/coverage_status" },
+          "step_refs": { "type": "array", "items": { "$ref": "#/$defs/step_or_path_id" } },
+          "touchpoint_refs": { "type": "array", "items": { "$ref": "#/$defs/touchpoint_id" } },
+          "reason": { "type": ["string", "null"] },
+          "open_item_ref": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        },
+        "allOf": [
+          { "if": { "properties": { "status": { "const": "covered" } } }, "then": { "properties": { "step_refs": { "minItems": 1 } } } },
+          { "if": { "properties": { "status": { "const": "no_ui" } } }, "then": { "properties": { "reason": { "type": "string", "minLength": 5 }, "step_refs": { "maxItems": 0 } } } },
+          { "if": { "properties": { "status": { "const": "unresolved" } } }, "then": { "properties": { "open_item_ref": { "$ref": "#/$defs/uq_id" } } } },
+          { "if": { "properties": { "status": { "const": "cross_cutting" } } }, "then": { "properties": { "reason": { "type": "string", "minLength": 5 } } } }
+        ]
+      }
+    },
+    "acceptance_coverage": {
+      "type": "array",
+      "description": "Section 6.2. Every acceptance criterion of the feature, exactly once, in id order. Empty only when acceptance_criteria_ids is empty.",
+      "items": {
+        "type": "object",
+        "required": ["acceptance_criteria_id", "status", "step_refs", "reason", "open_item_ref"],
+        "properties": {
+          "acceptance_criteria_id": { "$ref": "#/$defs/ac_id" },
+          "status": { "$ref": "#/$defs/coverage_status" },
+          "step_refs": { "type": "array", "items": { "$ref": "#/$defs/step_or_path_id" } },
+          "reason": { "type": ["string", "null"] },
+          "open_item_ref": { "anyOf": [{ "$ref": "#/$defs/uq_id" }, { "type": "null" }] }
+        },
+        "allOf": [
+          { "if": { "properties": { "status": { "const": "covered" } } }, "then": { "properties": { "step_refs": { "minItems": 1 } } } },
+          { "if": { "properties": { "status": { "const": "no_ui" } } }, "then": { "properties": { "reason": { "type": "string", "minLength": 5 }, "step_refs": { "maxItems": 0 } } } },
+          { "if": { "properties": { "status": { "const": "unresolved" } } }, "then": { "properties": { "open_item_ref": { "$ref": "#/$defs/uq_id" } } } }
+        ]
+      }
+    },
+    "open_items": {
+      "type": "array",
+      "description": "Section 7. Raised by this feature only. Wireframe blockers first, then approval, then none; no gaps.",
+      "items": {
+        "type": "object",
+        "required": ["id", "question", "raised_by", "owner", "resolved_when", "blocks", "blocked_touchpoints"],
+        "properties": {
+          "id": { "$ref": "#/$defs/uq_id" },
+          "question": { "type": "string", "minLength": 5 },
+          "raised_by": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "owner": { "enum": ["Product Owner", "UX Lead", "User Research", "Compliance", "Solution Architect"] },
+          "resolved_when": { "type": "string", "minLength": 5, "description": "A condition, never a date." },
+          "blocks": { "enum": ["wireframes", "approval", "none"] },
+          "blocked_touchpoints": { "type": "array", "items": { "$ref": "#/$defs/touchpoint_id" } }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "blocks": { "const": "wireframes" } } },
+            "then": { "properties": { "blocked_touchpoints": { "minItems": 1 } } },
+            "else": { "properties": { "blocked_touchpoints": { "maxItems": 0 } } }
+          }
+        ]
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "assumption", "affects"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^AS-[0-9]+\\.[0-9]+-[0-9]{2}$" },
+          "assumption": { "type": "string", "minLength": 5 },
+          "affects": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    },
+    "self_check": {
+      "type": "object",
+      "required": ["content_boundary", "completeness", "grounding", "style", "quality_findings"],
+      "properties": {
+        "content_boundary": { "enum": ["pass", "fail"] },
+        "completeness": { "enum": ["pass", "fail"] },
+        "grounding": { "enum": ["pass", "fail"] },
+        "style": { "enum": ["pass", "fail"] },
+        "quality_findings": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "document_control": { "properties": { "no_ui_feature": { "const": true } } } } },
+      "then": {
+        "properties": {
+          "personas": { "maxItems": 0 }, "referenced_personas": { "maxItems": 0 }, "journeys": { "maxItems": 0 },
+          "steps": { "maxItems": 0 }, "paths": { "maxItems": 0 }, "screens": { "maxItems": 0 }, "messages": { "maxItems": 0 },
+          "referenced_touchpoints": { "maxItems": 0 },
+          "coverage": { "items": { "properties": { "status": { "const": "no_ui" } } } }
+        }
+      },
+      "else": {
+        "properties": { "journeys": { "minItems": 1 }, "steps": { "minItems": 1 } }
+      }
+    }
+  ]
+}

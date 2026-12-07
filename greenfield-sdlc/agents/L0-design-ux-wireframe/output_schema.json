@@ -1,0 +1,792 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "L0-design-ux-wireframe-output-schema-v1.0",
+  "title": "WireframesItems",
+  "description": "Shape of content.items for L0-design-ux-wireframe, ONE FEATURE PER RUN. the feature's tab in the product's wireframes.html (one tab per feature) and wireframes-<feature id>.md (its summary) are the artifacts of record; items restate them so the evaluator and the feature's L0-design-ui-hld run can read them without parsing HTML. Touchpoint ids are copied from the feature's user journeys (feature-scoped, e.g. SCR-01.4-01; reused ones keep their own feature's number). Ids minted here carry the feature's number: DSG-, WA-, WQ-, WD-. Rules enforced by the schema: (1) a stub names the open item that blocks it, a drawn touchpoint is blocked by nothing; (2) a drawn touchpoint renders at least one state, a stub renders none; (3) a finding task drew nothing; (4) an open item blocking screens names them; (5) a no-UI feature has nothing rendered; (6) a journeys status other than Approved forces gate_ready false; (7) all_drawn true means no stub. The evaluator checks what JSON Schema cannot: that screens_rendered equals the journeys' defined touchpoints, that every minted id carries the feature's number, and that the items match the prototype.",
+  "type": "object",
+  "required": [
+    "document_control",
+    "tasks_in_scope",
+    "related_frontend_tasks",
+    "screens_rendered",
+    "reused_frames",
+    "ds_gaps",
+    "open_items",
+    "decisions",
+    "inventory_check",
+    "self_check"
+  ],
+  "$defs": {
+    "feature_id": {
+      "type": "string",
+      "pattern": "^F-[0-9]+\\.[0-9]+$"
+    },
+    "jira_key": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[0-9]+$"
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^T-[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "touchpoint_id": {
+      "type": "string",
+      "pattern": "^(SCR|MSG)-[0-9]+\\.[0-9]+-[0-9]{2}$"
+    },
+    "step_or_path_id": {
+      "type": "string",
+      "pattern": "^J-[0-9]+\\.[0-9]+-[0-9]{2}\\.[SAE][0-9]+$"
+    },
+    "open_item_id": {
+      "type": "string",
+      "pattern": "^(UQ|WQ)-[0-9]+\\.[0-9]+-[0-9]{2}$"
+    },
+    "state": {
+      "enum": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "success",
+        "offline",
+        "no-permission"
+      ]
+    },
+    "cmp_id": {
+      "type": "string",
+      "pattern": "^CMP-[0-9]{2}$"
+    }
+  },
+  "properties": {
+    "document_control": {
+      "type": "object",
+      "required": [
+        "document",
+        "status",
+        "product",
+        "feature",
+        "journeys_source",
+        "journeys_status_read",
+        "tasks_source",
+        "design_system",
+        "prototype",
+        "no_ui_feature",
+        "gate_ready",
+        "all_drawn"
+      ],
+      "properties": {
+        "document": {
+          "const": "wireframes"
+        },
+        "status": {
+          "const": "DRAFT"
+        },
+        "product": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature": {
+          "type": "object",
+          "required": [
+            "feature_id",
+            "title",
+            "jira_key"
+          ],
+          "properties": {
+            "feature_id": {
+              "$ref": "#/$defs/feature_id"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "jira_key": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/jira_key"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "journeys_source": {
+          "type": "string",
+          "pattern": "^(direct|upload:.+|confluence:[0-9]+)$"
+        },
+        "journeys_status_read": {
+          "enum": [
+            "Approved",
+            "In-Review",
+            "Draft"
+          ]
+        },
+        "tasks_source": {
+          "type": "string",
+          "pattern": "^(jira:[A-Z][A-Z0-9]*-[0-9]+|direct|none)$",
+          "description": "jira:<feature key> when the feature's linked tasks were read; direct when design_task_keys were given; none when no Jira key was available."
+        },
+        "design_system": {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "source"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "pattern": "^(upload|github:.+)$"
+            }
+          }
+        },
+        "no_ui_feature": {
+          "type": "boolean"
+        },
+        "gate_ready": {
+          "type": "boolean"
+        },
+        "all_drawn": {
+          "type": "boolean"
+        },
+        "prototype": {
+          "type": "object",
+          "required": [
+            "file",
+            "tab",
+            "action",
+            "source_key",
+            "tabs"
+          ],
+          "description": "The product's one prototype and this run's tab in it.",
+          "properties": {
+            "file": {
+              "const": "wireframes.html"
+            },
+            "tab": {
+              "$ref": "#/$defs/feature_id"
+            },
+            "action": {
+              "enum": [
+                "created",
+                "added",
+                "replaced"
+              ],
+              "description": "created: first feature, file written with tool-L0-s3-writer; added or replaced: tab merged with tool-L0-wireframe-tab-merger"
+            },
+            "source_key": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The prototype of record merged into; null when created"
+            },
+            "tabs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/feature_id"
+              },
+              "description": "Every tab in the saved file, in feature-id order"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "created"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "source_key": {
+                    "type": "null"
+                  },
+                  "tabs": {
+                    "maxItems": 1
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "source_key": {
+                    "type": "string",
+                    "minLength": 3
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "journeys_status_read": {
+                "enum": [
+                  "In-Review",
+                  "Draft"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "gate_ready": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "tasks_in_scope": {
+      "type": "array",
+      "description": "Section 2: the feature's design tasks.",
+      "items": {
+        "type": "object",
+        "required": [
+          "jira_key",
+          "task_id",
+          "title",
+          "screen_refs",
+          "outcome"
+        ],
+        "properties": {
+          "jira_key": {
+            "$ref": "#/$defs/jira_key"
+          },
+          "task_id": {
+            "$ref": "#/$defs/task_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "screen_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/touchpoint_id"
+            }
+          },
+          "outcome": {
+            "enum": [
+              "drawn",
+              "stubbed",
+              "finding"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "outcome": {
+                  "const": "finding"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "screen_refs": {
+                  "maxItems": 0
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "screen_refs": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "related_frontend_tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "jira_key",
+          "task_id",
+          "title",
+          "screen_refs"
+        ],
+        "properties": {
+          "jira_key": {
+            "$ref": "#/$defs/jira_key"
+          },
+          "task_id": {
+            "$ref": "#/$defs/task_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "screen_refs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/touchpoint_id"
+            }
+          }
+        }
+      }
+    },
+    "screens_rendered": {
+      "type": "array",
+      "description": "One entry per screen and message the feature's journeys DEFINE, in inventory order.",
+      "items": {
+        "type": "object",
+        "required": [
+          "screen_id",
+          "kind",
+          "status",
+          "frame",
+          "states_rendered",
+          "components",
+          "nav_links",
+          "jira_keys",
+          "blocked_by"
+        ],
+        "properties": {
+          "screen_id": {
+            "$ref": "#/$defs/touchpoint_id"
+          },
+          "kind": {
+            "enum": [
+              "screen",
+              "message"
+            ]
+          },
+          "status": {
+            "enum": [
+              "drawn",
+              "stub"
+            ]
+          },
+          "frame": {
+            "enum": [
+              "mobile",
+              "web",
+              "console",
+              "message"
+            ]
+          },
+          "states_rendered": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/state"
+            }
+          },
+          "components": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/cmp_id"
+            }
+          },
+          "nav_links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "action",
+                "target"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "A touchpoint id with a section in the prototype, or 'Off-product: …', or 'Text: <screen> (F-…)' for another feature's screen shown as plain text."
+                }
+              }
+            }
+          },
+          "jira_keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/jira_key"
+            }
+          },
+          "blocked_by": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/open_item_id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "stub"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "blocked_by": {
+                  "$ref": "#/$defs/open_item_id"
+                },
+                "states_rendered": {
+                  "maxItems": 0
+                },
+                "components": {
+                  "maxItems": 0
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "blocked_by": {
+                  "type": "null"
+                },
+                "states_rendered": {
+                  "minItems": 1
+                },
+                "components": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reused_frames": {
+      "type": "array",
+      "description": "Reference frames for touchpoints an earlier feature defines and draws.",
+      "items": {
+        "type": "object",
+        "required": [
+          "screen_id",
+          "frame_id",
+          "defined_in",
+          "links_to_defining_tab",
+          "used_by"
+        ],
+        "properties": {
+          "screen_id": {
+            "$ref": "#/$defs/touchpoint_id"
+          },
+          "defined_in": {
+            "$ref": "#/$defs/feature_id"
+          },
+          "used_by": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/step_or_path_id"
+            }
+          },
+          "frame_id": {
+            "type": "string",
+            "pattern": "^ref-F-[0-9]+\\.[0-9]+-(SCR|MSG)-[0-9]+\\.[0-9]+-[0-9]{2}$",
+            "description": "The reference frame's section id in this feature's tab"
+          },
+          "links_to_defining_tab": {
+            "type": "boolean",
+            "description": "True when the defining feature's tab exists and the frame links to the real screen"
+          }
+        }
+      }
+    },
+    "ds_gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "screen_id",
+          "need",
+          "placeholder"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^DSG-[0-9]+\\.[0-9]+-[0-9]{2}$"
+          },
+          "screen_id": {
+            "$ref": "#/$defs/touchpoint_id"
+          },
+          "need": {
+            "type": "string",
+            "minLength": 3
+          },
+          "placeholder": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
+    "open_items": {
+      "type": "array",
+      "description": "Section 8: the journeys' open items that block or mark a screen drawn here, then those raised here (WQ).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "owner",
+          "resolved_when",
+          "blocks",
+          "blocked_screens"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/open_item_id"
+          },
+          "item": {
+            "type": "string",
+            "minLength": 3
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 3
+          },
+          "resolved_when": {
+            "type": "string",
+            "minLength": 3
+          },
+          "blocks": {
+            "enum": [
+              "screens",
+              "approval",
+              "none"
+            ]
+          },
+          "blocked_screens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/touchpoint_id"
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "blocks": {
+                  "const": "screens"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "blocked_screens": {
+                  "minItems": 1
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "blocked_screens": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "decision",
+          "basis",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^WD-[0-9]+\\.[0-9]+-[0-9]{2}$"
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 3
+          },
+          "basis": {
+            "type": "string",
+            "minLength": 3
+          },
+          "status": {
+            "enum": [
+              "drawn",
+              "requires_validation"
+            ]
+          }
+        }
+      }
+    },
+    "inventory_check": {
+      "type": "object",
+      "required": [
+        "defined",
+        "drawn",
+        "stubbed",
+        "reused"
+      ],
+      "properties": {
+        "defined": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "drawn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stubbed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reused": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "self_check": {
+      "type": "object",
+      "required": [
+        "fidelity",
+        "design_system",
+        "navigation",
+        "accessibility",
+        "grounding",
+        "summary",
+        "quality_findings"
+      ],
+      "properties": {
+        "fidelity": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "design_system": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "navigation": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "accessibility": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "grounding": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "summary": {
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "quality_findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "document_control": {
+            "properties": {
+              "no_ui_feature": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "screens_rendered": {
+            "maxItems": 0
+          },
+          "reused_frames": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "screens_rendered": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "document_control": {
+            "properties": {
+              "all_drawn": {
+                "const": true
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "screens_rendered": {
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "drawn"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
