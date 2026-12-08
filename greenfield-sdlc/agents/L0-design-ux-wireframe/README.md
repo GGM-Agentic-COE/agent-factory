@@ -45,7 +45,7 @@ gets a dashed reference frame naming that feature, so the flow stays walkable bu
 
 **4. Only the design system.** Screens use the design system's component classes and tokens; its stylesheet is
 pasted once, verbatim. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
-markup. HarvestLink has no design system yet, so the examples use `kb-L0-design-system-sample`, marked illustrative.
+markup. HarvestLink has no design system yet, so the examples use the sample in agentic-sdlc-knowledge-bases, `3. design-and-architecture/design-system/harvestlink-sample`, marked illustrative.
 
 **5. Blocked is drawn as blocked.** A screen an open item blocks is a stub naming it; a "To be set" value is the
 design system's placeholder naming its open item. Nothing undecided is guessed.
@@ -86,7 +86,7 @@ greenfield-sdlc/agents/L0-design-ux-wireframe/
 tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 
 greenfield-sdlc/prompts/L0-design-ux-wireframe/instructions.md
-greenfield-sdlc/greenfield-sdlc-kbs/usecase-specific-kbs/Harvestlink/kb-L0-design-system-sample/   # illustrative
+agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/harvestlink-sample/   # illustrative
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
 agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
 ├── templates/wireframes-template.md, wireframes-shell-template.html   # read at runtime

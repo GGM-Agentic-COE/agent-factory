@@ -65,7 +65,7 @@ context:
   knowledge_base_sources:
     github: ["{{design_system_repo}}@{{design_system_branch}}/{{design_system_folder}}"]
     content:
-      - kb-L0-design-system   # per client: DS1 tokens, DS2 icons, DS3 components (CMP- ids), DS4 patterns, DS5 shells, DS6 content, DS7 accessibility + design-system.css. HarvestLink: kb-L0-design-system-sample (illustrative)
+      - kb-L0-design-system   # per client: DS1 tokens, DS2 icons, DS3 components (CMP- ids), DS4 patterns, DS5 shells, DS6 content, DS7 accessibility + design-system.css. HarvestLink: agentic-sdlc-knowledge-bases, 3. design-and-architecture/design-system/harvestlink-sample (illustrative)
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-hallucination-check        # no screen, field, component or value that the journeys or the design system do not supply
