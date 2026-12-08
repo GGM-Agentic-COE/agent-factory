@@ -170,7 +170,7 @@ INSTRUCTIONS:
     {{design_system_folder}}, taking the files named design-system.md and
     design-system.css. Either missing → REFERENCE_UNAVAILABLE, naming what
     is missing. Record its name and version from design-system.md's title
-    or first lines ("version 0.1-sample"); none stated → "Not stated"
+    or first lines ("version 1.0"); none stated → "Not stated"
   - THE TEMPLATES — REQUIRED: wireframes-template.md and
     wireframes-shell-template.html. Uploaded copies first; otherwise ONE
     GitHub read of {{template_repo}} / {{template_branch}} /

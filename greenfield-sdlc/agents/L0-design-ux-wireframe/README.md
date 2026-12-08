@@ -2,7 +2,7 @@
 
 > **Status: built, version 1.1 (one feature per run; one tabbed prototype per product).** `spec.yaml`, `output_schema.json`, `evaluation.md`,
 > `prompts/L0-design-ux-wireframe/instructions.md`, the two templates (`wireframes-template.md`,
-> `wireframes-shell-template.html`), a sample design system KB and three examples exist: HarvestLink `F-01.1` (first
+> `wireframes-shell-template.html`), the generic design system KB and three examples exist: HarvestLink `F-01.1` (first
 > feature; three screens drawn, the sign-in method a marked placeholder), HarvestLink `F-01.4` (scoped from Jira by its feature key; one reused reference frame) and
 > `INSUFFICIENT_CONTEXT` (another feature's journeys supplied). Both happy-path outputs validate against
 > `output_schema.json`, and a script checks them against their prototypes, summaries and the features' journeys:
@@ -45,7 +45,7 @@ gets a dashed reference frame naming that feature, so the flow stays walkable bu
 
 **4. Only the design system.** Screens use the design system's component classes and tokens; its stylesheet is
 pasted once, verbatim. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
-markup. HarvestLink has no design system yet, so the examples use the sample in agentic-sdlc-knowledge-bases, `3. design-and-architecture/design-system/harvestlink-sample`, marked illustrative.
+markup. HarvestLink has no design system of its own, so the examples use the generic one in agentic-sdlc-knowledge-bases, `3. design-and-architecture/design-system/generic`.
 
 **5. Blocked is drawn as blocked.** A screen an open item blocks is a stub naming it; a "To be set" value is the
 design system's placeholder naming its open item. Nothing undecided is guessed.
@@ -86,7 +86,7 @@ greenfield-sdlc/agents/L0-design-ux-wireframe/
 tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 
 greenfield-sdlc/prompts/L0-design-ux-wireframe/instructions.md
-agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/harvestlink-sample/   # illustrative
+agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/generic/   # the generic design system
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
 agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
 ├── templates/wireframes-template.md, wireframes-shell-template.html   # read at runtime
@@ -99,8 +99,8 @@ agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
 1. **Evaluator built.** `L0-design-ux-wireframe-evaluator` re-checks both files, publishes the summary, saves a
    corrected prototype when it changed, and links the page from the feature's tasks by embedding them as Jira issue
    macros on the page (no Jira write tool).
-2. **A real design system.** `kb-L0-design-system` per client, with DS1–DS7 and `design-system.css`. The HarvestLink
-   sample is illustrative only.
+2. **Product design systems.** The generic design system is the default. A product with its own adds
+   `design-system/<product>/` beside it, with DS1–DS7, the same `CMP-` ids and `design-system.css`.
 3. **Publishing HTML to Confluence.** Storage format strips `<style>` and anchors unless the HTML macro is enabled;
    the evaluator should publish the summary as the page and attach or link the prototype.
 4. **Workflow wiring.** `L1-WF-greenfield-idea-to-pr.yaml` Phase 4 step 2 still names a whole-product run with a
