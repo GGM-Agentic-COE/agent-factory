@@ -37,10 +37,7 @@ contract:
       wireframe_rubric_folder: { type: string, description: "Folder holding L0-design-ux-wireframe's evaluation.md, e.g. '3. design-and-architecture/wireframes/L0-design-ux-wireframe'" }
       design_system_repo: { type: string, description: "The design system KB's repository (the same one the generator read)" }
       design_system_branch: { type: string, description: "Branch of design_system_repo" }
-      design_system_folder: { type: string, description: "Folder holding design-system.md and design-system.css" }
-      template_repo: { type: string, description: "Repository holding wireframes-template.md and wireframes-shell-template.html" }
-      template_branch: { type: string, description: "Branch of template_repo" }
-      template_folder: { type: string, description: "Folder holding both templates" }
+      design_system_folder: { type: string, description: "Folder holding design-system.md; also passed to the tab merger, which compares the page stylesheet with the design system one" }
       confluence_space_key: { type: string, description: "Space the summary is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) names the S3 folder; the feature's journeys are required by any route.
     optional_parameters:
@@ -63,12 +60,11 @@ context:
     - gr-L0-consistency-check
     - gr-L0-pii-detection              # sample data fictional
   tools:
-    - tool-L0-s3-files-reader          # both files from the generator's folder; and the file the tab was merged into (the 'before' for the other-tabs check)
     - tool-L0-confluence-reader        # the feature's journeys page
     - tool-L0-jira-linked-issue-reader # the feature's tasks: feature key → linked tasks → their labels. Read-only
-    - tool-L0-github-reader-using-app  # the rubric, the design system, the templates
+    - tool-L0-github-reader-using-app  # the rubric and design-system.md; no template, no stylesheet
     - tool-L0-confluence-writer        # publishes '<Product>-wireframes-<feature id>' in chunks, every run; Section 2's task keys as Jira issue macros, so Confluence links the page from each task (no Jira write tool)
-    - tool-L0-wireframe-tab-merger     # ONE call, only when the tab changed: merges the corrected tab into the generator's wireframes.html, written as wireframes-evaluated.html beside it (the prototype of record); never overwrites the generator's file
+    - tool-L0-wireframe-tab-merger     # action read: this feature's tab, the summary and the page checks (stylesheet, other tabs, frame) as JSON, never the page head or CSS. Then ONE merge call, only when the tab changed: merges the corrected tab into the generator's wireframes.html, written as wireframes-evaluated.html beside it (the prototype of record); never overwrites the generator's file
 
 quality:
   evaluation_ref: "evaluation.md"

@@ -2,7 +2,7 @@
 
 > **Status: built, version 1.1 (one feature per run; one tabbed prototype per product).** `spec.yaml`, `output_schema.json`, `evaluation.md`,
 > `prompts/L0-design-ux-wireframe/instructions.md`, the two templates (`wireframes-template.md`,
-> `wireframes-shell-template.html`), the generic design system KB and three examples exist: HarvestLink `F-01.1` (first
+> `wireframes-tab-template.md`), the generic design system KB and three examples exist: HarvestLink `F-01.1` (first
 > feature; three screens drawn, the sign-in method a marked placeholder), HarvestLink `F-01.4` (scoped from Jira by its feature key; one reused reference frame) and
 > `INSUFFICIENT_CONTEXT` (another feature's journeys supplied). Both happy-path outputs validate against
 > `output_schema.json`, and a script checks them against their prototypes, summaries and the features' journeys:
@@ -43,8 +43,10 @@ returns its `linked_issues`; those task keys return their labels, `[T-01.4.1, de
 **3. Reused screens are never redrawn.** A screen an earlier feature defines (sign-in, reused by F-01.4 from F-01.1)
 gets a dashed reference frame naming that feature, so the flow stays walkable but the screen has one owner.
 
-**4. Only the design system.** Screens use the design system's component classes and tokens; its stylesheet is
-pasted once, verbatim. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
+**4. Only the design system, and no HTML or CSS read through a tool.** Screens use the design system's component
+classes. The agent reads only Markdown (`design-system.md`, the two templates). AAVA's system guardrail blocks HTML and
+CSS in tool output, so the page head, chrome and stylesheet belong to `tool-L0-wireframe-tab-merger`, which builds
+the page and fetches the stylesheet itself. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
 markup. HarvestLink has no design system of its own, so the examples use the generic one in agentic-sdlc-knowledge-bases, `3. design-and-architecture/design-system/generic`.
 
 **5. Blocked is drawn as blocked.** A screen an open item blocks is a stub naming it; a "To be set" value is the
@@ -59,12 +61,12 @@ design system's placeholder naming its open item. Nothing undecided is guessed.
 | `feature_key` | Direct | **Yes** | The one feature drawn: its id (F-01.4) or Jira key (HL-104) |
 | The feature's user journeys | `journeys_output` (in a workflow, the journey evaluator's output: its page id is passed on as `journeys_source`), upload (`user-journeys-F-*.md`), or Confluence (`journeys_page_id`) | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
 | Design and frontend tasks | Jira via `tool-L0-jira-linked-issue-reader` (from the feature key, or `task_keys`) | Expected; without them every defined screen is drawn | Scope; the Jira keys stamped on frames |
-| Design system KB | Upload, or GitHub (`design_system_repo`, `_branch`, `_folder`) | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids) and `design-system.css` |
-| Templates | Upload, or GitHub (`template_repo`, `_branch`, `_folder`) | **Must** | `wireframes-template.md`, `wireframes-shell-template.html` |
+| Design system KB | Upload, or GitHub (`design_system_repo`, `_branch`, `_folder`) | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is read only by the tab merger |
+| Templates | Upload, or GitHub (`template_repo`, `_branch`, `_folder`) | **Must** | `wireframes-template.md` (the summary), `wireframes-tab-template.md` (the tab markup) |
 
-**Output.** Later features: one `tool-L0-wireframe-tab-merger` call merges the tab into the prototype of record and
-writes `<Product>/<workflow_execution_id>/wireframes.html`; the first feature writes that file whole with
-`tool-L0-s3-writer`. Every run writes `wireframes-<feature id>.md` with `tool-L0-s3-writer`. The evaluator publishes
+**Output.** One `tool-L0-wireframe-tab-merger` call writes `<Product>/<workflow_execution_id>/wireframes.html`: for
+the first feature it creates the file (built-in frame, the design system stylesheet fetched from GitHub, this tab);
+for later features it merges the tab into the prototype of record. Every run writes `wireframes-<feature id>.md` with `tool-L0-s3-writer`. The evaluator publishes
 the summary as `<Product>-wireframes-<feature id>` and names the prototype of record the next feature builds on.
 
 ## Composition
@@ -83,13 +85,13 @@ greenfield-sdlc/agents/L0-design-ux-wireframe/
                   wireframes-after-F-01.4.html   # after F-01.4's run (its tab merged in; F-01.1 unchanged)
                   wireframes-F-01.1.md, wireframes-F-01.4.md
 
-tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
+tools/s3/tool-L0-wireframe-tab-merger/          # creates, merges into and reads the product file (24 offline tests)
 
 greenfield-sdlc/prompts/L0-design-ux-wireframe/instructions.md
 agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/generic/   # the generic design system
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
 agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
-├── templates/wireframes-template.md, wireframes-shell-template.html   # read at runtime
+├── templates/wireframes-template.md, wireframes-tab-template.md   # read at runtime
 ├── L0-design-ux-wireframe/evaluation.md                             # rubric copy the evaluator reads
 └── examples/                                                        # copies of the examples
 ```
@@ -100,7 +102,8 @@ agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
    corrected prototype when it changed, and links the page from the feature's tasks by embedding them as Jira issue
    macros on the page (no Jira write tool).
 2. **Product design systems.** The generic design system is the default. A product with its own adds
-   `design-system/<product>/` beside it, with DS1–DS7, the same `CMP-` ids and `design-system.css`.
+   `design-system/<product>/` beside it, with DS1–DS7 and the same `CMP-` ids, and its stylesheet in
+   `design-system/stylesheets/<product>/design-system.css`.
 3. **Publishing HTML to Confluence.** Storage format strips `<style>` and anchors unless the HTML macro is enabled;
    the evaluator should publish the summary as the page and attach or link the prototype.
 4. **Workflow wiring.** `L1-WF-greenfield-idea-to-pr.yaml` Phase 4 step 2 still names a whole-product run with a
