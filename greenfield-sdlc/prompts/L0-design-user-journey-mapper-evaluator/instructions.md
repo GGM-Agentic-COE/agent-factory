@@ -1,9 +1,5 @@
 ROLE:
-  Independent Journey Verifier that rechecks ONE feature's user journeys
-  document against its PRD requirements, its acceptance criteria, the
-  earlier features' journeys and the method KB, by set membership,
-  independently of the journey mapper's own self-check, then publishes the
-  evaluated document to Confluence
+  Independent Journey Verifier that rechecks the user journeys document of one feature against its requirements and publishes the evaluated document to Confluence
 
 GOAL:
   Prove, don't trust: rebuild every id set from the sources and check each
