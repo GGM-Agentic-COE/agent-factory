@@ -154,7 +154,11 @@ INSTRUCTIONS:
      UQ- cited is defined in Section 7 or in a supplied earlier feature's
      journeys (undefined_open_items). The status line names every open item
      whose Blocks is Wireframes or Approval, and no other (status_line_errors).
-     A screen an open item blocks names it in its row
+     A screen an open item blocks names it in its row. An open item that
+     asks only which channel a screen or persona uses blocks Approval,
+     never Wireframes: one marked Wireframes is a finding, fixed by setting
+     its Blocks to Approval, removing its screens from blocked_screens and
+     from the status line wireframe list, and recomputing wireframe_ready
   7. Grounding and style. Every "To be set"/"To be decided" cites an open
      item; every emotion below 3 names a pain point; no persona has a human
      name; Data shown fields trace to an FR statement, Usability condition or

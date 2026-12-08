@@ -254,7 +254,9 @@ INSTRUCTIONS:
   7. Channels (UJ8). Only channels a source names: an FR statement, the
      glossary, the vision, a target experience component, or the channel a
      reused screen already carries. Unknown → "To be decided" with a
-     Product Owner open item. An MVP FR whose only channel is a
+     Product Owner open item that blocks Approval, never Wireframes: the
+     wireframe agent draws such a screen in the design system's main
+     shell. An MVP FR whose only channel is a
      later-phase app raises one approval-blocking open item. Release (5a):
      a screen's release is the later of its FRs' MVP flags and its
      channel's release
@@ -284,8 +286,11 @@ INSTRUCTIONS:
       Lead open item asking the defining feature to extend it — never
       change it here. Every other touchpoint is defined in 5.1 or 5.2,
       one SCR per distinct purpose. Used by lists only this feature's
-      steps and paths. A screen whose channel or core content is "To be
-      decided" names the open item that blocks it
+      steps and paths. A screen whose core content (what it shows, or what
+      the user does on it) is "To be decided" names the open item that
+      blocks it, and that item's Blocks is Wireframes. A screen whose
+      channel alone is "To be decided" is NOT blocked: its Channels cell
+      cites the channel open item, which blocks Approval only
   13. Coverage (UJ10). 6.1: every FR in scope, in order. 6.2: every
       acceptance criterion, in id order, or the not-available line when
       the feature came from Jira (the normal case). **Covered** when a step or path
