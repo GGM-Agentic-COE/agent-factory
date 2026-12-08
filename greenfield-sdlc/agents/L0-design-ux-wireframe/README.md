@@ -57,7 +57,7 @@ design system's placeholder naming its open item. Nothing undecided is guessed.
 | Input | Source | Required? | Why |
 |---|---|---|---|
 | `feature_key` | Direct | **Yes** | The one feature drawn: its id (F-01.4) or Jira key (HL-104) |
-| The feature's user journeys | `journeys_output`, upload (`user-journeys-F-*.md`), or Confluence (`journeys_page_id`) | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
+| The feature's user journeys | `journeys_output` (in a workflow, the journey evaluator's output: its page id is passed on as `journeys_source`), upload (`user-journeys-F-*.md`), or Confluence (`journeys_page_id`) | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
 | Design and frontend tasks | Jira via `tool-L0-jira-linked-issue-reader` (from the feature key, or `task_keys`) | Expected; without them every defined screen is drawn | Scope; the Jira keys stamped on frames |
 | Design system KB | Upload, or GitHub (`design_system_repo`, `_branch`, `_folder`) | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids) and `design-system.css` |
 | Templates | Upload, or GitHub (`template_repo`, `_branch`, `_folder`) | **Must** | `wireframes-template.md`, `wireframes-shell-template.html` |

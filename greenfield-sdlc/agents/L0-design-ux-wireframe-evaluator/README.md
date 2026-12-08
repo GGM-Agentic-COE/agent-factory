@@ -21,6 +21,10 @@ independently, fixes what is mechanical, and:
 
 ## What it checks, independently
 
+The journeys it checks against are the feature's published page: `journeys_page_id` when given, otherwise, in a
+workflow, the page the wireframe agent records in `document_control.journeys_source` (the page the journey evaluator
+published). No page id has to be entered by hand.
+
 | Check | Rebuilt from | Fixable? |
 |---|---|---|
 | Every other tab, the head and the stylesheet unchanged | The file the tab was merged into | No: escalate |

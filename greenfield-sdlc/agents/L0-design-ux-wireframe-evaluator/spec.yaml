@@ -46,7 +46,7 @@ contract:
     optional_parameters:
       generator_output: { type: object, description: "L0-design-ux-wireframe's JSON output: the S3 folder and file names, the feature, the items to correct" }
       journeys_output: { type: object, description: "The journey evaluator's output for the feature" }
-      journeys_page_id: { type: string, description: "Confluence page id of <Product>-user-journeys-<feature id>; a leading P is dropped" }
+      journeys_page_id: { type: string, description: "Confluence page id of <Product>-user-journeys-<feature id>; a leading P is dropped. Not needed in a workflow: absent, the page in the generator's document_control.journeys_source is read" }
       task_keys: { type: array, description: "The feature's design and frontend task keys; absent → found from the feature's Jira key" }
 
   output:

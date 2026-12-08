@@ -88,7 +88,11 @@ INSTRUCTIONS:
   - THE FEATURE'S JOURNEYS — REQUIRED, first route present:
       1. {{journeys_output}}: the journey mapper's or its evaluator's JSON
          output for this feature (use the evaluator's corrected items when
-         both are given)
+         both are given). In a workflow this is the journey evaluator's
+         output passed to this run. Record the page it published, from its
+         artifacts[0].storage.page_id, as journeys_source
+         "confluence:<page id>", so the wireframe evaluator reads the same
+         evaluated journeys; "direct" only when the output names no page
       2. An upload named user-journeys-F-*.md, or a markdown document whose
          first heading reads "# <Product> User Journeys: F-…"
       3. ONE Confluence read of {{journeys_page_id}}, retried once

@@ -89,7 +89,10 @@ INSTRUCTIONS:
   - Source 2 — THE FEATURE'S JOURNEYS, REQUIRED, the evaluated version:
     {{journeys_output}} (the journey evaluator's output), an upload, or ONE
     Confluence read of {{journeys_page_id}} (<Product>-user-journeys-<feature
-    id>). Another feature's journeys or none → INSUFFICIENT_CONTEXT
+    id>). None of these → ONE Confluence read of the page named in the
+    generator items' document_control.journeys_source when it reads
+    "confluence:<page id>" (in a workflow, the page the journey evaluator
+    published). Another feature's journeys or none → INSUFFICIENT_CONTEXT
   - Source 3 — THE FEATURE'S TASKS, with tool-L0-jira-linked-issue-reader,
     as the wireframe agent read them, independently: the feature's Jira key
     with {"includeChildren": false} → its linked_issues; those task keys →
