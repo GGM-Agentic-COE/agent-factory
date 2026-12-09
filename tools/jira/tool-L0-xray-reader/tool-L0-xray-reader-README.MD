@@ -6,20 +6,20 @@ You give the tool one or more Jira issue keys. It fetches each Jira issue, retri
 
 For Jira issue type `Test`, the tool performs an exact Xray Test lookup. For `Story` and `Requirement`, it retrieves Tests linked through Xray's `requirementTests()` coverage function. Other issue types receive `UNSUPPORTED_ISSUE_TYPE`; the tool does not infer a relationship. A single `key` input returns one JSON object. A `keys` input, top-level list, or comma-separated string returns a JSON array.
 
-**Key points** (details in [Section 6](#6-nuances)):
+**Key points** (details in Section 6):
 
-- `inputJSON` accepts a dictionary, list, JSON string, comma-separated string, single key, or supported issue object; input shape determines whether the result is an object or array ([6.1](#61-input-shape-and-output-shape)).
-- Child traversal defaults to five levels. `maxDepth: 0` and `null` use the default; `includeChildren: false` disables traversal ([6.2](#62-child-traversal-controls)).
-- Xray lookup is selected from the Jira issue type: exact lookup for `Test`, coverage lookup for `Story` and `Requirement`, and an explicit unsupported status for other types ([6.3](#63-xray-retrieval-by-jira-issue-type)).
-- Root Jira failures and Xray failures are represented in the result; child-search failures are treated as leaf nodes ([6.4](#64-result-fields-and-failure-handling)).
+- `inputJSON` accepts a dictionary, list, JSON string, comma-separated string, single key, or supported issue object; input shape determines whether the result is an object or array (6.1).
+- Child traversal defaults to five levels. `maxDepth: 0` and `null` use the default; `includeChildren: false` disables traversal (6.2).
+- Xray lookup is selected from the Jira issue type: exact lookup for `Test`, coverage lookup for `Story` and `Requirement`, and an explicit unsupported status for other types (6.3).
+- Root Jira failures and Xray failures are represented in the result; child-search failures are treated as leaf nodes (6.4).
 
 ---
 
 ## 2. How to use
 
-### 2.1 Calling the tool in aava
+### 2.1 Calling the tool in AAVA
 
-*These are sample values. Enter actual values to run tool in AAVA*
+_These are sample values. Enter actual values to run tool in AAVA_
 
 **`inputJSON`**
 
@@ -77,10 +77,10 @@ The dictionary properties below are values inside `inputJSON`; they are not sepa
 
 | `inputJSON` property | Python type | Required | Default and accepted values |
 |----------------------|-------------|----------|-----------------------------|
-| `key` | `str` |  | One Jira issue key. Used when `keys` is absent or `null`. |
-| `keys` | `str`, `list`, or `dict` |  | One Jira issue key or a list of keys/issue objects. Takes precedence over `key` when not `null`. A string is treated as one key. |
-| `maxDepth` | `int`-convertible value |  | Default `5`. Omitted, `null`, or `0` means `5`. Negative values and booleans are rejected; other values are converted with `int()`. |
-| `includeChildren` | Any value |  | Default `true`. Converted using Python `bool()` truthiness. Use the JSON boolean `false` to disable child traversal; the string `"false"` is truthy and enables traversal. |
+| `key` | `str` | | One Jira issue key. Used when `keys` is absent or `null`. |
+| `keys` | `str`, `list`, or `dict` | | One Jira issue key or a list of keys/issue objects. Takes precedence over `key` when not `null`. A string is treated as one key. |
+| `maxDepth` | `int`-convertible value | | Default `5`. Omitted, `null`, or `0` means `5`. Negative values and booleans are rejected; other values are converted with `int()`. |
+| `includeChildren` | Any value | | Default `true`. Converted using Python `bool()` truthiness. Use the JSON boolean `false` to disable child traversal; the string `"false"` is truthy and enables traversal. |
 
 Jira keys are trimmed and uppercased. The key validator uses the ASCII pattern `[A-Z][A-Z0-9_]*-[0-9]+` and rejects keys longer than 255 characters before Jira/Xray requests. Structured issue objects in `keys` may provide one of these fields: `key`, `jira_issue_id`, `jira_key`, `issue_key`, `issue_id`, or nested `jira_issue.key`.
 
@@ -94,20 +94,10 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 |-------|-------------|
 | `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
 | `id` | Jira account identifier (email of the Atlassian account that owns the token). Used as the username in Jira HTTP Basic Authentication. |
-| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Takes precedence over `jira_base_url`. Whitespace and trailing `/` are removed; `https://` is added if no `http://` or `https://` scheme is present. |
-| `jira_base_url` | Fallback Jira base URL, used only when `base_url` is empty or absent. Normalized the same way. |
+| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Whitespace and trailing `/` are removed; `https://` is added if no `http://` or `https://` scheme is present. |
 | `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to the Xray authentication endpoint. |
 | `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to the Xray authentication endpoint. |
 | `xray_base_url` | Optional. Xray Cloud base URL; defaults to `DEFAULT_XRAY_BASE_URL` (`https://eu.xray.cloud.getxray.app`) when empty or absent. Whitespace and trailing `/` are removed; the URL must begin with `http://` or `https://`. |
-
-**Other configuration**
-
-| Value | Description |
-|-------|-------------|
-| `DEFAULT_XRAY_BASE_URL` | Set in code on `XrayJiraReaderTool`. Default is `https://eu.xray.cloud.getxray.app`; used when `xray_base_url` is not set. |
-| `DEFAULT_MAX_DEPTH` | Set in code on `XrayJiraReaderTool`. Default is `5`; `maxDepth` values of omitted, `null`, or `0` use this value. |
-| `PAGE_SIZE` | Set in code on `XrayJiraReaderTool`. Default is `100` for Jira child search and Xray GraphQL pagination. |
-| `REQUEST_TIMEOUT_SECONDS` | Set in code on `XrayJiraReaderTool`. Default read timeout is `30` seconds. Requests use `(5, REQUEST_TIMEOUT_SECONDS)` for connect/read timeout. |
 
 ---
 
@@ -115,9 +105,9 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Module | Package | Used for |
 |--------|---------|----------|
-| `json` | `stdlib` | Parsing JSON input; serializing tool output and GraphQL errors. |
-| `re` | `stdlib` | Jira issue-key pattern validation. |
-| `typing` | `stdlib` | Type annotations for dictionaries, lists, optional values, tuples, and the CrewAI schema type. |
+| `json` | stdlib | Parsing JSON input; serializing tool output and GraphQL errors. |
+| `re` | stdlib | Jira issue-key pattern validation. |
+| `typing` | stdlib | Type annotations for dictionaries, lists, optional values, tuples, and the CrewAI schema type. |
 | `requests` | `requests` | Jira REST and Xray Cloud HTTP requests. |
 | `pydantic` | `pydantic` | Defining the `inputJSON` argument schema with `BaseModel` and `Field`. |
 | `crewai.tools` | `crewai` | `BaseTool` base class. |
@@ -151,11 +141,11 @@ Each successful issue node returns `issue_id`, `title`, `status`, `description`,
 
 | Step | API call | Purpose |
 |------|----------|---------|
-| 1 | `boto3.client("secretsmanager").get_secret_value(SecretId=SECRET_NAME)` (once per tool invocation) | Read Jira and Xray credentials from the secret named in `SECRET_NAME`. |
-| 2 | `POST {xray_base_url}/api/v2/authenticate` (once per tool invocation) | Authenticate to Xray using `xray_client_id` and `xray_client_secret`; reuse the returned token for all issue nodes in the invocation. |
-| 3 | `GET {jira_base_url}/rest/api/3/issue/{key}` (per requested root issue) | Fetch the Jira issue with `fields=*all` using Jira HTTP Basic Authentication. |
+| 1 | `AVASecret.getValue("<key>")` (once per tool invocation, inside `_load_credentials()`) | Read `atlassian_sa_api_key`, `id`, `base_url`, `ascendion_xray_client_id`, `ascendion_xray_client_secret`, and optional `xray_base_url` via AVASecret. |
+| 2 | `POST {xray_base_url}/api/v2/authenticate` (once per tool invocation) | Authenticate to Xray using `ascendion_xray_client_id` and `ascendion_xray_client_secret`; reuse the returned token for all issue nodes in the invocation. |
+| 3 | `GET {base_url}/rest/api/3/issue/{key}` (per requested root issue) | Fetch the Jira issue with `fields=*all` using Jira HTTP Basic Authentication. |
 | 4 | `POST {xray_base_url}/api/v2/graphql` (per supported issue node and page) | Run Xray GraphQL `getTests` using exact Test JQL or `requirementTests()` coverage JQL; paginate with `start` and `limit` variables. |
-| 5 | `POST {jira_base_url}/rest/api/3/search/jql` (per expanded issue and page) | Search direct children using `parent = "<KEY>" ORDER BY created ASC`, with `maxResults` `100` and `fields: ["*all"]`; continue with `nextPageToken`. |
+| 5 | `POST {base_url}/rest/api/3/search/jql` (per expanded issue and page) | Search direct children using `parent = "<KEY>" ORDER BY created ASC`, with `maxResults` `100` and `fields: ["*all"]`; continue with `nextPageToken`. |
 
 The call order for each root is Jira issue fetch, Xray retrieval for that node, then child search if traversal is enabled. The same Xray retrieval and child-search sequence is repeated recursively for child nodes.
 
@@ -223,10 +213,9 @@ The following are the literal error messages or message templates built by the p
 | `'maxDepth' must be a non-negative integer.` | `maxDepth` is `True`, cannot be converted to an integer, or is negative. `False` is treated as `0` and therefore selects the default depth. |
 | `{field_name} must be a string.` | A value passed to the strict Jira key validator is not a string. |
 | `Invalid {field_name}. Expected a key such as E2ESFI-14; quotes, whitespace within the key, JQL operators and special characters are not allowed.` | A key fails strict validation or exceeds 255 characters. |
-| `AWS secret must contain a JSON object.` | Secrets Manager returns a secret that does not parse to a dictionary. |
-| `AWS secret is missing required keys: {comma-separated missing credential names}` | One or more required credential values are absent. |
+| `AVASecret is missing required keys: {comma-separated missing credential names}` | One or more required credential values are absent; wrapped in `Credential loading failed: ...` and `Fatal error: ...`. |
 | `xray_base_url must start with http:// or https://.` | The selected Xray base URL has no accepted scheme. |
-| `Unable to read AWS Secrets Manager secret '{self.SECRET_NAME}': {exc}` | AWS Secrets Manager raises `ClientError`. |
+| `Unable to read secrets from AVASecret: {exc}` | `AVASecret.getValue(...)` raises an exception; wrapped in `Fatal error: ...`. |
 | `Credential loading failed: {exc}` | Another exception occurs during credential loading. |
 | `Xray authentication failed (HTTP {status_code}): {response_text}` | Xray authentication returns a non-200 status. The response text is truncated to 1,500 characters. |
 | `Xray authentication returned an empty token.` | Xray authentication returns an empty token. |
@@ -259,12 +248,12 @@ For a non-200 Jira issue fetch, the returned root error uses `HTTP {status_code}
 
 **Security**
 
-- Jira and Xray credentials are loaded at runtime from AWS Secrets Manager using the AWS identity available to the pod. The agent does not supply credentials in `inputJSON`.
-- The AWS workload identity must have `secretsmanager:GetSecretValue` permission for the secret named in `SECRET_NAME`.
+- Jira and Xray credentials are loaded at runtime via `AVASecret` (AWS Secrets Manager or Azure Key Vault using the pod's own identity). The agent does not supply credentials in `inputJSON`.
+- `AVASecret` searches the secret bundles listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable using the pod identity; no secret names or regions are set in the tool.
 - Jira keys are trimmed, uppercased, and validated against an ASCII-only full-match pattern. The strict validator rejects keys longer than 255 characters.
 - JQL values are built from validated Jira keys and wrapped as quoted JQL string literals. The accepted key grammar excludes quotes, backslashes, whitespace within keys, JQL operators, and special characters.
 - Jira base URL values are normalized to include an HTTP(S) scheme. Xray base URL values are rejected unless they begin with `http://` or `https://`.
-- Credentials and the Xray bearer token are used in request authentication/headers and are not included in the normal result payload. Error details can include remote response text; the Secrets Manager `ClientError` message is also included in the credential-loading error. **Do:** restrict the pod's IAM permissions and outbound network access, and ensure error details are access-controlled and redacted before being written to shared logs.
+- Credentials and the Xray bearer token are used in request authentication/headers and are not included in the normal result payload. Error details can include remote response text; the `AVASecret` exception message is also included in the credential-loading error. **Do:** restrict the pod's IAM permissions and outbound network access, and ensure error details are access-controlled and redacted before being written to shared logs.
 
 **Resilience**
 
@@ -276,4 +265,4 @@ For a non-200 Jira issue fetch, the returned root error uses `HTTP {status_code}
 | Input validation | The tool validates supported input shapes, extracts recognized issue-key fields, normalizes keys, validates Jira key syntax, and converts `maxDepth` to an integer while rejecting `True` and negative values; `False` compares equal to `0` and selects the default depth. `includeChildren` uses Python truthiness. | Add configurable upper bounds for the number of keys and traversal depth when inputs can come from untrusted callers. |
 | Pagination | Jira child search uses `nextPageToken`; Xray GraphQL uses offset pagination with `start` and `limit`. Both page sizes are `100`. | Retain pagination and add safeguards/telemetry for unusually large result sets. |
 
-The production file is `xray_jira_reader_multi_v2.py`.
+The production file is `tool-L0-xray-reader.py`.

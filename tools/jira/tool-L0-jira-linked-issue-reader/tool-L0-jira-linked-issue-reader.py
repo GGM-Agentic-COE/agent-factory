@@ -1,4 +1,3 @@
-import os
 import json
 import requests
 from typing import Any, Type, Dict, List, Optional
@@ -11,13 +10,13 @@ import AVASecret
 
 
 # ============================================================================
-# CONFIGURATION  --  Jira connection values are read from AVASecret
+# CONFIGURATION -- Jira connection values are read from AVASecret
 # ============================================================================
-JIRA_BASE_URL     = None                     # from AVASecret
-JIRA_USER_EMAIL   = None                   #from AVASecret
-JIRA_API_TOKEN    = None                    #from AVASecret
-DEFAULT_MAX_DEPTH = 5            # how many levels of children to walk
-PAGE_SIZE         = 100          # children fetched per page
+JIRA_BASE_URL = None    # from AVASecret
+JIRA_USER_EMAIL = None  # from AVASecret
+JIRA_API_TOKEN = None   # from AVASecret
+DEFAULT_MAX_DEPTH = 5   # how many levels of children to walk
+PAGE_SIZE = 100         # children fetched per page
 # ============================================================================
 
 
@@ -186,19 +185,20 @@ class JiraIssueTreeFetcher(BaseTool):
         global JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN
         # Secrets retrieved via AVASecret
         try:
-            JIRA_BASE_URL   = AVASecret.getValue("base_url")
+            JIRA_BASE_URL = AVASecret.getValue("base_url")
             JIRA_USER_EMAIL = AVASecret.getValue("id")
-            JIRA_API_TOKEN  = AVASecret.getValue("atlassian_sa_api_key")
+            JIRA_API_TOKEN = AVASecret.getValue("atlassian_sa_api_key")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"
 
         try:
             self.base_url = (inputJSON.get("baseUrl") or self.base_url or JIRA_BASE_URL).rstrip("/")
             jira_user = inputJSON.get("userEmail") or JIRA_USER_EMAIL
-            jira_token = inputJSON.get("apiToken") or JIRA_API_TOKEN or os.environ.get("JIRA_API_TOKEN", "")
+            jira_token = inputJSON.get("apiToken") or JIRA_API_TOKEN
             self._headers = {"Content-Type": "application/json", "Accept": "application/json"}
             self._auth = HTTPBasicAuth(jira_user, jira_token)
-            self._max_depth = int(inputJSON.get("maxDepth") or DEFAULT_MAX_DEPTH)
+            raw_max_depth = inputJSON.get("maxDepth")
+            self._max_depth = DEFAULT_MAX_DEPTH if raw_max_depth in (None, "") else int(raw_max_depth)
             self._include_children = inputJSON.get("includeChildren", True)
 
             keys = inputJSON.get("keys")
