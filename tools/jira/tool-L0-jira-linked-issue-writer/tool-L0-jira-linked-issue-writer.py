@@ -129,8 +129,8 @@ class JiraTasksUploader(BaseTool):
         global JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN
         # Secrets retrieved via AVASecret
         try:
-            JIRA_BASE_URL = AVASecret.getValue("base_url")
-            JIRA_USER_EMAIL = AVASecret.getValue("id")
+            JIRA_BASE_URL = AVASecret.getValue("atlassian_sa_base_url")
+            JIRA_USER_EMAIL = AVASecret.getValue("atlassian_sa_id")
             JIRA_API_TOKEN = AVASecret.getValue("atlassian_sa_api_key")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"

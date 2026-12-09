@@ -39,7 +39,7 @@ credentials:
   backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
   access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
   bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
-  fields_used: [atlassian_sa_api_key, id, confluence_base_url]
+  fields_used: [atlassian_sa_api_key, atlassian_sa_id, atlassian_sa_confluence_base_url]
 
 configuration:
   setup_required: [secret_key_names]
@@ -73,4 +73,4 @@ security:
   input_validation: "page_id accepted as-is and placed in the request path; no format check. Secret keys checked for presence on each call; base_url trailing slash stripped"
   output_sanitization: "requests exceptions and conversion errors caught and returned as a labelled string; the exception text may include the request URL. The empty-page message includes the Confluence base URL"
   logging: "No dedicated log file; errors are returned directly to the caller rather than logged separately"
-  credential_handling: "Email (key 'id') and API token (key 'atlassian_sa_api_key') read via AVASecret on each call and sent as HTTP Basic Auth; never returned or logged"
+  credential_handling: "Email (key 'atlassian_sa_id') and API token (key 'atlassian_sa_api_key') read via AVASecret on each call and sent as HTTP Basic Auth; never returned or logged"

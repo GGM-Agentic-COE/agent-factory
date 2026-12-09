@@ -92,9 +92,9 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
-| `id` | Jira account identifier (email of the Atlassian account that owns the token). Used as the username in Jira HTTP Basic Authentication. |
-| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Whitespace and trailing `/` are removed; `https://` is added if no `http://` or `https://` scheme is present. |
+| `ascendion_jira_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
+| `ascendion_jira_id` | Jira account identifier (email of the Atlassian account that owns the token). Used as the username in Jira HTTP Basic Authentication. |
+| `ascendion_jira_base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Whitespace and trailing `/` are removed; `https://` is added if no `http://` or `https://` scheme is present. |
 | `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to the Xray authentication endpoint. |
 | `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to the Xray authentication endpoint. |
 | `xray_base_url` | Optional. Xray Cloud base URL; defaults to `DEFAULT_XRAY_BASE_URL` (`https://eu.xray.cloud.getxray.app`) when empty or absent. Whitespace and trailing `/` are removed; the URL must begin with `http://` or `https://`. |
@@ -141,7 +141,7 @@ Each successful issue node returns `issue_id`, `title`, `status`, `description`,
 
 | Step | API call | Purpose |
 |------|----------|---------|
-| 1 | `AVASecret.getValue("<key>")` (once per tool invocation, inside `_load_credentials()`) | Read `atlassian_sa_api_key`, `id`, `base_url`, `ascendion_xray_client_id`, `ascendion_xray_client_secret`, and optional `xray_base_url` via AVASecret. |
+| 1 | `AVASecret.getValue("<key>")` (once per tool invocation, inside `_load_credentials()`) | Read `ascendion_jira_api_key`, `ascendion_jira_id`, `ascendion_jira_base_url`, `ascendion_xray_client_id`, `ascendion_xray_client_secret`, and optional `xray_base_url` via AVASecret. |
 | 2 | `POST {xray_base_url}/api/v2/authenticate` (once per tool invocation) | Authenticate to Xray using `ascendion_xray_client_id` and `ascendion_xray_client_secret`; reuse the returned token for all issue nodes in the invocation. |
 | 3 | `GET {base_url}/rest/api/3/issue/{key}` (per requested root issue) | Fetch the Jira issue with `fields=*all` using Jira HTTP Basic Authentication. |
 | 4 | `POST {xray_base_url}/api/v2/graphql` (per supported issue node and page) | Run Xray GraphQL `getTests` using exact Test JQL or `requirementTests()` coverage JQL; paginate with `start` and `limit` variables. |

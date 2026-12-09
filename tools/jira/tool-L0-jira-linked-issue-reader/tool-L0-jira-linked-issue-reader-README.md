@@ -77,8 +77,8 @@ inputJSON = {
 | `inputJSON.keys` | List[str] | ✓\* | List of Jira issue keys to fetch. \*Required unless `key` is provided. A plain string is wrapped in a list. |
 | `inputJSON.maxDepth` | int | | Maximum child levels to recurse. Default `5`. Set to `0` to fetch only the root issue with no children. |
 | `inputJSON.includeChildren` | bool | | Whether to fetch and recurse child work items. Default `true`. Set to `false` to return only the root issue's own fields. |
-| `inputJSON.baseUrl` | str | | Jira site URL, e.g. `https://<your-domain>.atlassian.net`. Overrides `base_url` from the secret. A trailing `/` is removed. |
-| `inputJSON.userEmail` | str | | Atlassian account email. Overrides `id` from the secret. |
+| `inputJSON.baseUrl` | str | | Jira site URL, e.g. `https://<your-domain>.atlassian.net`. Overrides `atlassian_sa_base_url` from the secret. A trailing `/` is removed. |
+| `inputJSON.userEmail` | str | | Atlassian account email. Overrides `atlassian_sa_id` from the secret. |
 | `inputJSON.apiToken` | str | | Jira API token. Overrides `atlassian_sa_api_key` from the secret. |
 
 ---
@@ -89,8 +89,8 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl` in the input. |
-| `id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
+| `atlassian_sa_base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl` in the input. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
 | `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. The caller can override it with `apiToken`. |
 
 ---
@@ -164,7 +164,7 @@ A payload wrapped in a second `inputJSON` key (e.g. `{"inputJSON": {"key": "PROJ
 
 | Step | API call | Triggered |
 |---|---|---|
-| 1 | `AVASecret.getValue("<key>")` (once per call, inside `_run()`) | Read `base_url`, `id` and `atlassian_sa_api_key` |
+| 1 | `AVASecret.getValue("<key>")` (once per call, inside `_run()`) | Read `atlassian_sa_base_url`, `atlassian_sa_id` and `atlassian_sa_api_key` |
 | 2 | `GET {base_url}/rest/api/3/issue/{KEY}?fields=*all` | Once per root key |
 | 3 | `POST {base_url}/rest/api/3/search/jql` with `parent = "{KEY}"` | Once per node at each depth level (paginated) |
 
@@ -231,10 +231,10 @@ Fatal error: <exception detail>
 |---|---|---|
 | `Error retrieving secrets from AVASecret: <detail>` | `AVASecret.getValue(...)` raised an exception inside `_run()` | Check `AAVA_SECRETS_BUNDLE_NAME`, the pod identity permissions and the secret keys in the bundle |
 | `Fatal error: provide 'key' (string) or 'keys' (list).` | Neither `key` nor `keys` resolved from the payload | Pass at least one key |
-| `{"issue_id": "...", "error": "HTTP 401", ...}` | Wrong email or API token | Check `id` and `atlassian_sa_api_key` in the secret |
+| `{"issue_id": "...", "error": "HTTP 401", ...}` | Wrong email or API token | Check `atlassian_sa_id` and `atlassian_sa_api_key` in the secret |
 | `{"issue_id": "...", "error": "HTTP 403", ...}` | Account lacks browse permission on the issue | Grant "Browse Projects" in the project |
 | `{"issue_id": "...", "error": "HTTP 404", ...}` | Issue key does not exist or is not visible | Confirm the key and that the account can see it |
-| `Fatal error (network): <detail>` | Network or DNS failure reaching Jira | Check `base_url` and network access from the pod |
+| `Fatal error (network): <detail>` | Network or DNS failure reaching Jira | Check `atlassian_sa_base_url` and network access from the pod |
 
 ### 7.4 Known limitations
 

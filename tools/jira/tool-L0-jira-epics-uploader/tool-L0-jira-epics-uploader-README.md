@@ -81,8 +81,8 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; the account's credentials are then sent to that URL. |
-| `id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. Cannot be overridden from the input. |
+| `atlassian_sa_base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; the account's credentials are then sent to that URL. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. Cannot be overridden from the input. |
 | `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. Cannot be overridden from the input; no environment variable fallback. |
 
 **Other configuration**
@@ -165,9 +165,9 @@ Per-issue `Failed:` lines appear among the success lines. A `Fatal error:` strin
 | `Fatal error: 'issues' must be a non-empty list.` | `issues` missing, empty or not a list | Pass at least one issue in a list |
 | `Fatal error: <exception>` | Unexpected error, e.g. an `issues` item is not a dict | Fix the payload shape; check Jira for issues already created |
 | `Failed: <summary> -> HTTP 400 \| Detail: ...` | Invalid or missing custom field, unknown issue type, or unresolved parent key | Read the detail; check custom fields (6.1), issue order (6.2) and `ISSUE_TYPE_MAP` (6.6) |
-| `Failed: <summary> -> HTTP 401 \| Detail: ...` | Wrong email or API token | Check keys `id` and `api_key` in the secret |
+| `Failed: <summary> -> HTTP 401 \| Detail: ...` | Wrong email or API token | Check keys `atlassian_sa_id` and `atlassian_sa_api_key` in the secret |
 | `Failed: <summary> -> HTTP 403 \| Detail: ...` | Account cannot create issues in the project | Grant "Create issues" permission in the project |
-| `Failed: <summary> -> <exception> \| Detail: No response received` | Network error reaching Jira | Check `base_url` and network access from the pod |
+| `Failed: <summary> -> <exception> \| Detail: No response received` | Network error reaching Jira | Check `atlassian_sa_base_url` and network access from the pod |
 | `RuntimeError: Error retrieving secret: ...` / `RuntimeError: Unexpected error: ...` | Secret missing, access denied or not valid JSON (raised at import; the tool does not load) | Check `SECRET_NAME`, region and the pod's IAM role |
 
 ### 7.3 Known limitations

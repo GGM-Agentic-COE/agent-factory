@@ -50,7 +50,7 @@ credentials:
   backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
   access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
   bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
-  fields_used: [base_url, id, atlassian_sa_api_key]
+  fields_used: [atlassian_sa_base_url, atlassian_sa_id, atlassian_sa_api_key]
 
 configuration:
   setup_required: [ISSUE_TYPE_MAP]

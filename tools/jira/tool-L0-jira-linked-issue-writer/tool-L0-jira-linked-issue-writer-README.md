@@ -81,7 +81,7 @@ inputJSON = {
 | inputJSON.issues\[\].SourceIssueId | str | | Overrides the top-level SourceIssueId for this issue. |
 | inputJSON.issues\[\].label | List\[str\] | | Jira labels for the issue (no spaces). label\[0\] is also the logical ID used for cross-links (see 6.4). Default \[\]. |
 | inputJSON.baseUrl | str | | Jira site URL, e.g. https://\<your-domain\>.atlassian.net. Overrides base\_url from the secret. A trailing / is removed. |
-| inputJSON.userEmail | str | | Atlassian account email. Overrides id from the secret. |
+| inputJSON.userEmail | str | | Atlassian account email. Overrides atlassian_sa_id from the secret. |
 
 ---
 
@@ -91,8 +91,8 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; also used to build `/browse/<KEY>` links. |
-| `id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
+| `atlassian_sa_base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; also used to build `/browse/<KEY>` links. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
 | `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. It cannot be passed in the input. |
 
 ---

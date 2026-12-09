@@ -282,7 +282,7 @@ def _explain(status):
     """Add a hint for common authorisation failures."""
     if status == 401:
         return ("\nHint: 401 means the token was rejected. Check the email, the API token, and that "
-                "confluence_base_url is the api.atlassian.com/ex/confluence/<cloudId>/wiki address.")
+                "atlassian_sa_confluence_base_url is the api.atlassian.com/ex/confluence/<cloudId>/wiki address.")
     if status == 403:
         return ("\nHint: 403 means a missing scope or Confluence permission. This tool needs "
                 "write:confluence-content plus classic read scopes (read:confluence-content.all, "
@@ -308,8 +308,8 @@ class ConfluenceScopedPageCreator(BaseTool):
         # SETUP-REQUIRED: these three key names must match the keys in the secret JSON
         try:
             api_key = AVASecret.getValue("atlassian_sa_api_key")
-            user_email = AVASecret.getValue("id")
-            base_url = AVASecret.getValue("confluence_base_url")
+            user_email = AVASecret.getValue("atlassian_sa_id")
+            base_url = AVASecret.getValue("atlassian_sa_confluence_base_url")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"
 

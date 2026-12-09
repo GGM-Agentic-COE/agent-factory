@@ -20,8 +20,8 @@ interface:
         Dictionary with the following fields:
           projectKey  (string, required in practice) - Jira project key; no fallback in code.
           issueType   (string, optional, default 'Epic') - default issue type for all issues.
-          baseUrl     (string, optional) - overrides base_url from AVASecret.
-          userEmail   (string, optional) - overrides id from AVASecret.
+          baseUrl     (string, optional) - overrides atlassian_sa_base_url from AVASecret.
+          userEmail   (string, optional) - overrides atlassian_sa_id from AVASecret.
           issues      (array, optional, default []) - issues created in order, each with:
             summary     (string, required)
             description (string | object, required) - string with '- ' bullets, **bold**, *italic*; an object is rendered as headed sections.
@@ -44,7 +44,7 @@ credentials:
   backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
   access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
   bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
-  fields_used: [base_url, id, atlassian_sa_api_key]
+  fields_used: [atlassian_sa_base_url, atlassian_sa_id, atlassian_sa_api_key]
 
 configuration:
   setup_required: []

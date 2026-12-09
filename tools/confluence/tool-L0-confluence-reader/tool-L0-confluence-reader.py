@@ -199,8 +199,8 @@ class ConfluencePageReader(BaseTool):
         # SETUP-REQUIRED: these three key names must match the keys in the secret JSON
         try:
             api_key = AVASecret.getValue("atlassian_sa_api_key")
-            user_email = AVASecret.getValue("id")
-            base_url = AVASecret.getValue("confluence_base_url")
+            user_email = AVASecret.getValue("atlassian_sa_id")
+            base_url = AVASecret.getValue("atlassian_sa_confluence_base_url")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"
 

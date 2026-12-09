@@ -98,9 +98,9 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
-| `id` | Email of the Atlassian account that owns the token. Used as the username in Jira HTTP Basic Authentication. |
-| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Whitespace and trailing `/` are removed; `https://` is added if neither `http://` nor `https://` is present. |
+| `ascendion_jira_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
+| `ascendion_jira_id` | Email of the Atlassian account that owns the token. Used as the username in Jira HTTP Basic Authentication. |
+| `ascendion_jira_base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Whitespace and trailing `/` are removed; `https://` is added if neither `http://` nor `https://` is present. |
 | `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to `/api/v2/authenticate`. |
 | `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to `/api/v2/authenticate`. |
 | `xray_base_url` | Optional. Xray Cloud base URL; defaults to `https://eu.xray.cloud.getxray.app` when absent or empty. Whitespace and trailing `/` are removed. |
@@ -148,7 +148,7 @@ Once validation passes, tests are processed sequentially with single-attempt POS
 
 | Step | API call | Purpose |
 |------|----------|---------|
-| 1 | `AVASecret.getValue("<key>")` (once per invocation, inside `_run()`) | Read `atlassian_sa_api_key`, `id`, `base_url`, `ascendion_xray_client_id`, `ascendion_xray_client_secret`, and optional `xray_base_url` |
+| 1 | `AVASecret.getValue("<key>")` (once per invocation, inside `_run()`) | Read `ascendion_jira_api_key`, `ascendion_jira_id`, `ascendion_jira_base_url`, `ascendion_xray_client_id`, `ascendion_xray_client_secret`, and optional `xray_base_url` |
 | 2 | `POST {xray_base_url}/api/v2/authenticate` (once per invocation, after validation) | Exchange `ascendion_xray_client_id` and `ascendion_xray_client_secret` for an Xray Cloud Bearer token |
 | 3 | `POST {xray_base_url}/api/v2/graphql` — `createPrecondition` (per unique `definition` on `manual` tests) | Create a `Manual` Xray Precondition issue and cache its `key` and `issueId` |
 | 4 | `POST {xray_base_url}/api/v2/graphql` — `createTest` (once per test) | Create a `Manual` (with `steps`) or `Cucumber` (with `gherkin`) Xray Test issue |

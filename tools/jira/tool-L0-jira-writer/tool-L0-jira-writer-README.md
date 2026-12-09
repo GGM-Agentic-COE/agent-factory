@@ -74,8 +74,8 @@ inputJSON = {
 | `inputJSON.issues[].issueType` | str |  | Overrides the default issue type for this issue. |
 | `inputJSON.issues[].label` | List[str] |  | Jira labels for the issue (no spaces). `label[0]` is also the logical ID, e.g. `E1`, used for cross-links. Default `[]`. |
 | `inputJSON.issues[].parentKey` | str |  | Real Jira key of the parent issue, e.g. `PROJ-100`. |
-| `inputJSON.baseUrl` | str |  | Jira site URL, e.g. `https://<your-domain>.atlassian.net`. Overrides `base_url` from the secret. A trailing `/` is removed. |
-| `inputJSON.userEmail` | str |  | Atlassian account email. Overrides `id` from the secret. |
+| `inputJSON.baseUrl` | str |  | Jira site URL, e.g. `https://<your-domain>.atlassian.net`. Overrides `atlassian_sa_base_url` from the secret. A trailing `/` is removed. |
+| `inputJSON.userEmail` | str |  | Atlassian account email. Overrides `atlassian_sa_id` from the secret. |
 
 ---
 
@@ -85,8 +85,8 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; also used to build `/browse/<KEY>` links. |
-| `id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
+| `atlassian_sa_base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; also used to build `/browse/<KEY>` links. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
 | `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. It cannot be passed in the input. |
 
 **Other configuration**
@@ -135,7 +135,7 @@ If Jira rejects an issue or the request fails, that issue gets a `Failed:` line 
 
 | Step | API call | Purpose |
 |------|----------|---------|
-| 1 | `secretsmanager:GetSecretValue` (once, at module import) | Read `base_url`, `id` and `api_key` |
+| 1 | `secretsmanager:GetSecretValue` (once, at module import) | Read `atlassian_sa_base_url`, `atlassian_sa_id` and `atlassian_sa_api_key` |
 | 2 | `POST {base_url}/rest/api/3/issue` (once per issue, in order) | Create the issue with project, summary, issue type, labels, ADF description and optional parent |
 
 ### 7.2 Returns
@@ -157,9 +157,9 @@ Fatal error: <detail>
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `Failed: <summary> → HTTP 400 \| Detail: ...` | Missing or wrong `projectKey`, unknown issue type, label with spaces, invalid `parentKey` or a parent/child type mismatch | Read the Jira detail and correct the payload |
-| `Failed: <summary> → HTTP 401 \| Detail: ...` | Wrong email or API token | Check `id` and `api_key` in the secret |
+| `Failed: <summary> → HTTP 401 \| Detail: ...` | Wrong email or API token | Check `atlassian_sa_id` and `atlassian_sa_api_key` in the secret |
 | `Failed: <summary> → HTTP 403 \| Detail: ...` | Account lacks create permission in the project | Grant "Create issues" in the project |
-| `Failed: <summary> → <exception> \| Detail: No response received` | Network or DNS failure reaching Jira | Check `base_url` and network access from the pod |
+| `Failed: <summary> → <exception> \| Detail: No response received` | Network or DNS failure reaching Jira | Check `atlassian_sa_base_url` and network access from the pod |
 | `Fatal error: 'summary'` / `Fatal error: 'description'` | An issue is missing that field; the run stops | Add the field to every issue |
 | `Fatal error: <detail>` | Any other exception, e.g. `issues` is not a list of dicts | Check the payload shape |
 | `RuntimeError: Error retrieving secret: <detail>` / `RuntimeError: Unexpected error: <detail>` | Secret could not be read when the module was imported; the tool does not load | Check `SECRET_NAME`, the region, the Pod Identity association and `secretsmanager:GetSecretValue` |

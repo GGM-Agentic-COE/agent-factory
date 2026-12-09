@@ -49,8 +49,8 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 | Value | Description |
 |-------|-------------|
 | `atlassian_sa_api_key` | Atlassian API token. Sent as the HTTP Basic Auth password. |
-| `id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
-| `confluence_base_url` | Confluence address the REST path is appended to, e.g. `https://<your-domain>.atlassian.net/wiki`. A trailing `/` is removed. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
+| `atlassian_sa_confluence_base_url` | Confluence address the REST path is appended to, e.g. `https://<your-domain>.atlassian.net/wiki`. A trailing `/` is removed. |
 
 **Other configuration**
 
@@ -163,13 +163,13 @@ RuntimeError: Secret '<SECRET_NAME>' is missing keys: [<names>]
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Error reading Confluence page: 401 Client Error` | Token rejected, or the email does not match the token | Check `api_key` and `id` in the secret |
+| `Error reading Confluence page: 401 Client Error` | Token rejected, or the email does not match the token | Check `atlassian_sa_api_key` and `atlassian_sa_id` in the secret |
 | `Error reading Confluence page: 403 Client Error` | The account cannot view the page | Grant the account view permission on the space or page |
 | `Error reading Confluence page: 404 Client Error` | Page ID does not exist, is not numeric, or is not visible to the account | Check `page_id` and permissions |
-| `Error reading Confluence page: <connection or timeout error>` | Base URL unreachable or no response within 30 seconds | Check `confluence_base_url` and network access from the pod |
+| `Error reading Confluence page: <connection or timeout error>` | Base URL unreachable or no response within 30 seconds | Check `atlassian_sa_confluence_base_url` and network access from the pod |
 | `Error converting page to Markdown: …` | The storage-format body could not be parsed | Read the page in Confluence directly |
 | `RuntimeError: Error retrieving secret: …` | Secret missing, wrong region, or the pod role lacks `secretsmanager:GetSecretValue` | Check `SECRET_NAME`, the region and the Pod Identity association |
-| `RuntimeError: Secret '…' is missing keys: […]` | The secret does not contain one of the three keys. The message uses the internal names `api_key`, `user_email` and `base_url`; these correspond to the secret keys `api_key`, `id` and `confluence_base_url` | Add the missing key to the secret |
+| `RuntimeError: Secret '…' is missing keys: […]` | The secret does not contain one of the three keys. The message uses the internal names `api_key`, `user_email` and `base_url`; these correspond to the secret keys `atlassian_sa_api_key`, `atlassian_sa_id` and `atlassian_sa_confluence_base_url` | Add the missing key to the secret |
 
 ### 7.3 Known limitations
 

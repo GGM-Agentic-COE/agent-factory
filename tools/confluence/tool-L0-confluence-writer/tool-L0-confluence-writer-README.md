@@ -75,8 +75,8 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 | Value | Description |
 |-------|-------------|
 | `atlassian_sa_api_key` | Atlassian API token, sent as the HTTP Basic Auth password. Needs the scopes `write:confluence-content`, `read:confluence-content.all` and `read:confluence-space.summary`, plus permission to add pages in the space. |
-| `id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
-| `confluence_base_url` | Address the REST paths are appended to. For scoped API tokens, use the `https://api.atlassian.com/ex/confluence/<cloudId>/wiki` form. A trailing `/` is removed. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
+| `atlassian_sa_confluence_base_url` | Address the REST paths are appended to. For scoped API tokens, use the `https://api.atlassian.com/ex/confluence/<cloudId>/wiki` form. A trailing `/` is removed. |
 
 The keys are not checked for presence. If one is empty, the call fails later at the Confluence request.
 
@@ -200,12 +200,12 @@ RuntimeError: Unexpected error: <detail>
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `401 Client Error` + `Hint: 401 means the token was rejected…` | Wrong email or token, or `confluence_base_url` is not the `api.atlassian.com/ex/confluence/<cloudId>/wiki` address required for scoped tokens | Check `id`, `api_key` and `confluence_base_url` in the secret |
+| `401 Client Error` + `Hint: 401 means the token was rejected…` | Wrong email or token, or `atlassian_sa_confluence_base_url` is not the `api.atlassian.com/ex/confluence/<cloudId>/wiki` address required for scoped tokens | Check `atlassian_sa_id`, `atlassian_sa_api_key` and `atlassian_sa_confluence_base_url` in the secret |
 | `403 Client Error` + `Hint: 403 means a missing scope or Confluence permission…` | Token lacks `write:confluence-content`, `read:confluence-content.all` or `read:confluence-space.summary`, or the account cannot add pages in the space | Add the scopes and space permission |
 | `404 Client Error` | Space key does not exist or is not visible to the account | Check `space_key` |
 | `409 Client Error` | Another update to the same page happened between read and write | Retry the call, and avoid parallel appends to one page |
 | `400 Client Error` | Confluence rejected the body (for example, malformed XHTML passed through) | Send Markdown, or fix the XHTML |
-| `Error in Confluence Page Creator: AttributeError: …` | A secret key is missing, so the base URL is empty | Add `api_key`, `id` and `confluence_base_url` to the secret |
+| `Error in Confluence Page Creator: AttributeError: …` | A secret key is missing, so the base URL is empty | Add `atlassian_sa_api_key`, `atlassian_sa_id` and `atlassian_sa_confluence_base_url` to the secret |
 | `RuntimeError: Error retrieving secret: …` | Secret missing, wrong region, or the pod role lacks `secretsmanager:GetSecretValue` | Check `SECRET_NAME`, the region and the Pod Identity association |
 
 ### 7.3 Known limitations

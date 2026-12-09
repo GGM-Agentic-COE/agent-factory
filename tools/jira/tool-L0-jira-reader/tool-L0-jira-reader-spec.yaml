@@ -22,8 +22,8 @@ interface:
           keys            (array[string])   - several Jira issue keys. Takes precedence over 'key'; a string value is treated as one key.
           maxDepth        (integer, optional, default 5) - levels of children to walk; 0 or empty falls back to 5.
           includeChildren (boolean, optional, default true) - set false to return only the requested issues.
-          baseUrl         (string, optional) - overrides base_url from AVASecret.
-          userEmail       (string, optional) - overrides id from AVASecret.
+          baseUrl         (string, optional) - overrides atlassian_sa_base_url from AVASecret.
+          userEmail       (string, optional) - overrides atlassian_sa_id from AVASecret.
           apiToken        (string, optional) - overrides atlassian_sa_api_key from AVASecret (then JIRA_API_TOKEN env var).
         Input is coerced before validation: a list becomes {"keys": [...]}, a JSON string is parsed,
         a comma-separated string becomes 'keys', and any other string becomes 'key'.
@@ -43,7 +43,7 @@ credentials:
   backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
   access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
   bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
-  fields_used: [base_url, id, atlassian_sa_api_key]
+  fields_used: [atlassian_sa_base_url, atlassian_sa_id, atlassian_sa_api_key]
 
 configuration:
   setup_required: []

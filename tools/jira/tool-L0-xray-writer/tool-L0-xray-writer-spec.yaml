@@ -76,7 +76,7 @@ credentials:
   backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
   access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
   bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
-  fields_used: [atlassian_sa_api_key, id, base_url, ascendion_xray_client_id, ascendion_xray_client_secret, xray_base_url]
+  fields_used: [ascendion_jira_api_key, ascendion_jira_id, ascendion_jira_base_url, ascendion_xray_client_id, ascendion_xray_client_secret, xray_base_url]
 configuration:
   setup_required: []
   defaults:
