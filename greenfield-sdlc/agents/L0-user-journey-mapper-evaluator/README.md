@@ -10,8 +10,13 @@
 
 Runs immediately after `L0-user-journey-mapper`, **once per feature**. It re-checks the feature's
 `user-journeys-<feature id>.md` independently, fixes what is mechanical, and **publishes it to Confluence** as
-`<Product>-user-journeys-<feature id>`: the page the feature's wireframe and UI HLD runs, and later features that
-reuse its screens, read. The generator never publishes; this agent always does, including on escalation.
+`<product_name>-user-journeys-<feature id>`: the page the feature's wireframe and UI HLD runs, and later features that
+reuse its screens, read by title.
+
+**Inputs:** `product_name` and `confluence_space_key`, plus the generator's output. The PRD is read from the page
+`<product_name>-prd.md`; earlier features' journeys from `<product_name>-user-journeys-<feature id>` for each feature the
+document reuses from. The method KB is the knowledge attached in AAVA. The rubric is read from GitHub at a fixed location
+in the prompt: `aava-skills`, `main`, `L0-user-journey-mapper/evaluation`. The generator never publishes; this agent always does, including on escalation.
 
 ## What it checks, independently
 
@@ -29,16 +34,16 @@ reuse its screens, read. The generator never publishes; this agent always does, 
 
 ## Examples
 
-| Example | Shows |
+| Scenario | Shows |
 |---|---|
-| `input/output-01-harvestlink-F-01.1` | **fixed_and_approved.** The S3 draft (`examples/artifacts/user-journeys-F-01.1-generator-draft.md`) omits approval blocker `UQ-01.1-04` from the status line and `J-01.1-02.E1` from `SCR-01.1-02`'s Used by; both are fixed and the corrected document published |
-| `input/output-02-harvestlink-F-01.4` | **approved.** Reuse of `P-01.1-01` and `SCR-01.1-01` is verified against the F-01.1 page |
-| `input/output-03-document-unreadable` | **INSUFFICIENT_CONTEXT.** The S3 file is gone and the generator JSON has no content: nothing evaluated or published |
+| HarvestLink F-01.1 | **fixed_and_approved.** The S3 draft (`examples/artifacts/user-journeys-F-01.1-generator-draft.md`) omits approval blocker `UQ-01.1-04` from the status line and `J-01.1-02.E1` from `SCR-01.1-02`'s Used by; both are fixed and the corrected document published |
+| HarvestLink F-01.4 | **approved.** Reuse of `P-01.1-01` and `SCR-01.1-01` is verified against the F-01.1 page |
+| Document unreadable | **INSUFFICIENT_CONTEXT.** The S3 file is gone and the generator JSON has no content: nothing evaluated or published |
 
 ## Open items
 
 1. **Confluence pages append.** The writer appends to an existing page with the same title, so a re-run adds a
    second copy below the first. Updating in place needs a writer that replaces the page body.
-2. **Reuse needs the earlier pages.** Without `prior_journeys_page_ids`, a document that reuses screens can't be
-   verified and is escalated. The workflow must pass the earlier features' page ids.
+2. **Reuse needs the earlier pages.** The defining features come from the document itself, and their pages are read
+   by title. A page that can't be found makes the reuse check unperformed, and the run is escalated.
 3. **`golden/` is not built.**

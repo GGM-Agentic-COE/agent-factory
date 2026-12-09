@@ -33,7 +33,7 @@
     "screen_id": { "type": "string", "pattern": "^SCR-[0-9]+\\.[0-9]+-[0-9]{2}$" },
     "message_id": { "type": "string", "pattern": "^MSG-[0-9]+\\.[0-9]+-[0-9]{2}$" },
     "touchpoint_id": { "type": "string", "pattern": "^(SCR|MSG)-[0-9]+\\.[0-9]+-[0-9]{2}$" },
-    "source_value": { "type": "string", "pattern": "^(direct|upload:.+|confluence:[0-9]+|jira:[A-Z][A-Z0-9]*-[0-9]+|none)$" },
+    "source_value": { "type": "string", "pattern": "^(direct|upload:.+|confluence:.+|jira:[A-Z][A-Z0-9]*-[0-9]+|none)$" },
     "release": { "type": "string", "pattern": "^(MVP|Phase [0-9]+)$" },
     "coverage_status": { "enum": ["covered", "cross_cutting", "no_ui", "unresolved"] }
   },
@@ -63,7 +63,7 @@
           }
         },
         "prd_status_read": { "enum": ["Approved", "In-Review", "Draft"] },
-        "prd_source": { "type": "string", "pattern": "^(direct|upload:.+|confluence:[0-9]+)$", "description": "Never none: a missing PRD is INSUFFICIENT_CONTEXT." },
+        "prd_source": { "type": "string", "pattern": "^(direct|upload:.+|confluence:.+)$", "description": "Never none: a missing PRD is INSUFFICIENT_CONTEXT." },
         "feature_source": { "type": "string", "pattern": "^(direct|upload:.+|jira:[A-Z][A-Z0-9]*-[0-9]+)$", "description": "Never none: a missing feature is INSUFFICIENT_CONTEXT." },
         "prior_features_read": {
           "type": "array",
@@ -76,7 +76,7 @@
         },
         "vision_source": { "$ref": "#/$defs/source_value" },
         "target_source": { "$ref": "#/$defs/source_value" },
-        "user_context_source": { "type": "string", "pattern": "^(confluence:[0-9]+|attached|none)$" },
+        "user_context_source": { "type": "string", "pattern": "^(attached|none)$" },
         "no_ui_feature": { "type": "boolean", "description": "True when every requirement the feature implements is No UI." },
         "gate_ready": { "type": "boolean" },
         "wireframe_ready": { "type": "boolean" },

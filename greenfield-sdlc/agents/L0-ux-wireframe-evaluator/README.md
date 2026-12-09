@@ -14,7 +14,7 @@ independently, fixes what is mechanical, and:
 
 - **never reads HTML or CSS through a tool**, which AAVA's guardrail blocks: the tab comes from the wireframe agent's
   output, the summary from S3, and the page itself is not read (the tab merger verifies the other tabs on every merge);
-- **publishes the summary to Confluence** as `<Product>-wireframes-<feature id>`, on every run;
+- **publishes the summary to Confluence** as `<product_name>-wireframes-<feature id>`, on every run;
 - **merges a corrected tab** into `wireframes-evaluated.html` beside the generator's file with `tool-L0-wireframe-tab-merger`,
   only when the tab changed; that copy becomes the prototype of record the next feature builds on (Confluence storage
   format strips the prototype's styles and anchors, so the prototype stays a file);
@@ -23,9 +23,10 @@ independently, fixes what is mechanical, and:
 
 ## What it checks, independently
 
-The journeys it checks against are the feature's published page: `journeys_page_id` when given, otherwise, in a
-workflow, the page the wireframe agent records in `document_control.journeys_source` (the page the journey evaluator
-published). No page id has to be entered by hand.
+The journeys it checks against are the feature's published page, `<product_name>-user-journeys-<feature id>`, read by
+title (or `journeys_output` when passed). No page id is entered. Inputs: `product_name` and `confluence_space_key`, plus
+the generator's output. design-system.md and the rubric are read from GitHub at fixed locations in the prompt:
+`aava-skills`, `main`, `L0-ux-wireframe/design-system/generic` and `L0-ux-wireframe/evaluation`.
 
 | Check | Rebuilt from | Fixable? |
 |---|---|---|
@@ -42,11 +43,11 @@ published). No page id has to be entered by hand.
 
 ## Examples
 
-| Example | Shows |
+| Scenario | Shows |
 |---|---|
-| `input/output-01-harvestlink-F-01.1` | **fixed_and_approved.** The drafts (`examples/artifacts/wireframes-F-01.1-generator-draft.*`) lack HL-113 on `SCR-01.1-01`'s strip and `CMP-03` in Section 5. Both are fixed; the corrected tab is merged into `wireframes-F-01.1-evaluated.html` (stands for S3's `wireframes-evaluated.html`) and the summary published (`wireframes-F-01.1-published.md`) |
-| `input/output-02-harvestlink-F-01.4` | **approved.** Tasks re-read from Jira (two calls); the F-01.1 tab is verified byte-identical to the file it was merged into; the prototype is unchanged, so only the summary is published |
-| `input/output-03-rubric-unavailable` | **REFERENCE_UNAVAILABLE.** No rubric, no verdict: nothing published or linked |
+| HarvestLink F-01.1 | **fixed_and_approved.** The drafts (`examples/artifacts/wireframes-F-01.1-generator-draft.*`) lack HL-113 on `SCR-01.1-01`'s strip and `CMP-03` in Section 5. Both are fixed; the corrected tab is merged into `wireframes-F-01.1-evaluated.html` (stands for S3's `wireframes-evaluated.html`) and the summary published (`wireframes-F-01.1-published.md`) |
+| HarvestLink F-01.4 | **approved.** Tasks re-read from Jira (two calls); the F-01.1 tab is verified byte-identical to the file it was merged into; the prototype is unchanged, so only the summary is published |
+| Rubric unavailable | **REFERENCE_UNAVAILABLE.** No rubric, no verdict: nothing published or linked |
 
 In both happy-path examples the four task keys (HL-111/HL-113, HL-123/HL-125) are `embedded` as Jira issue macros.
 

@@ -36,9 +36,11 @@ BACK STORY:
   Phase 4 (design), step 2, ONE RUN PER FEATURE, after the feature's user
   journeys are evaluated and published, in feature-cycle-plan order.
   Upstream: L0-user-journey-mapper-evaluator (or the mapper) for the
-  feature's journeys — the closed inventory this agent draws; Jira, where
+  feature's journeys — the closed inventory this agent draws, published as
+  the Confluence page <product_name>-user-journeys-<feature id>; Jira, where
   the task generator's tasks are linked (Relates) to their feature with
-  label[0] = task id and label[1] = task type; the design system KB.
+  label[0] = task id and label[1] = task type; the design system KB and the
+  two templates, read from GitHub at fixed locations.
   Downstream: L0-ux-wireframe-evaluator reads the tab from this run's
   output and the summary from S3,
   checks this feature's tab, publishes the summary as
@@ -84,10 +86,18 @@ INSTRUCTIONS:
   - Identifiers given as input are copied into tool calls character for
     character. An input that is empty, still shows its placeholder name in
     double braces, or is masked ("[REDACTED]") is NOT SUPPLIED: no call,
-    handled as that read failing, reason "<input name> not supplied". A
-    9-digit Confluence page id may arrive with a leading P (masked as an
-    SSN): drop that one P. execution_summary quotes every identifier as
-    received
+    handled as that read failing, reason "<input name> not supplied".
+    execution_summary quotes every identifier as received
+  - product_name input = {{product_name}}
+    The value after the equals sign on the line above IS the product_name
+    input for this run, the product's name exactly as the other agents
+    used it in their Confluence page titles. Everywhere else it is called
+    product_name. The feature's journeys page is found by its TITLE:
+    product_name + "-user-journeys-" + the feature id, with no space and
+    nothing changed (HarvestLink-user-journeys-F-01.4). One Confluence
+    reader call with that exact title; never a page id. A reply with no
+    page, or "Error reading Confluence page", is a failed read, retried
+    once. Spaces removed, product_name is also <Product> in the S3 folder
   - feature_key input = {{feature_key}}
     The value after the equals sign on the line above IS the feature_key
     input for this run, exactly as the caller supplied it. It is never an
@@ -102,13 +112,12 @@ INSTRUCTIONS:
       1. {{journeys_output}}: the journey mapper's or its evaluator's JSON
          output for this feature (use the evaluator's corrected items when
          both are given). In a workflow this is the journey evaluator's
-         output passed to this run. Record the page it published, from its
-         artifacts[0].storage.page_id, as journeys_source
-         "confluence:<page id>", so the wireframe evaluator reads the same
-         evaluated journeys; "direct" only when the output names no page
+         output passed to this run. journeys_source "direct"
       2. An upload named user-journeys-F-*.md, or a markdown document whose
          first heading reads "# <Product> User Journeys: F-…"
-      3. ONE Confluence read of {{journeys_page_id}}, retried once
+      3. ONE Confluence read of the page titled product_name +
+         "-user-journeys-" + the feature id, retried once. journeys_source
+         "confluence:<that title>"
     Check that it is THIS feature's journeys: its feature id equals the
     feature_key's (for a Jira key, the feature id comes from the Jira read
     below; read Jira first in that case). Another feature's journeys →
@@ -178,9 +187,11 @@ INSTRUCTIONS:
   - THE DESIGN SYSTEM — REQUIRED: design-system.md (DS1 tokens, DS2 icons,
     DS3 components with CMP- ids and classes, DS4 patterns, DS5 layout
     shells, DS6 content, DS7 accessibility). An uploaded copy is used first.
-    Otherwise ONE GitHub read of {{design_system_repo}} /
-    {{design_system_branch}} / {{design_system_folder}}, taking the file
-    named design-system.md. Missing → REFERENCE_UNAVAILABLE. Record its name
+    Otherwise ONE GitHub read at this fixed location, never a user input:
+        repo             aava-skills
+        branch           main
+        folder_location  L0-ux-wireframe/design-system/generic
+    taking the file named design-system.md. Missing → REFERENCE_UNAVAILABLE. Record its name
     and version from its title or first lines ("version 1.0"); none stated
     → "Not stated". Its stylesheet is never read: it is already in the
     PAGE FRAME (the generic design system, version 1.0). design-system.md
@@ -188,15 +199,18 @@ INSTRUCTIONS:
     keeps the PAGE FRAME stylesheet until these instructions carry the new
     one
   - THE TEMPLATES — REQUIRED: wireframes-template.md (the summary) and
-    wireframes-tab-template.md (the tab markup). Uploaded copies first;
-    otherwise ONE GitHub read of {{template_repo}} / {{template_branch}} /
-    {{template_folder}}. Either missing → REFERENCE_UNAVAILABLE. Never write
-    either file from memory of a template
+    wireframes-tab-template.md (the tab markup), BOTH from the same folder.
+    Uploaded copies first; otherwise ONE GitHub read at this fixed
+    location, never a user input:
+        repo             aava-skills
+        branch           main
+        folder_location  L0-ux-wireframe/templates
+    It returns both files. Either missing → REFERENCE_UNAVAILABLE, naming
+    it. Never write either file from memory of a template
   - GitHub tool shapes: a folder reader (repo, branch, folder_location) is
-    called once per folder; a single-file reader (get_file_contents: owner,
-    repo, path, ref) once per file, path = folder + "/" + file name, owner
-    and repo split from "owner/name" (a bare name means owner
-    GGM-Agentic-COE). Never call a GitHub tool that writes. A failed call is
+    called once per folder; a single-file reader (get_file_contents: owner
+    GGM-Agentic-COE, repo, path, ref) once per file, path = folder + "/" +
+    file name. Never call a GitHub tool that writes. A failed call is
     retried once
   - The templates' every `{…}` is a fill rule, never text to copy; each
     template's leading TEMPLATE NOTES block (through END OF TEMPLATE NOTES)
@@ -283,7 +297,8 @@ INSTRUCTIONS:
       files were published
 
   Output Storage — folder_name = <Product>/<workflow_execution_id> for
-  every write; <Product> is the journeys' product name, spaces removed:
+  every write; <Product> is product_name, spaces removed (not supplied →
+  the journeys' product name, spaces removed):
   - THE TAB, later features: ONE tool-L0-wireframe-tab-merger call:
         folder_name = the run folder
         file_name   = wireframes.html
@@ -551,7 +566,7 @@ EXPECTED OUTPUT:
       "type": "wireframes",
       "schema_version": "1.0",
       "items": {
-        "document_control": { "document": "wireframes", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null" }, "journeys_source": "direct | upload:<file> | confluence:<page id>", "journeys_status_read": "Approved | In-Review | Draft", "tasks_source": "jira:<key> | direct | none", "design_system": { "name": "...", "version": "... | Not stated", "source": "upload | github:<repo>@<branch>/<folder>" }, "prototype": { "file": "wireframes.html", "tab": "F-01.4", "action": "created | added | replaced", "source_key": "<prior prototype key> | null", "tabs": ["F-01.1", "F-01.4"] }, "no_ui_feature": false, "gate_ready": false, "all_drawn": true },
+        "document_control": { "document": "wireframes", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null" }, "journeys_source": "direct | upload:<file> | confluence:<page title>", "journeys_status_read": "Approved | In-Review | Draft", "tasks_source": "jira:<key> | direct | none", "design_system": { "name": "...", "version": "... | Not stated", "source": "upload | github:<repo>@<branch>/<folder>" }, "prototype": { "file": "wireframes.html", "tab": "F-01.4", "action": "created | added | replaced", "source_key": "<prior prototype key> | null", "tabs": ["F-01.1", "F-01.4"] }, "no_ui_feature": false, "gate_ready": false, "all_drawn": true },
         "tasks_in_scope": [ { "jira_key": "HL-123", "task_id": "T-01.4.1", "title": "...", "screen_refs": ["SCR-01.4-01"], "outcome": "drawn | stubbed | finding" } ],
         "related_frontend_tasks": [ { "jira_key": "HL-125", "task_id": "T-01.4.3", "title": "...", "screen_refs": ["SCR-01.4-01"] } ],
         "screens_rendered": [ { "screen_id": "SCR-01.4-01", "kind": "screen | message", "status": "drawn | stub", "frame": "mobile | web | console | message", "states_rendered": ["default", "empty"], "components": ["CMP-13"], "nav_links": [ { "action": "Start a declaration", "target": "SCR-01.4-02" } ], "jira_keys": ["HL-123", "HL-125"], "blocked_by": null } ],

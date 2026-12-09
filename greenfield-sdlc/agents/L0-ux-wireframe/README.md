@@ -47,7 +47,7 @@ gets a dashed reference frame naming that feature, so the flow stays walkable bu
 classes. The agent reads only Markdown (`design-system.md`, the two templates). AAVA's system guardrail blocks HTML and
 CSS in tool output, so the page head, chrome and stylesheet are in the prompt itself, as its PAGE FRAME: the
 generic design system stylesheet and the fixed chrome, copied verbatim by the first feature's run. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
-markup. HarvestLink has no design system of its own, so the examples use the generic one in agentic-sdlc-knowledge-bases, `3. design-and-architecture/design-system/generic`.
+markup. The design system is the generic one in `aava-skills`, `L0-ux-wireframe/design-system/generic`.
 
 **5. Blocked is drawn as blocked.** A screen an open item blocks is a stub naming it; a "To be set" value is the
 design system's placeholder naming its open item. Nothing undecided is guessed.
@@ -59,16 +59,17 @@ design system's placeholder naming its open item. Nothing undecided is guessed.
 | Input | Source | Required? | Why |
 |---|---|---|---|
 | `feature_key` | Direct | **Yes** | The one feature drawn: its id (F-01.4) or Jira key (HL-104) |
-| The feature's user journeys | `journeys_output` (in a workflow, the journey evaluator's output: its page id is passed on as `journeys_source`), upload (`user-journeys-F-*.md`), or Confluence (`journeys_page_id`) | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
+| `product_name` | Direct | **Yes** | Names the journeys page and the S3 folder |
+| The feature's user journeys | `journeys_output` (in a workflow, the journey evaluator's output), upload (`user-journeys-F-*.md`), or the Confluence page `<product_name>-user-journeys-<feature id>`, read by title | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
 | Design and frontend tasks | Jira via `tool-L0-jira-linked-issue-reader` (from the feature key, or `task_keys`) | Expected; without them every defined screen is drawn | Scope; the Jira keys stamped on frames |
-| Design system KB | Upload, or GitHub (`design_system_repo`, `_branch`, `_folder`) | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is in the prompt (PAGE FRAME) |
-| Templates | Upload, or GitHub (`template_repo`, `_branch`, `_folder`) | **Must** | `wireframes-template.md` (the summary), `wireframes-tab-template.md` (the tab markup) |
+| Design system KB | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-ux-wireframe/design-system/generic` | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is in the prompt (PAGE FRAME) |
+| Templates | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-ux-wireframe/templates` (one read returns both) | **Must** | `wireframes-template.md` (the summary), `wireframes-tab-template.md` (the tab markup) |
 
 **Output.** The first feature writes `<Product>/<workflow_execution_id>/wireframes.html` whole with
 `tool-L0-s3-writer`: the PAGE FRAME from the prompt with its tab inside. Later features send only the tab to
 `tool-L0-wireframe-tab-merger`, which merges it into the prototype of record. The prototype artifact always returns
 the tab itself, so the evaluator never reads HTML through a tool. Every run writes `wireframes-<feature id>.md` with `tool-L0-s3-writer`. The evaluator publishes
-the summary as `<Product>-wireframes-<feature id>` and names the prototype of record the next feature builds on.
+the summary as `<product_name>-wireframes-<feature id>` and names the prototype of record the next feature builds on.
 
 ## Composition
 
@@ -76,12 +77,6 @@ the summary as `<Product>-wireframes-<feature id>` and names the prototype of re
 greenfield-sdlc/agents/L0-ux-wireframe/
 ├── spec.yaml · output_schema.json · evaluation.md · README.md
 └── examples/
-    ├── input-01-harvestlink-F-01.1.json      # task_keys HL-111, HL-113 given; journeys uploaded
-    ├── output-01-harvestlink-F-01.1.json     # 3 drawn; sign-in method a placeholder (UQ-01.1-01)
-    ├── input-02-harvestlink-F-01.4.json      # feature_key HL-104 → two Jira calls; journeys page id
-    ├── output-02-harvestlink-F-01.4.json     # 3 drawn, 1 reused frame (SCR-01.1-01 from F-01.1)
-    ├── input-03-wrong-journeys.json          # F-01.4 requested, F-01.1 journeys supplied
-    ├── output-03-wrong-journeys.json         # INSUFFICIENT_CONTEXT
     └── artifacts/wireframes-after-F-01.1.html   # the product file after F-01.1's run (created, one tab)
                   wireframes-after-F-01.4.html   # after F-01.4's run (its tab merged in; F-01.1 unchanged)
                   wireframes-F-01.1.md, wireframes-F-01.4.md
@@ -89,12 +84,11 @@ greenfield-sdlc/agents/L0-ux-wireframe/
 tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 
 greenfield-sdlc/prompts/L0-ux-wireframe/instructions.md
-agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/generic/   # the generic design system
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
-agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
-├── templates/wireframes-template.md, wireframes-tab-template.md   # read at runtime
-├── L0-ux-wireframe/evaluation.md                             # rubric copy the evaluator reads
-└── examples/                                                        # copies of the examples
+aava-skills (branch main)/L0-ux-wireframe/
+├── design-system/generic/design-system.md                         # read at runtime by both agents; .md only
+├── templates/wireframes-template.md, wireframes-tab-template.md   # read at runtime by the wireframe agent
+└── evaluation/evaluation.md                                       # read at runtime by the evaluator
 ```
 
 ## Open items

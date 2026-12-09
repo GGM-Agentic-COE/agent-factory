@@ -12,14 +12,14 @@ metadata:
 
 purpose:
   description: "Independently re-verifies ONE feature's user-journeys document by set membership — the feature's FRs (resolved from its Rn ids) against Section 6.1, its acceptance criteria against 6.2, every touchpoint cited by a step or path against the inventory, every Used by against the steps, every reused id against the defining feature's published journeys, every minted id against the feature's number, every blocking open item against the status line — none accepted on the generator's self-check. Fixes what is mechanically recoverable and publishes the evaluated document to Confluence."
-  input: "user-journeys-<feature id>.md, from the first of: S3 (the folder in the generator JSON's artifacts[0].storage, never an input), the generator JSON's artifacts[0].content, or an upload; the feature (features.json, direct or uploaded, or its Jira key); the PRD (direct, upload or Confluence); the earlier features' published journeys when the document reuses anything (Confluence page ids or uploads); the method KB (attached or Confluence); the rubric (GitHub)."
+  input: "user-journeys-<feature id>.md, from the first of: S3 (the folder in the generator JSON's artifacts[0].storage, never an input), the generator JSON's artifacts[0].content, or an upload; the feature (features.json, direct or uploaded, or its Jira key); product_name, from which every Confluence page is found by title: the PRD (direct, upload or <product_name>-prd.md) and the earlier features' published journeys when the document reuses anything (uploads or <product_name>-user-journeys-<feature id>, the features named in the document); the method KB (the knowledge attached in AAVA); the rubric (GitHub, fixed: aava-skills, main, L0-user-journey-mapper/evaluation)."
   output: "Scores, findings, fixes and a final decision (approved | fixed_and_approved | escalate_to_hitl) in items.evaluation beside the generator's items with fixes applied. The corrected document is published to Confluence as '<Product>-user-journeys-<feature id>' on every run, including escalate_to_hitl, in chunks of whole sections."
   business_value: "A dropped acceptance criterion, a screen whose Used by misses an error path, a reused screen that the earlier feature never defined, or an approval blocker missing from the status line are all schema-valid and invisible to the generator's own check. They decide what the wireframes draw and what later features reuse, so they are caught here, before the UX Lead and Product Owner gates."
 
 prompt:
   ref: "prompts/L0-user-journey-mapper-evaluator/instructions.md"
   version: "1.0.0"
-  description: "Scores against L0-user-journey-mapper/evaluation.md (read from GitHub); independently resolves the feature's FRs and rebuilds the touchpoint, Used by, reuse, id and open-item sets, compares each with the document, fixes mechanical gaps, escalates the rest, and publishes."
+  description: "Scores against L0-user-journey-mapper/evaluation/evaluation.md (read from GitHub, aava-skills); independently resolves the feature's FRs and rebuilds the touchpoint, Used by, reuse, id and open-item sets, compares each with the document, fixes mechanical gaps, escalates the rest, and publishes."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -32,28 +32,24 @@ contract:
       enabled: true
       formats: [".md", ".json", ".html", ".xml"]   # the document, the PRD, features.json, earlier journeys, evaluation.md in a preview
     required_parameters:
-      rubric_repo: { type: string, description: "GitHub repository holding the rubric, e.g. GGM-Agentic-COE/agentic-sdlc-knowledge-bases" }
-      rubric_branch: { type: string, description: "Branch, e.g. main" }
-      journeys_rubric_folder: { type: string, description: "Folder holding L0-user-journey-mapper's evaluation.md, e.g. '3. design-and-architecture/user-journeys/L0-user-journey-mapper'" }
+      product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. Reads <product_name>-prd.md and <product_name>-user-journeys-<feature id> of each feature the document reuses from; publishes <product_name>-user-journeys-<feature id>. Not supplied → INSUFFICIENT_CONTEXT" }
       confluence_space_key: { type: string, description: "Space the evaluated document is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) is also required in a workflow run: it names the S3 folder. Run alone, upload the document.
-      # The feature (normally its Jira key in the generator items; features_output or an upload only if supplied) and the PRD (prd_output, an upload, or prd_page_id) are required by any route.
+      # The feature (normally its Jira key in the generator items; features_output or an upload only if supplied) and the PRD (prd_output, an upload, or the page <product_name>-prd.md) are required by any route.
+      # Not inputs: the rubric is read from aava-skills / main / L0-user-journey-mapper/evaluation; the method KB is the knowledge attached in AAVA.
     optional_parameters:
       generator_output: { type: object, description: "L0-user-journey-mapper's JSON output: the S3 folder and file name, the feature id, the items to correct" }
       features_output: { type: object, description: "The feature backlog, to resolve the feature's Rn ids independently" }
-      prd_output: { type: object, description: "Route 1 for the PRD" }
-      prd_page_id: { type: string, description: "Route 3 for the PRD; a leading P is dropped" }
-      prior_journeys_page_ids: { type: string, description: "Comma-separated page ids of the earlier features' published journeys. Needed when the document reuses anything; otherwise the reuse check is unperformed and escalated" }
-      journey_method_kb_page_id: { type: string, description: "kb-L0-ux-journey-mapping-standard, when not attached as knowledge" }
+      prd_output: { type: object, description: "Route 1 for the PRD; else the page <product_name>-prd.md" }
 
   output:
     $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-user-journey-mapper/output_schema.json
 
 context:
-  knowledge_bases: []
+  knowledge_bases:
+    - kb-L0-ux-journey-mapping-standard   # attached in AAVA
   knowledge_base_sources:
-    confluence_page_ids: ["{{journey_method_kb_page_id}}"]
-    github_rubric: "{{rubric_repo}}@{{rubric_branch}}/{{journeys_rubric_folder}}/evaluation.md"
+    github_rubric: "aava-skills@main/L0-user-journey-mapper/evaluation/evaluation.md"   # fixed in the prompt, not an input
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-hallucination-check        # no fix invents a persona, step, screen, requirement or open item
@@ -61,7 +57,7 @@ context:
     - gr-L0-pii-detection
   tools:
     - tool-L0-s3-files-reader          # ONE call: the generator's folder and file name. Read-only; the evaluator never writes to S3
-    - tool-L0-confluence-reader        # the PRD, the earlier features' journeys, the method KB, by page id
+    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-prd.md and <product_name>-user-journeys-<feature id>. No KB is read through it
     - tool-L0-jira-linked-issue-reader # the feature, by its Jira key: the normal route (no backlog file exists)
     - tool-L0-github-reader-using-app  # the rubric only
     - tool-L0-confluence-writer        # publishes '<Product>-user-journeys-<feature id>' in chunks. The ONLY write

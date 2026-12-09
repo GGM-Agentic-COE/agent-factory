@@ -13,7 +13,7 @@ metadata:
 
 purpose:
   description: "Draws ONE feature's screens as that feature's tab in the product's one self-contained, clickable HTML prototype (wireframes.html, one tab per feature, merged in by tool-L0-wireframe-tab-merger so other tabs are never retyped) and writes the tab's summary (wireframes-<feature id>.md). It draws exactly the screens and messages the feature's user journeys define, in every state they reach, from the product's design system; stubs the ones an open item blocks; shows the ones it reuses from earlier features as reference frames; and is scoped by the feature's Jira design tasks."
-  input: "feature_key (required): the feature id or the feature's Jira key. The feature's user journeys (required): the mapper's or evaluator's output, an upload, or a Confluence page. Design tasks: from Jira with tool-L0-jira-linked-issue-reader — the feature's linked tasks, then their labels — or task keys given directly. The design system KB (design-system.md only; the stylesheet is in the PAGE FRAME of the instructions) and the two templates (wireframes-template.md, wireframes-tab-template.md): uploads or GitHub."
+  input: "feature_key (required): the feature id or the feature's Jira key. product_name (required): names the journeys page and the S3 folder. The feature's user journeys (required): the mapper's or evaluator's output, an upload, or the Confluence page <product_name>-user-journeys-<feature id>, read by title. Design tasks: from Jira with tool-L0-jira-linked-issue-reader — the feature's linked tasks, then their labels — or task keys given directly. The design system KB (design-system.md only; the stylesheet is in the PAGE FRAME of the instructions) and the two templates (wireframes-template.md, wireframes-tab-template.md): uploads, else GitHub at fixed locations in the prompt — aava-skills, main, L0-ux-wireframe/design-system/generic and L0-ux-wireframe/templates."
   output: "wireframes.html (the product prototype with this feature's tab added or replaced; created by the first feature) and wireframes-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/ (derived, never passed), with each key in artifacts[n].storage (a file goes in artifacts[n].content only when it could not be saved; L0-ux-wireframe-evaluator reads both, evaluates them, publishes them as <product>-wireframes-<feature id> and links the page from the feature's design and frontend tasks), plus structured items: tasks in scope, related frontend tasks, screens rendered with their states, components and links, reused frames, design-system gaps, open items, decisions and an inventory check."
   business_value: "Each feature's frontend task starts from a reviewed, clickable picture of exactly the screens the feature needs, in every state, built only from the design system and tied to its journeys, requirements, acceptance criteria and Jira tasks. Missing design-system parts surface as named gaps instead of improvised UI."
 
@@ -42,17 +42,12 @@ contract:
     input_precedence: [direct_input, file_upload, confluence_page_or_github]
     required_parameters:
       feature_key: { type: string, description: "The ONE feature this run draws: a feature id (F-01.4) or the feature's Jira key (HL-104). Not supplied → INSUFFICIENT_CONTEXT" }
-      design_system_repo: { type: string, description: "GitHub owner/repo holding the design system KB" }
-      design_system_branch: { type: string, description: "Branch of design_system_repo" }
-      design_system_folder: { type: string, description: "Folder holding design-system.md, e.g. '3. design-and-architecture/design-system/generic'. Holds only design-system.md; the stylesheet is in the instructions, so no CSS is read through a tool. Missing → REFERENCE_UNAVAILABLE" }
-      template_repo: { type: string, description: "GitHub repository holding wireframes-template.md and wireframes-tab-template.md. Not needed when both are uploaded" }
-      template_branch: { type: string, description: "Branch of template_repo, e.g. main" }
-      template_folder: { type: string, description: "Folder holding both templates, e.g. '3. design-and-architecture/wireframes/templates'. Either missing → REFERENCE_UNAVAILABLE" }
-      # The feature's journeys are also required, by any route: journeys_output, an upload, or journeys_page_id.
+      product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. The journeys are read from the page <product_name>-user-journeys-<feature id>; spaces removed, it is the S3 folder's product part" }
+      # The feature's journeys are also required, by any route: journeys_output, an upload, or the page <product_name>-user-journeys-<feature id>.
       # Another feature's journeys, or none → INSUFFICIENT_CONTEXT.
+      # Not inputs: design-system.md is read from aava-skills / main / L0-ux-wireframe/design-system/generic, and both templates from aava-skills / main / L0-ux-wireframe/templates.
     optional_parameters:
-      journeys_output: { type: object, description: "Route 1 for the feature's journeys: the journey mapper's or its evaluator's output for this feature. In a workflow, the journey evaluator's output; the page it published is recorded as journeys_source confluence:<page id> for the wireframe evaluator" }
-      journeys_page_id: { type: string, description: "Route 3: Confluence page id of <product>-user-journeys-<feature id>; a leading P is dropped" }
+      journeys_output: { type: object, description: "Route 1 for the feature's journeys: the journey mapper's or its evaluator's output for this feature. In a workflow, the journey evaluator's output" }
       prior_wireframes_output: { type: object, description: "The latest wireframe evaluator output for the product: the prototype of record's S3 key and its tabs. Absent → the first feature drawn; the run creates wireframes.html" }
       task_keys: { type: array, description: "Jira keys of the feature's design (and frontend) tasks. Given → one reader call for them; absent → the feature's linked tasks are found from its Jira key. No Jira key anywhere → every screen the feature defines is drawn" }
       workflow_execution_id: { type: string, description: "Inherited from the upstream output" }
@@ -63,9 +58,11 @@ contract:
 context:
   knowledge_bases: []
   knowledge_base_sources:
-    github: ["{{design_system_repo}}@{{design_system_branch}}/{{design_system_folder}}"]
+    github:   # fixed in the prompt, not inputs
+      - "aava-skills@main/L0-ux-wireframe/design-system/generic"   # design-system.md
+      - "aava-skills@main/L0-ux-wireframe/templates"               # wireframes-template.md and wireframes-tab-template.md
     content:
-      - kb-L0-design-system   # DS1 tokens, DS2 icons, DS3 components (CMP- ids), DS4 patterns, DS5 shells, DS6 content, DS7 accessibility. The stylesheet is pasted in the instructions (PAGE FRAME); its master copy is design-system/stylesheets/<name>/, never read by a tool. Default: agentic-sdlc-knowledge-bases, 3. design-and-architecture/design-system/generic; a product with its own: design-system/<product>
+      - kb-L0-design-system   # DS1 tokens, DS2 icons, DS3 components (CMP- ids), DS4 patterns, DS5 shells, DS6 content, DS7 accessibility. The stylesheet is pasted in the instructions (PAGE FRAME), never read by a tool. The folder must hold only .md files: the GitHub reader is recursive and the system guardrail blocks HTML and CSS
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-hallucination-check        # no screen, field, component or value that the journeys or the design system do not supply
@@ -73,8 +70,8 @@ context:
     - gr-L0-pii-detection              # sample data fictional
   tools:
     - tool-L0-jira-linked-issue-reader # call 1: the feature key → linked tasks; call 2: those task keys → labels (task id, task type). includeChildren false. Read-only
-    - tool-L0-confluence-reader        # the feature's journeys page, when not passed or uploaded
-    - tool-L0-github-reader-using-app  # design-system.md and the two Markdown templates; never HTML or CSS
+    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-user-journeys-<feature id>, when not passed or uploaded
+    - tool-L0-github-reader-using-app  # design-system.md and the two Markdown templates, at their fixed locations; never HTML or CSS
     - tool-L0-wireframe-tab-merger     # ONE call, later features: puts this feature's tab into the prototype of record, writing <run folder>/wireframes.html; other tabs copied byte for byte
     - tool-L0-s3-writer                # the first feature's whole wireframes.html (PAGE FRAME from the instructions + its tab), and every run's wireframes-<feature id>.md
 

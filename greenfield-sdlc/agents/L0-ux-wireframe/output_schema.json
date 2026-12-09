@@ -114,7 +114,7 @@
         },
         "journeys_source": {
           "type": "string",
-          "pattern": "^(direct|upload:.+|confluence:[0-9]+)$"
+          "pattern": "^(direct|upload:.+|confluence:.+)$"
         },
         "journeys_status_read": {
           "enum": [

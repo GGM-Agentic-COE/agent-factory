@@ -67,16 +67,19 @@ is false.
 | Input | Source | Required? | Why |
 |---|---|---|---|
 | The feature (`feature_key`) | Normally its Jira key, read with `tool-L0-jira-linked-issue-reader`: Jira is the feature's only stored copy. A feature id only if `features_output` or a `features.json` is supplied | **Yes** | Scope: title, description, `requirements_implemented` (acceptance criteria only from a supplied backlog) |
-| `prd.md` | Direct, upload, or Confluence (`prd_page_id`) | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
-| Earlier features' journeys | Direct (`prior_journeys`), upload (`user-journeys-F-*.md`), or Confluence (`prior_journeys_page_ids`) | No; none means first feature mapped | Personas, screens and messages to reuse |
-| `vision.md`, `target-architecture.md` | Direct, upload, or Confluence | No | Target users; experience component names (channels) |
-| `kb-L0-ux-journey-mapping-standard` | Attached knowledge, or Confluence (`journey_method_kb_page_id`) | **Must** | UJ1–UJ12 method |
-| User-context KB | Attached knowledge, or Confluence (`user_context_kb_page_id`) | No | Devices, connectivity, language per user group |
-| Template `user-journeys-template.md` | Upload, or GitHub (`template_repo`, `template_branch`, `template_folder`) | **Must** | Headings, tables, callouts and fill rules |
+| `product_name` | Direct | **Yes** | Every Confluence page is found by title from it; also the S3 folder's product part |
+| `prd.md` | Direct, upload, or Confluence page `<product_name>-prd.md` | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
+| Earlier features' journeys | Direct (`prior_journeys`), upload (`user-journeys-F-*.md`), or Confluence pages `<product_name>-user-journeys-<feature id>` for the ids in `prior_feature_ids` (else the feature's dependencies) | No; none means first feature mapped | Personas, screens and messages to reuse |
+| `vision.md`, `target-architecture.md` | Direct, upload, or Confluence pages `<product_name>-vision`, `<product_name>-target-architecture` | No | Target users; experience component names (channels) |
+| `kb-L0-ux-journey-mapping-standard` | The knowledge base attached to the agent in AAVA | **Must** | UJ1–UJ12 method |
+| User-context KB | Attached in AAVA | No | Devices, connectivity, language per user group |
+| Template `user-journeys-template.md` | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-user-journey-mapper/templates` | **Must** | Headings, tables, callouts and fill rules |
+
+Confluence pages are read **by title** with the title-reading version of the Confluence reader; no page id is entered.
 
 **Output.** One `tool-L0-s3-writer` call saves `<Product>/<workflow_execution_id>/user-journeys-<feature id>.md`;
 `artifacts[0].storage` holds the key. The evaluator publishes it to Confluence as
-`<product>-user-journeys-<feature id>`, the page a later feature's run reads for reuse.
+`<product_name>-user-journeys-<feature id>`, the page a later feature's run reads by title for reuse.
 
 ## Composition
 
@@ -84,28 +87,24 @@ is false.
 greenfield-sdlc/agents/L0-user-journey-mapper/
 ├── spec.yaml · output_schema.json · evaluation.md · README.md
 └── examples/
-    ├── input-01-harvestlink-F-01.1.json    # feature_key HL-101 (Jira); first feature: defines P-01.1-01/02, SCR-01.1-01..03
-    ├── output-01-harvestlink-F-01.1.json   # items (validated) + S3 storage block
-    ├── input-02-harvestlink-F-01.4.json    # feature_key HL-104 (Jira); F-01.1 journeys uploaded for reuse
-    ├── output-02-harvestlink-F-01.4.json   # reuses P-01.1-01 and SCR-01.1-01; defines SCR-01.4-01..03
-    ├── input-03-no-feature.json            # feature_key left as its placeholder
-    ├── output-03-no-feature.json           # INSUFFICIENT_CONTEXT
     └── artifacts/user-journeys-F-01.1.md, user-journeys-F-01.4.md
 
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/   # PRD, epics, features, tasks used by the examples
-agentic-sdlc-knowledge-bases/3. design-and-architecture/user-journeys/
-├── templates/user-journeys-template.md       # read at runtime
-├── L0-user-journey-mapper/evaluation.md
-└── examples/                                 # copies of the examples
+aava-skills (branch main)/L0-user-journey-mapper/
+├── templates/user-journeys-template.md       # read at runtime by the mapper
+└── evaluation/evaluation.md                  # read at runtime by the evaluator
 ```
 
 ## Open items
 
 1. **Evaluator built.** `L0-user-journey-mapper-evaluator` re-checks each feature's document, fixes what is
    mechanical and publishes it as `<Product>-user-journeys-<feature id>`.
-2. **Publish the method KB to Confluence** and pass its page id. The examples' page ids are illustrative.
+2. **Attach the method KB in AAVA.** `kb-L0-ux-journey-mapping-standard` must be attached to the agent as a
+   knowledge source; there is no page id input. Not attached → `REFERENCE_UNAVAILABLE`.
 3. **Workflow wiring.** `L1-WF-greenfield-idea-to-pr.yaml` Phase 4 step 1 must loop over the features with a
-   user interface in cycle-plan order, passing each earlier feature's published page to the next run.
+   user interface in cycle-plan order, passing `product_name` and, when reuse goes beyond the feature's
+   dependencies, `prior_feature_ids`.
+4. **Title-reading Confluence reader.** The prompt reads pages by title; it needs the new version of the reader.
 4. **Re-running an earlier feature** after later features reused its screens changes their contract. The
    evaluator should flag a changed reused screen to the features that reuse it.
 5. **No acceptance criteria (decided).** There is no `features.json`: the decomposer's output goes straight into Jira,

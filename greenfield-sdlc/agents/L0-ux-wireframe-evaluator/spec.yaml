@@ -12,14 +12,14 @@ metadata:
 
 purpose:
   description: "Independently re-verifies ONE feature's tab in the product's wireframes.html and its summary — every other tab unchanged against the file it was merged into, the tab's sections against the screens the feature's published journeys define and reuse, each screen's states against its inventory row, every class against the design system, every link, every input's label, the design tasks against Jira, and the summary and annotation strips against the prototype — none accepted on the generator's self-check. Fixes what is mechanically recoverable, publishes the summary to Confluence, merges a corrected tab into a copy of the product file beside the draft when it changed (the next feature builds on that copy), and embeds the feature's design and frontend tasks in the page as Jira issue macros, so each task links back to it without a Jira write."
-  input: "wireframes.html (the product prototype holding the feature's tab) and wireframes-<feature id>.md, plus the file the tab was merged into, from the first of: S3 (the folder in the generator JSON's artifacts storage), the generator JSON's artifacts content, or uploads; the feature's evaluated journeys (direct, upload or Confluence page id); the feature's tasks from Jira; the design system KB and the templates (GitHub or uploads); the rubric (GitHub)."
+  input: "wireframes.html (the product prototype holding the feature's tab) and wireframes-<feature id>.md, plus the file the tab was merged into, from the first of: S3 (the folder in the generator JSON's artifacts storage), the generator JSON's artifacts content, or uploads; product_name; the feature's evaluated journeys (direct, upload, or the Confluence page <product_name>-user-journeys-<feature id>, read by title); the feature's tasks from Jira; design-system.md (upload, or GitHub fixed: aava-skills, main, L0-ux-wireframe/design-system/generic; no template is read); the rubric (GitHub fixed: aava-skills, main, L0-ux-wireframe/evaluation)."
   output: "Scores, findings, fixes, Jira link outcomes and a final decision (approved | fixed_and_approved | escalate_to_hitl) in items.evaluation beside the generator's items with fixes applied. The summary is published to Confluence as '<Product>-wireframes-<feature id>' on every run; a changed tab is merged into wireframes-evaluated.html beside the generator's file, which becomes the prototype of record."
   business_value: "A frame missing a state, a screen drawn that the journeys never defined, a class the design system doesn't have, a broken link or an annotation strip missing its frontend task are invisible to the generator's own check and land directly in a developer's build. This agent catches them before the UX Lead and Product Owner gates, and puts the reviewed screens in front of the people who build them."
 
 prompt:
   ref: "prompts/L0-ux-wireframe-evaluator/instructions.md"
   version: "1.0.0"
-  description: "Scores against L0-ux-wireframe/evaluation.md (read from GitHub); independently rebuilds the section, state, class, link, task and component sets from the journeys, the design system and Jira, compares each with both files, fixes mechanical gaps, escalates the rest, and publishes."
+  description: "Scores against L0-ux-wireframe/evaluation/evaluation.md (read from GitHub, aava-skills); independently rebuilds the section, state, class, link, task and component sets from the journeys, the design system and Jira, compares each with both files, fixes mechanical gaps, escalates the rest, and publishes."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -32,18 +32,13 @@ contract:
       enabled: true
       formats: [".html", ".md", ".json", ".css", ".xml"]
     required_parameters:
-      rubric_repo: { type: string, description: "GitHub repository holding the rubric" }
-      rubric_branch: { type: string, description: "Branch, e.g. main" }
-      wireframe_rubric_folder: { type: string, description: "Folder holding L0-ux-wireframe's evaluation.md, e.g. '3. design-and-architecture/wireframes/L0-ux-wireframe'" }
-      design_system_repo: { type: string, description: "The design system KB's repository (the same one the generator read)" }
-      design_system_branch: { type: string, description: "Branch of design_system_repo" }
-      design_system_folder: { type: string, description: "Folder holding design-system.md" }
+      product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. Reads <product_name>-user-journeys-<feature id>; publishes <product_name>-wireframes-<feature id>. Not supplied → INSUFFICIENT_CONTEXT" }
       confluence_space_key: { type: string, description: "Space the summary is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) names the S3 folder; the feature's journeys are required by any route.
+      # Not inputs: the rubric is read from aava-skills / main / L0-ux-wireframe/evaluation, design-system.md from aava-skills / main / L0-ux-wireframe/design-system/generic.
     optional_parameters:
       generator_output: { type: object, description: "L0-ux-wireframe's JSON output: the S3 folder and file names, the feature, the items to correct" }
-      journeys_output: { type: object, description: "The journey evaluator's output for the feature" }
-      journeys_page_id: { type: string, description: "Confluence page id of <Product>-user-journeys-<feature id>; a leading P is dropped. Not needed in a workflow: absent, the page in the generator's document_control.journeys_source is read" }
+      journeys_output: { type: object, description: "The journey evaluator's output for the feature; else the page <product_name>-user-journeys-<feature id>" }
       task_keys: { type: array, description: "The feature's design and frontend task keys; absent → found from the feature's Jira key" }
 
   output:
@@ -52,8 +47,8 @@ contract:
 context:
   knowledge_bases: []
   knowledge_base_sources:
-    github: ["{{design_system_repo}}@{{design_system_branch}}/{{design_system_folder}}"]
-    github_rubric: "{{rubric_repo}}@{{rubric_branch}}/{{wireframe_rubric_folder}}/evaluation.md"
+    github: ["aava-skills@main/L0-ux-wireframe/design-system/generic"]               # fixed in the prompt, not an input
+    github_rubric: "aava-skills@main/L0-ux-wireframe/evaluation/evaluation.md"      # fixed in the prompt, not an input
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-hallucination-check        # no fix draws a screen, state, component or value
@@ -61,7 +56,7 @@ context:
     - gr-L0-pii-detection              # sample data fictional
   tools:
     - tool-L0-s3-files-reader          # the summary .md only; the tab comes from the generator's output, never an HTML read
-    - tool-L0-confluence-reader        # the feature's journeys page
+    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-user-journeys-<feature id>
     - tool-L0-jira-linked-issue-reader # the feature's tasks: feature key → linked tasks → their labels. Read-only
     - tool-L0-github-reader-using-app  # the rubric and design-system.md; no template, no stylesheet
     - tool-L0-confluence-writer        # publishes '<Product>-wireframes-<feature id>' in chunks, every run; Section 2's task keys as Jira issue macros, so Confluence links the page from each task (no Jira write tool)
