@@ -45,8 +45,8 @@ gets a dashed reference frame naming that feature, so the flow stays walkable bu
 
 **4. Only the design system, and no HTML or CSS read through a tool.** Screens use the design system's component
 classes. The agent reads only Markdown (`design-system.md`, the two templates). AAVA's system guardrail blocks HTML and
-CSS in tool output, so the page head, chrome and stylesheet belong to `tool-L0-wireframe-tab-merger`, which builds
-the page and fetches the stylesheet itself. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
+CSS in tool output, so the page head, chrome and stylesheet are in the prompt itself, as its PAGE FRAME: the
+generic design system stylesheet and the fixed chrome, copied verbatim by the first feature's run. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
 markup. HarvestLink has no design system of its own, so the examples use the generic one in agentic-sdlc-knowledge-bases, `3. design-and-architecture/design-system/generic`.
 
 **5. Blocked is drawn as blocked.** A screen an open item blocks is a stub naming it; a "To be set" value is the
@@ -61,12 +61,13 @@ design system's placeholder naming its open item. Nothing undecided is guessed.
 | `feature_key` | Direct | **Yes** | The one feature drawn: its id (F-01.4) or Jira key (HL-104) |
 | The feature's user journeys | `journeys_output` (in a workflow, the journey evaluator's output: its page id is passed on as `journeys_source`), upload (`user-journeys-F-*.md`), or Confluence (`journeys_page_id`) | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
 | Design and frontend tasks | Jira via `tool-L0-jira-linked-issue-reader` (from the feature key, or `task_keys`) | Expected; without them every defined screen is drawn | Scope; the Jira keys stamped on frames |
-| Design system KB | Upload, or GitHub (`design_system_repo`, `_branch`, `_folder`) | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is read only by the tab merger |
+| Design system KB | Upload, or GitHub (`design_system_repo`, `_branch`, `_folder`) | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is in the prompt (PAGE FRAME) |
 | Templates | Upload, or GitHub (`template_repo`, `_branch`, `_folder`) | **Must** | `wireframes-template.md` (the summary), `wireframes-tab-template.md` (the tab markup) |
 
-**Output.** One `tool-L0-wireframe-tab-merger` call writes `<Product>/<workflow_execution_id>/wireframes.html`: for
-the first feature it creates the file (built-in frame, the design system stylesheet fetched from GitHub, this tab);
-for later features it merges the tab into the prototype of record. Every run writes `wireframes-<feature id>.md` with `tool-L0-s3-writer`. The evaluator publishes
+**Output.** The first feature writes `<Product>/<workflow_execution_id>/wireframes.html` whole with
+`tool-L0-s3-writer`: the PAGE FRAME from the prompt with its tab inside. Later features send only the tab to
+`tool-L0-wireframe-tab-merger`, which merges it into the prototype of record. The prototype artifact always returns
+the tab itself, so the evaluator never reads HTML through a tool. Every run writes `wireframes-<feature id>.md` with `tool-L0-s3-writer`. The evaluator publishes
 the summary as `<Product>-wireframes-<feature id>` and names the prototype of record the next feature builds on.
 
 ## Composition
@@ -85,7 +86,7 @@ greenfield-sdlc/agents/L0-design-ux-wireframe/
                   wireframes-after-F-01.4.html   # after F-01.4's run (its tab merged in; F-01.1 unchanged)
                   wireframes-F-01.1.md, wireframes-F-01.4.md
 
-tools/s3/tool-L0-wireframe-tab-merger/          # creates, merges into and reads the product file (24 offline tests)
+tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 
 greenfield-sdlc/prompts/L0-design-ux-wireframe/instructions.md
 agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/generic/   # the generic design system

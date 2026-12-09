@@ -2,122 +2,61 @@ spec_version: "1.0"
 artifact_type: tool
 metadata:
   name: tool-L0-wireframe-tab-merger
-  version: "2.0.0"
+  version: "1.0.0"
   layer: L0
   owner: agentic-ai-coe
 
 purpose:
-  description: >
-    Owns a product's tabbed prototype (wireframes.html) in S3 so that no agent reads or writes HTML page structure or
-    CSS (AAVA's system guardrail blocks both in tool output). action "merge" with an empty source_key CREATES the file
-    for the first feature: the built-in page frame (head, chrome stylesheet, tab bar), the design system stylesheet it
-    fetches from GitHub itself, and the feature's tab. action "merge" with a source_key puts a later feature's tab in,
-    copying every other byte unchanged. action "read" returns, for the evaluator, one tab's markup, the summary text
-    and the page checks as JSON, never the page head, the stylesheet or the chrome.
+  description: "Puts one feature's tab into a product's tabbed prototype (wireframes.html) in S3: reads the source file, replaces the tab with the same feature id or inserts it in feature-id order, adds or updates its tab-bar link, and writes the merged file to the given folder. Every other byte, including every other feature's tab, is copied unchanged."
   platform: s3
   operation: read-write
 
 interface:
   parameters:
-    action:
-      type: string
-      required: false
-      default: "merge"
-      description: "'merge' (create when source_key is empty) or 'read'"
     folder_name:
       type: string
-      required: "merge"
-      description: "Folder (prefix) to write into: the run folder <Product>/<workflow_execution_id>"
+      required: true
+      description: "Folder (prefix) to write the merged file into: the run folder <Product>/<workflow_execution_id>"
     file_name:
       type: string
       required: false
       default: "wireframes.html"
-      description: "merge: name of the written file; reduced to its basename; must end in .html"
+      description: "Name of the merged file; reduced to its basename; must end in .html"
     source_key:
       type: string
-      required: "read; merge into an existing file"
-      description: "Full S3 key of the prototype to merge into (empty: create the file) or to read. Never modified"
+      required: true
+      description: "Full S3 key of the product prototype to merge into (the previous feature's evaluated prototype). Never modified"
     tab_html:
       type: string
-      required: "merge"
-      description: "Exactly one <section class=\"wf-tab\" id=\"F-<n>.<n>\"> … </section>: the feature's whole tab. No script, style, link, meta, iframe, object, embed, event handler or javascript: URL"
+      required: true
+      description: "Exactly one <section class=\"wf-tab\" id=\"F-<n>.<n>\"> … </section> element: the feature's whole tab"
     tab_label:
       type: string
-      required: "merge"
+      required: true
       description: "Tab-bar link text, e.g. 'F-01.4 · Producer-attested allergen declarations'"
-    product:
-      type: string
-      required: "create"
-      description: "Product name for the page title and tab bar"
-    language:
-      type: string
-      required: false
-      default: "en"
-      description: "create: language code of the page, e.g. en-GB"
-    design_system_repo:
-      type: string
-      required: "create; read for the stylesheet check"
-      description: "GitHub owner/repo of the design system KB, e.g. GGM-Agentic-COE/agentic-sdlc-knowledge-bases"
-    design_system_branch:
-      type: string
-      required: "create; read for the stylesheet check"
-      description: "Branch of design_system_repo"
-    design_system_folder:
-      type: string
-      required: "create; read for the stylesheet check"
-      description: "The folder agents read design-system.md from, e.g. '3. design-and-architecture/design-system/generic'. The stylesheet is fetched from <parent>/stylesheets/<name>/design-system.css, kept outside that folder so no agent's folder read returns CSS"
-    design_system_name:
-      type: string
-      required: false
-      description: "create: name for the tab bar; default from the stylesheet header comment"
-    design_system_version:
-      type: string
-      required: false
-      description: "create: version for the tab bar and the stylesheet marker; default from the stylesheet header comment"
-    feature_id:
-      type: string
-      required: false
-      description: "read: the feature whose tab markup is returned"
-    before_key:
-      type: string
-      required: false
-      description: "read: S3 key of the file the tab was merged into, for the other-tabs and frame-unchanged checks"
-    summary_key:
-      type: string
-      required: false
-      description: "read: S3 key of wireframes-<feature id>.md, returned as text"
 
   returns:
     type: object
     description: >
-      merge, on success: {status "SUCCESS", action ("created" | "added" | "replaced"), feature_id, tabs (ids in order),
-      unchanged_tabs (every other tab, verified byte-identical), source_key (null when created), bucket, key
-      ("<folder>/<file_name>"), folder, size_bytes, sha256, uploaded_at (UTC YYYYMMDD_HHMMSS), and when created
-      design_system {name, version, stylesheet}}.
-      read, on success: {status "SUCCESS", action "read", source_key, before_key, size_bytes, sha256, tabs,
-      tab_labels, product, language, design_system {name, version}, duplicate_ids, tab_order_ok,
-      tab_bar_matches_tabs, frame_matches_built_in, and when asked: feature_id, tab_found, tab_html,
-      stylesheet_matches_design_system, other_tabs_unchanged, other_tabs_changed_or_missing, frame_unchanged,
-      summary_md}.
-      On failure: {status "FAILED", reason} where reason starts with one of NO_FOLDER, NO_TAB, NO_PRODUCT, NO_SOURCE,
-      INVALID_FILE_NAME, SOURCE_READ_FAILED, BEFORE_READ_FAILED, SUMMARY_READ_FAILED, INVALID_SOURCE, INVALID_TAB,
-      INVALID_TAB_ID, UNBALANCED_SECTION, DUPLICATE_IDS, TAB_ORDER, OTHER_TAB_CHANGED, DESIGN_SYSTEM_MISSING,
-      STYLESHEET_NOT_FOUND, STYLESHEET_READ_FAILED, FILE_TOO_LARGE, S3_CLIENT_INIT_FAILED, S3_UPLOAD_FAILED,
-      UNEXPECTED.
+      On success: {status: "SUCCESS", action ("added" | "replaced"), feature_id, tabs (ids in order),
+      unchanged_tabs (every other tab, verified byte-identical), source_key, bucket, key ("<folder>/<file_name>"),
+      folder, size_bytes, sha256, uploaded_at (UTC YYYYMMDD_HHMMSS)}.
+      On failure: {status: "FAILED", reason} where reason starts with one of NO_SOURCE, INVALID_FILE_NAME,
+      SOURCE_READ_FAILED, INVALID_SOURCE, INVALID_TAB, INVALID_TAB_ID, UNBALANCED_SECTION, DUPLICATE_IDS,
+      TAB_ORDER, OTHER_TAB_CHANGED, FILE_TOO_LARGE, S3_CLIENT_INIT_FAILED, S3_UPLOAD_FAILED.
 
 credentials:
   source: pod-identity
   access_method: boto3-default-credential-chain
-  secret_name: "GITHUB_SECRET_NAME: the GitHub App secret tool-L0-github-reader-using-app reads (app_id or client_id, private_key)"
-  fields_used: [app_id, client_id, private_key]
-  iam_actions_required: ["s3:GetObject", "s3:PutObject", "secretsmanager:GetSecretValue"]
+  secret_name: null
+  fields_used: []
+  iam_actions_required: ["s3:GetObject", "s3:PutObject"]
 
 configuration:
-  setup_required: [BUCKET_NAME, AWS_REGION, GITHUB_SECRET_NAME]
+  setup_required: [BUCKET_NAME, AWS_REGION]
   defaults:
     BUCKET_NAME: "<your-s3-bucket-name>"
     AWS_REGION: "us-east-1"
-    GITHUB_SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
     MAX_FILE_BYTES: 1000000
 
 identity:
@@ -135,12 +74,12 @@ identity:
     vault_path_template: "/secrets/{org_id}/s3"
 
 resilience:
-  timeout_seconds: 60
+  timeout_seconds: 30
   retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
   circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
 
 security:
-  input_validation: "tab_html must be exactly one balanced wf-tab section with an F-<n>.<n> id and no script, style, link, meta, iframe, object, embed, event handler or javascript: URL; the written file must have unique ids, tabs in feature-id order and every other tab byte-identical to the source, else nothing is written; output over 1 MB rejected"
-  output_sanitization: "No page head, stylesheet or chrome is ever returned; read returns one tab's markup and JSON checks. boto3 and GitHub errors are returned as labelled reason strings"
+  input_validation: "tab_html must be exactly one balanced wf-tab section with an F-<n>.<n> id; the merged file must have unique ids, tabs in feature-id order and every other tab byte-identical to the source, else nothing is written; output over 1 MB rejected"
+  output_sanitization: "boto3 errors returned as labelled reason strings with the error code"
   logging: "No dedicated log; results returned to the caller"
-  credential_handling: "No credentials in code; S3 and Secrets Manager via Pod Identity; the GitHub App token is minted per call and never returned"
+  credential_handling: "No credentials in code; the pod's IAM role is resolved by boto3 via Pod Identity"

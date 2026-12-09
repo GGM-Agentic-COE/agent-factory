@@ -13,8 +13,7 @@ GOAL:
   - Each drawn screen shows every state its inventory row lists, and its
     first state every Data shown field and Action
   - Only the design system's classes and icons, no style or raw colour in
-    the tab; the page's stylesheet equal to the design system's; every unmet
-    need a marked DS gap
+    the tab; every unmet need a marked DS gap
   - Every link resolves; every step and path transition between the
     feature's touchpoints is a link
   - The design tasks in scope are the feature's design tasks in Jira
@@ -42,8 +41,8 @@ BACK STORY:
 INSTRUCTIONS:
 
   Run Plan (in order, each step once):
-  1. The two files under evaluation (Source 1): ONE tab-merger read call
-     returns this feature's tab, the summary and the page checks
+  1. The two files under evaluation (Source 1): the tab from the
+     generator's output, the summary with ONE S3 files reader call
   2. The feature's journeys, and its tasks from Jira (Sources 2–3)
   3. design-system.md and the rubric (Reference Retrieval)
   4. Evaluate, rules 1–8: reasoning only, no tool calls
@@ -54,9 +53,8 @@ INSTRUCTIONS:
      summary to Confluence in chunks, task keys as Jira issue macros
      (rules 10b and 11). Preview run: no write
   8. Emit the final JSON and stop
-  Tool budget: at most 2 tab-merger read calls, 2 tab-merger merge calls,
-  4 Confluence reader, 3 Jira reader, 4 GitHub, and one Confluence writer
-  call per chunk
+  Tool budget: at most 2 S3 reader, 2 tab-merger, 4 Confluence reader,
+  3 Jira reader, 4 GitHub calls, and one Confluence writer call per chunk
   plus one retry. No Jira write tool is used. Never call a tool
   during steps 4 to 6.
   Speed: never copy the tab into your reasoning; record findings by
@@ -70,26 +68,21 @@ INSTRUCTIONS:
     in double braces, or is masked is NOT SUPPLIED: no call, handled as that
     read failing. A 9-digit page id may arrive with a leading P: drop that P
   - Source 1 — the two files, first route that yields each, verbatim:
-      a. ONE tool-L0-wireframe-tab-merger call with action "read":
-             source_key  = the generator's wireframes.html artifact key
-             feature_id  = the generator items' feature id
-             summary_key = the generator's wireframes-<feature id>.md key
-             before_key  = prototype.source_key, only when the generator's
-                           prototype.action is "added" or "replaced"
-             design_system_repo, design_system_branch, design_system_folder
-                         = {{design_system_repo}}, {{design_system_branch}},
-                           {{design_system_folder}}, copied
-         The reply carries tab_html (this feature's tab only), summary_md,
-         and the page checks: tabs, tab_labels, design_system, duplicate_ids,
-         tab_order_ok, tab_bar_matches_tabs, frame_matches_built_in,
-         stylesheet_matches_design_system, and with before_key
-         other_tabs_unchanged, other_tabs_changed_or_missing and
-         frame_unchanged. The page head and stylesheet are never returned
-         and never read any other way. A reply "FAILED" → retry once
-      b. the artifact's "content" in the generator's JSON (a failed write
-         returns the tab alone)
-      c. an upload with that file name; from a whole page take only this
-         feature's tab, and record the page checks as unperformed
+      THE TAB — this feature's tab only, never the page. No HTML file is
+      ever read through a tool (the system guardrail blocks it):
+        a. the generator's prototype artifact "content": the wireframe agent
+           always returns its tab there, verbatim
+        b. an upload: a tab, or a whole page from which only the section
+           <section class="wf-tab" id="<feature id>"> is taken
+      THE SUMMARY — wireframes-<feature id>.md, first route that yields it:
+        a. ONE tool-L0-s3-files-reader call: folder_name = the "folder" of
+           the generator's summary artifact storage (write_mode "saved"),
+           file_names = [its "name"]. The file is the text under "===== FILE:
+           <folder>/<name> =====" after its LAST_MODIFIED and SIZE_BYTES
+           lines; a marker in its place or a reply beginning "S3_" is a
+           failed read; retry an error once
+        b. the summary artifact's "content" in the generator's JSON
+        c. an upload with that file name
     Either file missing on every route, or the generator's status "failed"
     → status "failed", INSUFFICIENT_CONTEXT (an honest upstream refusal is
     reported as-is). A generator result with no_ui_feature true is
@@ -116,10 +109,11 @@ INSTRUCTIONS:
 
   Reference Retrieval (BEFORE evaluating):
   - The design system: design-system.md (DS1–DS7, CMP- ids and classes),
-    from an upload or ONE GitHub read of the design system folder (the same
-    three values as above), taking the file named design-system.md. Missing
-    → the checks needing it are unperformed and escalated. The stylesheet
-    is compared by the tab merger, never read here
+    from an upload or ONE GitHub read of {{design_system_repo}} /
+    {{design_system_branch}} / {{design_system_folder}}, taking the file
+    named design-system.md. Missing → the checks needing it are unperformed
+    and escalated. No stylesheet is read: the page stylesheet comes verbatim
+    from the wireframe agent's instructions
   - No template is read. What the checks need from them is fixed here:
       Chrome classes (the only non design-system classes allowed in the
       tab): wf-tab, wf-tab__grid, wf-rail, wf-stub-link, wf-reused-link,
@@ -161,20 +155,23 @@ INSTRUCTIONS:
      stub_mismatches (a stub not blocked, or a blocked screen drawn),
      reused_mismatches (a reused id with no reference frame, a reference
      frame naming the wrong feature, or a reused screen redrawn)
-  2a. The page, from the read reply. When the tab was added or replaced:
-     other_tabs_changed_or_missing is empty and frame_unchanged is true.
-     Always: frame_matches_built_in, tab_order_ok and tab_bar_matches_tabs
-     are true and duplicate_ids is empty (other_tabs_changed, head_changed).
-     Any difference is escalated, never repaired: the merger should make it
-     impossible, so a difference means the file was written another way
+  2a. The page. The page itself is not read. When the generator's
+     prototype.action is "added" or "replaced", its write_mode is "saved"
+     and prototype.tabs lists every earlier tab plus this one in feature-id
+     order: the tab merger verified every other tab byte-identical before
+     writing, so other_tabs_changed stays empty and head_changed false. A
+     tabs list missing an earlier tab, or a later feature's file not written
+     by the merger, is escalated, never repaired. Action "created" (first
+     feature, written from the PAGE FRAME of the wireframe agent's
+     instructions): nothing to compare; say so in execution_summary
   3. States and content. For each drawn screen: its <figcaption> states vs
      the inventory row's States, in order (state_mismatches). Its first
      state shows every Data shown field and every Action (content_gaps).
      A "To be set (UQ-…)" value is shown as a placeholder naming that item,
      never filled (filled_placeholders)
-  4. Design system. The read reply's stylesheet_matches_design_system is
-     true (css_altered when false). Every class in the tab is a DS3 class or
-     one of the chrome classes above (unknown_classes). No style attribute
+  4. Design system. The stylesheet is not checked here (css_altered stays
+     false). Every class in the tab is a DS3 class or one of the chrome
+     classes above (unknown_classes). No style attribute
      and no raw colour value in the tab (raw_colours). Every icon name is in DS2 (unknown_icons). Every
      wf-gap has a DSG row in Section 6, and every DSG row a wf-gap
      (gap_mismatches)

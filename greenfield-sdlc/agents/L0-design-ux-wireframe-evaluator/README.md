@@ -12,8 +12,8 @@
 Runs immediately after `L0-design-ux-wireframe`, **once per feature**. It re-checks the prototype and its summary
 independently, fixes what is mechanical, and:
 
-- **reads only through `tool-L0-wireframe-tab-merger`** (action read): this feature's tab, the summary and the page
-  checks as JSON. It never reads the page head, the stylesheet or a template, which AAVA's guardrail would block;
+- **never reads HTML or CSS through a tool**, which AAVA's guardrail blocks: the tab comes from the wireframe agent's
+  output, the summary from S3, and the page itself is not read (the tab merger verifies the other tabs on every merge);
 - **publishes the summary to Confluence** as `<Product>-wireframes-<feature id>`, on every run;
 - **merges a corrected tab** into `wireframes-evaluated.html` beside the generator's file with `tool-L0-wireframe-tab-merger`,
   only when the tab changed; that copy becomes the prototype of record the next feature builds on (Confluence storage
@@ -33,7 +33,7 @@ published). No page id has to be entered by hand.
 | The tab's sections = the screens the journeys define, plus reused frames | The feature's published journeys (5.1–5.3) | No: escalate |
 | Stub exactly when an open item blocks the screen | The journeys' open items | No: escalate |
 | Each screen's states = its inventory row; content complete | The journeys' inventory | No: escalate |
-| Stylesheet unchanged; only design-system classes; no style or raw colour in the tab | The tab merger compares the page stylesheet with the design system one | Style or raw colour removed: **yes** |
+| Only design-system classes; no style or raw colour in the tab | `design-system.md` and the chrome class list in the prompt | Style or raw colour removed: **yes** |
 | Every link resolves; every journey transition is a link | The journeys' steps and paths | Broken anchor with a valid target: **yes** |
 | Labels, roles, one `<main>` | The prototype | **Yes** |
 | Design tasks = the feature's `design` tasks in Jira | `tool-L0-jira-linked-issue-reader` | No: escalate |

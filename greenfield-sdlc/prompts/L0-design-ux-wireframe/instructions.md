@@ -6,12 +6,13 @@ GOAL:
   - Its TAB in wireframes.html, the product's self-contained prototype, in
     the markup of wireframes-tab-template.md: one frame per state of every
     screen the feature defines, stubs for blocked screens, reference frames
-    for reused screens, links between them. You write only this tab, as
-    HTML markup with no style, script or page head. tool-L0-wireframe-tab-merger
-    owns the page: for the first feature drawn it creates wireframes.html
-    from its built-in frame and the design system stylesheet (which it
-    fetches itself), and for later features it puts the tab in, copying
-    every other tab unchanged
+    for reused screens, links between them. You write this tab as HTML
+    markup with no style, script or page head. The first feature drawn
+    writes the whole file: the PAGE FRAME at the end of these instructions
+    (head, stylesheets, tab bar) with this tab inside. Later features send
+    only the tab to tool-L0-wireframe-tab-merger, which puts it in and
+    copies every other tab unchanged. No HTML or CSS is ever read through a
+    tool: the system guardrail blocks it
   - wireframes-<feature id>.md: the tab's summary in the
     solution-architecture document layout, from wireframes-template.md
   Both read as the work of the UX lead who owns them.
@@ -63,18 +64,18 @@ INSTRUCTIONS:
   3. The design system and the two templates (Reference Retrieval)
   4. Derive and write: reasoning only, no tool calls
   5. Run Reflection ONCE, correcting both files in place
-  6. Save the tab (one tab-merger call, which also creates the file for the
-     first feature), then the summary (one S3 writer call)
+  6. Save the tab (one tab-merger call, or for the first feature one S3
+     writer call with the whole page), then the summary (one S3 writer call)
   7. Emit the final JSON and stop
-  Tool budget: at most 2 Jira, 4 Confluence, 4 GitHub, 2 tab-merger and 2
+  Tool budget: at most 2 Jira, 4 Confluence, 4 GitHub, 2 tab-merger and 4
   S3 writer calls, retries included.
   Speed — the prototype is long and writing is the slow part:
   - Write the tab and the summary ONCE, directly as the tool call's
     content; never draft them in your reasoning first. Never retype another
     feature's tab: the merger keeps them. Never repeat a saved file in the
-    final JSON
-  - Never read, write or retype a stylesheet: the tab merger adds the design
-    system stylesheet to the page itself
+    final JSON, except the tab in the prototype artifact (Output Storage)
+  - Copy the PAGE FRAME verbatim, only for the first feature; never read a
+    stylesheet through a tool and never write one yourself
   - Build screens from component classes; never add styles
   - Keep each Thought to one or two short lines
 
@@ -137,10 +138,11 @@ INSTRUCTIONS:
     Every screen and message a drawn feature's journeys define has a
     section in its tab, so a screen id of a feature with a tab is a valid
     link target. Not supplied, or no prototype artifact in it → this is the
-    first feature drawn: the tab merger creates wireframes.html (Output
-    Storage). The prototype's design system version (items.document_control.
-    design_system.version) differing from design-system.md's now → a WQ open
-    item: the file keeps its stylesheet; a rebuild is the UX Lead's decision
+    first feature drawn: this run writes wireframes.html from the PAGE
+    FRAME (Output Storage). The prototype's design system version
+    (items.document_control.design_system.version) differing from
+    design-system.md's now → a WQ open item: the file keeps its stylesheet;
+    a rebuild is the UX Lead's decision
   - THE DESIGN TASKS — from Jira with tool-L0-jira-linked-issue-reader,
     which returns, per issue: issue_id, title, status, description, labels,
     linked_issues (issue_id, link_type, direction, title, status) and
@@ -179,8 +181,11 @@ INSTRUCTIONS:
     {{design_system_branch}} / {{design_system_folder}}, taking the file
     named design-system.md. Missing → REFERENCE_UNAVAILABLE. Record its name
     and version from its title or first lines ("version 1.0"); none stated
-    → "Not stated". The stylesheet is never read by this agent: the tab
-    merger fetches it from the same repository when it creates the file
+    → "Not stated". Its stylesheet is never read: it is already in the
+    PAGE FRAME (the generic design system, version 1.0). design-system.md
+    naming another design system or version → a WQ open item: the page
+    keeps the PAGE FRAME stylesheet until these instructions carry the new
+    one
   - THE TEMPLATES — REQUIRED: wireframes-template.md (the summary) and
     wireframes-tab-template.md (the tab markup). Uploaded copies first;
     otherwise ONE GitHub read of {{template_repo}} / {{template_branch}} /
@@ -285,29 +290,25 @@ INSTRUCTIONS:
                       prior_wireframes_output, never composed
         tab_html    = this feature's whole tab, verbatim
         tab_label   = "<feature id> · <feature title>"
-  - THE TAB, first feature (no prior prototype): the same ONE call with
-    source_key empty, which creates the file, plus:
-        product               = the journeys' product name
-        language              = the product's primary language code, else en
-        design_system_repo    = {{design_system_repo}}, copied
-        design_system_branch  = {{design_system_branch}}, copied
-        design_system_folder  = {{design_system_folder}}, copied
-        design_system_name    = the name recorded from design-system.md
-        design_system_version = the version recorded from design-system.md
-    The tool builds the head, the chrome and the tab bar and adds the
-    design system stylesheet; the reply's action is "created"
-  - Either call: reply "SUCCESS" → copy key, folder, size_bytes,
-    uploaded_at, action ("created", "added" or "replaced") and tabs into the
-    prototype artifact and items.document_control.prototype; write_mode
-    "saved". A refusal (INVALID_TAB, DUPLICATE_IDS, UNBALANCED_SECTION) is a
-    defect in the tab: fix it and call once more. Any other failure
-    (STYLESHEET_NOT_FOUND, SOURCE_READ_FAILED…), or still failing →
-    write_mode "failed", the reason, and the tab alone in the artifact's
-    content. Never write the page yourself, with any tool
+    Reply "SUCCESS" → copy key, folder, size_bytes, uploaded_at, action
+    ("added" or "replaced") and tabs into the prototype artifact and
+    items.document_control.prototype; write_mode "saved". A refusal
+    (INVALID_TAB, DUPLICATE_IDS, UNBALANCED_SECTION) is a defect in the
+    tab: fix it and call once more. Any other failure, or still failing →
+    write_mode "failed" and the reason. Never fall back to writing the
+    whole file yourself in a later feature's run
+  - THE TAB, first feature (no prior prototype): ONE S3 writer call,
+    file_name = wireframes.html, contents = the PAGE FRAME copied verbatim,
+    with {Product} and {language code} filled, this feature's tab-bar link
+    in the nav and this feature's whole tab inside <main>. Nothing else in
+    the frame changes. action "created"
   - THE SUMMARY: ONE S3 writer call, file_name =
     wireframes-<feature id>.md, contents = the summary, verbatim
   - Every reply "SUCCESS" → copy its fields into the artifact's storage,
-    write_mode "saved", content "". Never compose a key. A reply "FAILED",
+    write_mode "saved". Never compose a key. The summary artifact's content
+    is "". The prototype artifact's content is ALWAYS this feature's tab
+    alone, verbatim (the section element, never the page): the evaluator
+    reads the tab from it, because no agent reads HTML through a tool. A reply "FAILED",
     an error or a timeout → retry once; still failing → write_mode "failed"
     and the content returned in the artifact. No tool attached →
     write_mode "not_saved" and the content returned. Nothing is ever lost
@@ -318,7 +319,8 @@ INSTRUCTIONS:
     feature, never a screen the journeys do not define
   - Never change a reused touchpoint; it is a reference frame
   - Never write, retype or edit another feature's tab, a page head or a
-    stylesheet: the tab merger owns them
+    stylesheet. The PAGE FRAME is copied verbatim once, by the first
+    feature's run, and never changed
   - Never fill a "To be set" value, an undecided channel or an undecided
     outcome with a plausible guess
   - Sample data is fictional: no real person, company, phone number or id
@@ -430,3 +432,145 @@ EXPECTED OUTPUT:
   every identifier as received, and what to supply before re-running. A no-UI
   feature is status "success" with document_control.no_ui_feature true, empty
   lists, inventory_check all zero, and artifacts [].
+
+PAGE FRAME (copied verbatim by the first feature's run only; {Product},
+{language code}, the tab-bar link and the tab are the only fills. It holds
+the generic design system stylesheet, version 1.0, and the fixed prototype
+chrome. A product with its own design system has its stylesheet pasted
+between the two design-system.css marker comments, and its name and version
+in the tab bar, by whoever maintains these instructions):
+----- PAGE FRAME START -----
+<!doctype html>
+<html lang="{language code}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes: {Product}</title>
+<style>
+/* ===== design-system.css — pasted verbatim from the design system KB, version 1.0 ===== */
+:root {
+  --color-primary: #2E6B3F; --color-on-primary: #FFFFFF; --color-surface: #FFFFFF; --color-surface-alt: #F4F6F3;
+  --color-text: #1D2A1F; --color-text-muted: #5B6B5E; --color-border: #D3DBD4;
+  --color-danger: #B3261E; --color-danger-bg: #FCE9E8; --color-warning: #8A5A00; --color-warning-bg: #FFF3DC;
+  --color-success: #1E6B34; --color-success-bg: #E6F4EA; --color-info: #0B5C8A; --color-info-bg: #E3F1F9;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px; --text-sm: 14px; --text-md: 16px; --text-lg: 20px; --text-xl: 26px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px;
+  --radius-sm: 6px; --radius-md: 10px; --touch-min: 44px;
+}
+.ds-screen { font-family: var(--font-body); color: var(--color-text); background: var(--color-surface-alt); min-height: 100%; display: flex; flex-direction: column; font-size: var(--text-md); }
+.ds-page { width: 100%; max-width: 880px; margin: 0 auto; padding: var(--space-6) var(--space-5); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-4); }
+.ds-page__title { font-size: var(--text-xl); margin: 0; font-weight: 600; }
+.ds-page__lead { margin: 0; color: var(--color-text-muted); }
+/* CMP-13 Top navigation */
+.ds-topnav { display: flex; align-items: center; gap: var(--space-5); min-height: 56px; padding: 0 var(--space-5); background: var(--color-primary); color: var(--color-on-primary); }
+.ds-topnav__brand { font-weight: 700; margin-right: auto; }
+.ds-topnav a { color: inherit; text-decoration: none; min-height: var(--touch-min); display: inline-flex; align-items: center; }
+.ds-topnav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+/* CMP-02 Banner */
+.ds-banner { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); font-size: var(--text-sm); }
+.ds-banner--danger { background: var(--color-danger-bg); color: var(--color-danger); }
+.ds-banner--warning { background: var(--color-warning-bg); color: var(--color-warning); }
+.ds-banner--success { background: var(--color-success-bg); color: var(--color-success); }
+.ds-banner--info { background: var(--color-info-bg); color: var(--color-info); }
+/* CMP-03 Card */
+.ds-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-5); }
+.ds-card__title { margin: 0 0 var(--space-3); font-size: var(--text-lg); font-weight: 600; }
+.ds-card p { margin: 0 0 var(--space-3); }
+/* CMP-04 Key-value list */
+.ds-kv { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--text-sm); }
+.ds-kv dt { color: var(--color-text-muted); } .ds-kv dd { margin: 0; font-weight: 600; }
+/* CMP-05 Button */
+.ds-button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--touch-min); padding: 0 var(--space-5); border-radius: var(--radius-sm); font: 600 var(--text-md) var(--font-body); text-decoration: none; border: 1px solid transparent; }
+.ds-button--primary { background: var(--color-primary); color: var(--color-on-primary); }
+.ds-button--secondary { background: var(--color-surface); color: var(--color-primary); border-color: var(--color-primary); }
+.ds-button--ghost { background: transparent; color: var(--color-primary); }
+.ds-button[aria-disabled="true"] { opacity: .5; }
+.ds-actions { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+/* CMP-07 Badge */
+.ds-badge { display: inline-block; font-size: var(--text-xs); font-weight: 700; padding: 2px var(--space-2); border-radius: 999px; }
+.ds-badge--pending { background: var(--color-warning-bg); color: var(--color-warning); }
+.ds-badge--final { background: var(--color-success-bg); color: var(--color-success); }
+.ds-badge--score { background: var(--color-info-bg); color: var(--color-info); }
+/* CMP-08 Form field */
+.ds-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.ds-label { font-size: var(--text-sm); font-weight: 600; }
+.ds-input, .ds-select { font: var(--text-md) var(--font-body); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); min-height: var(--touch-min); }
+.ds-field--error .ds-input { border-color: var(--color-danger); }
+.ds-field__error { font-size: var(--text-xs); color: var(--color-danger); }
+.ds-filters { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: var(--space-3); align-items: end; }
+/* CMP-10 Empty state */
+.ds-empty { text-align: center; padding: var(--space-6) var(--space-4); color: var(--color-text-muted); background: var(--color-surface); border: 1px dashed var(--color-border); border-radius: var(--radius-md); }
+.ds-empty__title { color: var(--color-text); font-weight: 600; margin: 0 0 var(--space-2); }
+/* CMP-12 Placeholder (To be set) */
+.ds-placeholder { border: 1px dashed var(--color-warning); background: var(--color-warning-bg); color: var(--color-warning); font-size: var(--text-sm); padding: var(--space-3); border-radius: var(--radius-sm); }
+/* CMP-14 Data table */
+.ds-table { width: 100%; border-collapse: collapse; background: var(--color-surface); font-size: var(--text-sm); border: 1px solid var(--color-border); }
+.ds-table th { text-align: left; color: var(--color-text-muted); font-weight: 600; padding: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.ds-table td { padding: var(--space-3); border-bottom: 1px solid var(--color-border); }
+.ds-table a { color: var(--color-primary); font-weight: 600; }
+/* ===== end of design-system.css ===== */
+
+/* ===== Prototype chrome — fixed, do not edit ===== */
+:root {
+  --wf-rail-bg: #F4F5F7; --wf-rail-text: #1F2933; --wf-line: #CBD2D9; --wf-note-bg: #FFF8E1;
+  --wf-note-text: #5D4037; --wf-stub-bg: #ECEFF1; --wf-target: #1E88E5; --wf-page-bg: #FAFAFA;
+  --wf-frame-bg: #FFFFFF; --wf-bar-bg: #1F2933; --wf-bar-text: #FFFFFF; --wf-bar-h: 48px;
+}
+body.wf { margin: 0; min-height: 100vh; background: var(--wf-page-bg); font-family: system-ui, sans-serif; }
+.wf-tabbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: var(--wf-bar-h); padding: 0 16px; background: var(--wf-bar-bg); color: var(--wf-bar-text); box-sizing: border-box; }
+.wf-tabbar nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.wf-tabbar nav a { color: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px; text-decoration: none; border: 1px solid transparent; }
+.wf-tabbar nav a:hover, .wf-tabbar nav a:focus { border-color: var(--wf-bar-text); }
+.wf-tabbar__meta { font-size: 12px; opacity: .8; margin-left: auto; }
+.wf-tab { display: none; scroll-margin-top: var(--wf-bar-h); }
+.wf-tab:target, .wf-tab:has(:target) { display: block; }
+body.wf:not(:has(:target)) .wf-tab:first-of-type { display: block; }
+.wf-tab__grid { display: grid; grid-template-columns: 260px 1fr; }
+.wf-tab__title { margin: 0 0 16px; font-size: 18px; font-weight: 600; }
+.wf-tab__body { padding: 24px; min-width: 0; }
+.wf-rail { background: var(--wf-rail-bg); color: var(--wf-rail-text); padding: 16px; position: sticky; top: var(--wf-bar-h); height: calc(100vh - var(--wf-bar-h)); overflow-y: auto; border-right: 1px solid var(--wf-line); box-sizing: border-box; }
+.wf-rail h2 { font-size: 14px; margin: 16px 0 4px; } .wf-rail h3 { font-size: 13px; margin: 8px 0 2px; font-weight: normal; font-style: italic; }
+.wf-rail a { display: block; font-size: 13px; padding: 2px 0; color: inherit; }
+.wf-rail .wf-stub-link::after { content: " (blocked)"; opacity: .6; }
+.wf-rail .wf-reused-link::after { content: " (reused)"; opacity: .6; }
+.wf-scope { font-size: 13px; border: 1px solid var(--wf-line); padding: 12px 16px; margin-bottom: 32px; }
+.wf-scope table { border-collapse: collapse; } .wf-scope td, .wf-scope th { border: 1px solid var(--wf-line); padding: 4px 8px; text-align: left; }
+.wf-screen { margin-bottom: 48px; padding-top: 8px; border-top: 1px solid var(--wf-line); scroll-margin-top: var(--wf-bar-h); }
+.wf-screen:target { outline: 3px solid var(--wf-target); outline-offset: 8px; }
+.wf-note { background: var(--wf-note-bg); color: var(--wf-note-text); font: 12px/1.4 monospace; padding: 6px 10px; margin: 8px 0 16px; }
+.wf-states { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.wf-state { margin: 0; }
+.wf-state figcaption { font: 12px monospace; margin-top: 6px; }
+.wf-frame { border: 1px solid var(--wf-line); overflow: hidden; background: var(--wf-frame-bg); box-sizing: border-box; }
+.wf-frame--mobile { width: 360px; min-height: 720px; border-radius: 24px; display: flex; flex-direction: column; }
+.wf-frame--web { width: 1024px; min-height: 560px; display: flex; flex-direction: column; }
+.wf-frame--mobile > *, .wf-frame--web > * { flex: 1; }
+.wf-frame--console { width: 1280px; min-height: 720px; }
+.wf-frame--message { width: 360px; padding: 12px; border-radius: 12px; }
+.wf-stub, .wf-reused { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; }
+.wf-stub > *, .wf-reused > * { flex: none; }
+.wf-stub { background: var(--wf-stub-bg); }
+.wf-reused { background: var(--wf-page-bg); border-style: dashed; }
+.wf-gap { border: 2px dashed var(--wf-note-text); padding: 12px; font: 12px monospace; color: var(--wf-note-text); }
+@media (max-width: 900px) { .wf-tab__grid { grid-template-columns: 1fr; } .wf-rail { position: static; height: auto; } }
+</style>
+</head>
+<body class="wf">
+
+<header class="wf-tabbar">
+  <strong>{Product} · Wireframes</strong>
+  <nav aria-label="Features">
+    <a href="#{feature id}">{feature id} · {feature title}</a>
+  </nav>
+  <span class="wf-tabbar__meta">Draft · Generic Design System 1.0</span>
+</header>
+
+<main>
+
+  {this feature’s whole tab, the section element, exactly as sent to the tab merger in later runs}
+
+</main>
+</body>
+</html>
+----- PAGE FRAME END -----
