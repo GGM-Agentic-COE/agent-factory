@@ -1,0 +1,92 @@
+spec_version: "1.0"
+artifact_type: tool
+metadata:
+  name: tool-L0-confluence-writer-by-folder-name
+  version: "1.0.0"
+  layer: L0
+  owner: agentic-ai-coe
+
+purpose:
+  description: "Creates a Confluence page from Markdown (or storage-format XHTML), or appends the content to the bottom of an existing page with the same title, at the root of a space or inside a folder/subfolder found by its name, using REST API v1 endpoints and classic scopes only."
+  platform: confluence
+  operation: write
+
+interface:
+  parameters:
+    title:
+      type: string
+      required: true
+      description: "Title of the Confluence page. If a page with this title exists in the space, content is appended to it in its current location (it is not moved into the folder); otherwise a new page is created."
+    content:
+      type: string
+      required: true
+      description: >
+        Body content in Markdown, converted to Confluence storage format automatically (same converter as
+        tool-L0-confluence-writer). Content that starts with <p>, <h1>-<h6>, <table>, <ul>, <ol>, <div> or
+        <pre> is treated as storage-format XHTML and passed through unchanged.
+    space_key:
+      type: string
+      required: true
+      description: "Key of the Confluence space to write to, e.g. 'ENG'. With no folder_name, the page is created at the root of this space."
+    folder_name:
+      type: string
+      required: false
+      default: ""
+      description: >
+        Exact title of the folder or subfolder (any depth) in space_key to create the page in. Found with a
+        CQL search (space + type=folder + title), keeping only case-sensitive exact matches. Zero or more than
+        one match returns an error and writes nothing. Empty means the root of the space.
+
+  returns:
+    type: string
+    description: >
+      On append:
+        "Content appended to existing page.\nconfluence_page_id: <id>\nspace_key: <key>\n[folder_name: <name>\nfolder_id: <id>\n]\nPage Title: <title>\nVersion: <n>\nLink: <url>\n[Note: ...not moved into the folder.]"
+      On create:
+        "Page created successfully.\nconfluence_page_id: <id>\nspace_key: <key>\n[folder_name: <name>\nfolder_id: <id>\n]\nPage Title: <title>\nVersion: 1\nLink: <url>[\nWARNING: ...could not be moved into folder...]"
+      On failure:
+        "Error writing to Confluence page: <detail>" (missing input, folder not found, ambiguous folder name,
+        or requests exception with "\nDetails: <HTTP response body>[\nHint: ...]"), or
+        "Error in Confluence Page Writer By Folder Name: <ExceptionType>: <detail>".
+
+credentials:
+  source: aws-secrets-manager
+  secret_name: "<name-of-secret-in-aws-secrets-manager>"
+  access_method: pod-identity
+  fields_used: [api_key, id, confluence_base_url]
+
+configuration:
+  setup_required: [SECRET_NAME, secrets_manager_region, secret_key_names]
+  defaults:
+    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
+    secrets_manager_region: "us-east-1"
+    http_timeout_seconds: 30
+  confluence_scopes_required: [write:confluence-content, read:confluence-content.all, read:confluence-space.summary]
+
+identity:
+  tool_id: "tool-L0-confluence-writer-by-folder-name-001"
+  role: tool-executor
+
+  invocable_by:
+    roles: [orchestrator]
+    agents: [any-agent-with-write-permission]
+
+  permissions:
+    operation: write
+    platform: confluence
+    scope: "org-level"
+
+  credential_scoping:
+    method: org-from-context
+    vault_path_template: "/secrets/{org_id}/confluence"
+
+resilience:
+  timeout_seconds: 30
+  retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
+  circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
+
+security:
+  input_validation: "title, space_key and folder_name trimmed; title and space_key required. space_key and folder_name are quoted and escaped before being placed in the CQL query, and all values are sent as URL-encoded query parameters or JSON. Markdown special characters and raw HTML in Markdown content are escaped; storage-format content is passed through without validation"
+  output_sanitization: "requests exceptions caught; the HTTP response body is included in the error string on failure only; other exceptions returned as '<ExceptionType>: <detail>'"
+  logging: "No dedicated log file; errors are returned directly to the caller rather than logged separately"
+  credential_handling: "Email (secret key 'id') and API token (secret key 'api_key') read from AWS Secrets Manager via Pod Identity at import time and sent as HTTP Basic Auth; never returned or logged"
