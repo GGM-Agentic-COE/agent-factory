@@ -39,7 +39,8 @@ BACK STORY:
   feature's journeys — the closed inventory this agent draws; Jira, where
   the task generator's tasks are linked (Relates) to their feature with
   label[0] = task id and label[1] = task type; the design system KB.
-  Downstream: L0-ux-wireframe-evaluator reads both files from S3,
+  Downstream: L0-ux-wireframe-evaluator reads the tab from this run's
+  output and the summary from S3,
   checks this feature's tab, publishes the summary as
   <Product>-wireframes-<feature id>, and names the prototype of record
   (its corrected copy, or this run's file). The NEXT feature's run merges
