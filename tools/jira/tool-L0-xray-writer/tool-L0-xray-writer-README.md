@@ -4,32 +4,35 @@
 
 You give the tool a Jira project key, an optional Feature or Story key, and a batch of Manual or Cucumber tests in `tests_json`. It validates the entire batch upfront, creates any needed Manual Xray Preconditions and Manual or Cucumber Xray Tests via Xray Cloud GraphQL, links preconditions to their Tests, and creates a `Relates` Jira issue link from each created Test to the target Story or Feature. It returns a JSON summary containing `status`, `created_count`, `failed_count`, and per-test `results`.
 
-**Key points** (details in [Section 6](#6-nuances)):
+**Key points** (details in Section 6):
 
-- Every test in `tests_json` is validated before Xray authentication or any write call; any `review` entry or invalid test rejects the entire batch with zero creations ([6.1](#61-all-or-nothing-batch-validation)).
-- Non-empty `project_key` and `story_key` arguments override per-test values rather than acting as fallbacks ([6.2](#62-top-level-project_key-and-story_key-override-per-test-values)).
-- Manual tests require structured `steps` and create/reuse Xray Preconditions, while Cucumber tests require `Scenario:` / `Scenario Outline:` Gherkin with 2-space indented `Given`/`When`/`Then` lines and ignore separate `pre_condition` fields ([6.3](#63-manual-vs-cucumber-formatting-and-preconditions)).
-- Execution failures are recorded per test for Xray GraphQL calls without rollback, whereas an uncaught network exception during Jira linking aborts the remaining batch ([6.4](#64-partial-failures-deduplication-and-no-rollback)).
+- Every test in `tests_json` is validated before Xray authentication or any write call; any `review` entry or invalid test rejects the entire batch with zero creations (6.1).
+- Non-empty `project_key` and `story_key` arguments override per-test values rather than acting as fallbacks (6.2).
+- Manual tests require structured `steps` and create/reuse Xray Preconditions, while Cucumber tests require `Scenario:` / `Scenario Outline:` Gherkin with 2-space indented `Given`/`When`/`Then` lines and ignore separate `pre_condition` fields (6.3).
+- Execution failures are recorded per test for Xray GraphQL calls without rollback, whereas an uncaught network exception during Jira linking aborts the remaining batch (6.4).
 
 ---
 
 ## 2. How to use
 
-### 2.1 Calling the tool in aava
+### 2.1 Calling the tool in AAVA
 
-*These are sample values. Enter actual values to run tool in AAVA*
+_These are sample values. Enter actual values to run tool in AAVA_
 
 **`project_key`**
+
 ```
 PROJ
 ```
 
 **`story_key`**
+
 ```
 PROJ-101
 ```
 
 **`tests_json`**
+
 ```json
 [
   {
@@ -41,7 +44,7 @@ PROJ-101
     "steps": [
       {
         "action": "Enter valid email and password and click Sign In",
-        "data": "user@example.com",
+        "data": "qcarter@example.net",
         "expected_result": "User is redirected to the dashboard"
       }
     ]
@@ -58,7 +61,7 @@ PROJ-101
 
 ### 2.2 Calling the tool in an agent
 
-`tests_json` changes on every call and is normally the finalized test suite drafted by an upstream QA/test-generation agent. `project_key` is typically fixed for the workflow, while `story_key` is supplied per Story/Feature call (or both can be passed as `""` when supplied on each test item inside `tests_json`). Jira and Xray credentials and base URLs are loaded from AWS Secrets Manager at module import, so the agent never passes credentials or URLs.
+`tests_json` changes on every call and is normally the finalized test suite drafted by an upstream QA/test-generation agent. `project_key` is typically fixed for the workflow, while `story_key` is supplied per Story/Feature call (or both can be passed as `""` when supplied on each test item inside `tests_json`). Jira and Xray credentials and base URLs are loaded at runtime inside `_run()` via `AVASecret` (AWS Secrets Manager or Azure Key Vault), so the agent never passes credentials or URLs.
 
 ```python
 project_key = "{{project_key}}"
@@ -74,18 +77,18 @@ The tool schema (`XrayJiraCompleteTraceabilitySchema`) exposes three top-level p
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `project_key` | `str` |  | Target Jira project key for the batch, e.g. `PROJ`. Default `""`. When non-empty, overrides `project_key` / `project` inside individual test objects. |
-| `story_key` | `str` |  | Jira Feature or Story key to link each created Test to (`Relates`), e.g. `PROJ-101`. Default `""`. When non-empty, overrides `parent_feature_key` / `story_key` inside individual test objects. If empty everywhere, Tests are created without a Jira story link. |
-| `tests_json` | `Any` |  | Default `"[]"`. Accepts a JSON string (unwrapped up to twice if double-encoded), a `dict` (single test or wrapper dict with key `tests`, `test_cases`, or `data`), or a `list` of test `dict`s or JSON-encoded test strings. |
+| `project_key` | `str` | | Target Jira project key for the batch, e.g. `PROJ`. Default `""`. When non-empty, overrides `project_key` / `project` inside individual test objects. |
+| `story_key` | `str` | | Jira Feature or Story key to link each created Test to (`Relates`), e.g. `PROJ-101`. Default `""`. When non-empty, overrides `parent_feature_key` / `story_key` inside individual test objects. If empty everywhere, Tests are created without a Jira story link. |
+| `tests_json` | `Any` | | Default `"[]"`. Accepts a JSON string (unwrapped up to twice if double-encoded), a `dict` (single test or wrapper dict with key `tests`, `test_cases`, or `data`), or a `list` of test `dict`s or JSON-encoded test strings. |
 | `tests_json[].test_representation` | `str` | ✓ | Alias: `test_type`. Accepted values (case-insensitive): `manual`, `cucumber`, or `gherkin` (mapped to `cucumber`). `review` or any other value fails validation. |
 | `tests_json[].summary` | `str` | ✓ | Alias: `title`. Non-empty Jira/Xray Test summary. |
-| `tests_json[].project_key` | `str` | ✓* | Alias: `project`. Used only when top-level `project_key` is empty. *Required if top-level `project_key` is `""`. |
-| `tests_json[].parent_feature_key` | `str` |  | Alias: `story_key`. Jira Feature or Story key used only when top-level `story_key` is empty. |
-| `tests_json[].description` | `str` |  | Alias: `objective`. Test description sent to Jira/Xray. Default `""`. |
-| `tests_json[].test_case_id` | `str` |  | Optional caller identifier echoed in `validation_errors` and `"created"` result objects. |
-| `tests_json[].pre_condition` | `str`, `list`, or `dict` |  | Aliases: `precondition`, `preconditions`. Used only for `manual` tests to create/link a `Manual` Xray Precondition. A `dict` reads `summary`/`title` and `definition`/`description` (falling back to JSON of the dict); a `list` joins lines with `\n`. Missing `summary` defaults to `"Precondition: <first_line[:77]>"`. |
-| `tests_json[].steps` | `str`, `dict`, or `list` | ✓* | *Required when representation is `manual`. JSON string, single step `dict`, or non-empty `list` of step `dict`s. Each step requires non-empty `action` and `expected_result` (alias `result`), plus optional `data` (alias `test_data`, default `""`). |
-| `tests_json[].gherkin` | `str` | ✓* | Aliases: `gherkin_definition`, `scenario`. *Required when representation is `cucumber`. Must start with `Scenario:` or `Scenario Outline:` and contain `\n  Given `, `\n  When `, and `\n  Then `. |
+| `tests_json[].project_key` | `str` | ✓\* | Alias: `project`. Used only when top-level `project_key` is empty. \*Required if top-level `project_key` is `""`. |
+| `tests_json[].parent_feature_key` | `str` | | Alias: `story_key`. Jira Feature or Story key used only when top-level `story_key` is empty. |
+| `tests_json[].description` | `str` | | Alias: `objective`. Test description sent to Jira/Xray. Default `""`. |
+| `tests_json[].test_case_id` | `str` | | Optional caller identifier echoed in `validation_errors` and `"created"` result objects. |
+| `tests_json[].pre_condition` | `str`, `list`, or `dict` | | Aliases: `precondition`, `preconditions`. Used only for `manual` tests to create/link a `Manual` Xray Precondition. A `dict` reads `summary`/`title` and `definition`/`description` (falling back to JSON of the dict); a `list` joins lines with `\n`. Missing `summary` defaults to `"Precondition: <first_line[:77]>"`. |
+| `tests_json[].steps` | `str`, `dict`, or `list` | ✓\* | \*Required when representation is `manual`. JSON string, single step `dict`, or non-empty `list` of step `dict`s. Each step requires non-empty `action` and `expected_result` (alias `result`), plus optional `data` (alias `test_data`, default `""`). |
+| `tests_json[].gherkin` | `str` | ✓\* | Aliases: `gherkin_definition`, `scenario`. \*Required when representation is `cucumber`. Must start with `Scenario:` or `Scenario Outline:` and contain `\n  Given `, `\n  When `, and `\n  Then `. |
 
 ---
 
@@ -95,12 +98,11 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Value | Description |
 |-------|-------------|
-| `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. Reported as `api_key` in the missing-keys error. |
-| `id` | Email of the Atlassian account that owns the token. Used as the username in Jira HTTP Basic Authentication. Reported as `user_email` in the missing-keys error. |
-| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Takes precedence over `jira_base_url`. Whitespace and trailing `/` are removed; `https://` is added if neither `http://` nor `https://` is present. |
-| `jira_base_url` | Fallback Jira base URL, used only when `base_url` is empty or absent. If both are missing, reported as `jira_base_url` in the missing-keys error. |
-| `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to `/api/v2/authenticate`. Reported as `xray_client_id` in the missing-keys error. |
-| `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to `/api/v2/authenticate`. Reported as `xray_client_secret` in the missing-keys error. |
+| `atlassian_sa_api_key` | Atlassian API token. Used as the password in Jira HTTP Basic Authentication. |
+| `id` | Email of the Atlassian account that owns the token. Used as the username in Jira HTTP Basic Authentication. |
+| `base_url` | Jira base URL, e.g. `https://<your-domain>.atlassian.net`. Whitespace and trailing `/` are removed; `https://` is added if neither `http://` nor `https://` is present. |
+| `ascendion_xray_client_id` | Xray Cloud API client ID. Sent to `/api/v2/authenticate`. |
+| `ascendion_xray_client_secret` | Xray Cloud API client secret. Sent to `/api/v2/authenticate`. |
 | `xray_base_url` | Optional. Xray Cloud base URL; defaults to `https://eu.xray.cloud.getxray.app` when absent or empty. Whitespace and trailing `/` are removed. |
 
 ---
@@ -109,9 +111,9 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 
 | Module | Package | Used for |
 |--------|---------|----------|
-| `json` | `stdlib` | Parsing `tests_json` / `steps`, and serializing JSON outputs |
-| `time` | `stdlib` | Imported at module level (currently unused) |
-| `typing` | `stdlib` | Type hints (`Any`, `Dict`, `List`, `Optional`, `Type`) |
+| `json` | stdlib | Parsing `tests_json` / `steps`, and serializing JSON outputs |
+| `time` | stdlib | Imported at module level (currently unused) |
+| `typing` | stdlib | Type hints (`Any`, `Dict`, `List`, `Optional`, `Type`) |
 | `requests` | `requests` | Xray Cloud REST/GraphQL and Jira REST calls |
 | `urllib3` | `urllib3` | Disabling `InsecureRequestWarning` |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
@@ -146,16 +148,17 @@ Once validation passes, tests are processed sequentially with single-attempt POS
 
 | Step | API call | Purpose |
 |------|----------|---------|
-| 1 | `secretsmanager:GetSecretValue` (once, at module import) | Read `api_key`, `id`, `base_url`/`jira_base_url`, `xray_client_id`, `xray_client_secret`, and optional `xray_base_url` |
-| 2 | `POST {xray_base_url}/api/v2/authenticate` (once per invocation, after validation) | Exchange `xray_client_id` and `xray_client_secret` for an Xray Cloud Bearer token |
+| 1 | `AVASecret.getValue("<key>")` (once per invocation, inside `_run()`) | Read `atlassian_sa_api_key`, `id`, `base_url`, `ascendion_xray_client_id`, `ascendion_xray_client_secret`, and optional `xray_base_url` |
+| 2 | `POST {xray_base_url}/api/v2/authenticate` (once per invocation, after validation) | Exchange `ascendion_xray_client_id` and `ascendion_xray_client_secret` for an Xray Cloud Bearer token |
 | 3 | `POST {xray_base_url}/api/v2/graphql` — `createPrecondition` (per unique `definition` on `manual` tests) | Create a `Manual` Xray Precondition issue and cache its `key` and `issueId` |
 | 4 | `POST {xray_base_url}/api/v2/graphql` — `createTest` (once per test) | Create a `Manual` (with `steps`) or `Cucumber` (with `gherkin`) Xray Test issue |
 | 5 | `POST {xray_base_url}/api/v2/graphql` — `addPreconditionsToTest` (per `manual` test with a precondition) | Link the Precondition issue to the newly created Xray Test |
-| 6 | `POST {jira_base_url}/rest/api/2/issueLink` (per created Test with a resolved story key) | Link `test_key` (`inwardIssue`) to `story_key` (`outwardIssue`) using link type `Relates` |
+| 6 | `POST {base_url}/rest/api/2/issueLink` (per created Test with a resolved story key) | Link `test_key` (`inwardIssue`) to `story_key` (`outwardIssue`) using link type `Relates` |
 
 ### 7.2 Returns
 
 **Success**
+
 ```json
 {
   "status": "success",
@@ -185,9 +188,11 @@ Once validation passes, tests are processed sequentially with single-attempt POS
   ]
 }
 ```
+
 `status` is `"success"` when `failed_count == 0`, `"partial"` when both created and failed counts are non-zero, or `"failed"` when `created_count == 0`. `precondition_link` is `"linked"`, `"failed"`, or `null`. `story_link` is `"Linked <test_key> to <story>"`, `"Link failed HTTP <status>: <text>"`, or `null`.
 
 **Error**
+
 ```json
 {
   "status": "failed",
@@ -202,6 +207,7 @@ Once validation passes, tests are processed sequentially with single-attempt POS
   "results": []
 }
 ```
+
 ```json
 {
   "status": "partial",
@@ -234,13 +240,14 @@ Once validation passes, tests are processed sequentially with single-attempt POS
 | `Batch validation failed No tests were created` (`Test '<summary>' is missing project_key`) | Top-level `project_key` and per-test `project_key` / `project` are all empty | Supply `project_key` at the top level or on each test |
 | `Batch validation failed No tests were created` (Manual step errors) | `steps` is invalid JSON, not a list/dict, empty, not an object, or missing `action` / `expected_result` (`result`) | Supply a non-empty `steps` list where every step has `action` and `expected_result` |
 | `Batch validation failed No tests were created` (Gherkin errors) | `gherkin` is empty, does not start with `Scenario:` / `Scenario Outline:`, or lacks `\n  Given `, `\n  When `, or `\n  Then ` | Format Gherkin starting with `Scenario:` or `Scenario Outline:` and 2-space indented `Given`/`When`/`Then` lines |
-| `{"status": "failed", "error": "Xray authentication failed HTTP <status>: <text>", "results": []}` | Xray rejected `xray_client_id` / `xray_client_secret` or wrong `xray_base_url` | Verify Xray credentials and `xray_base_url` in the secret |
+| `{"status": "failed", "error": "Xray authentication failed HTTP <status>: <text>", "results": []}` | Xray rejected `ascendion_xray_client_id` / `ascendion_xray_client_secret` or wrong `xray_base_url` | Verify Xray credentials and `xray_base_url` in the secret |
 | `results[].stage = "create_precondition"` (`HTTP <status>` / GraphQL `errors` / `Unexpected Xray response`) | Xray rejected `createPrecondition` or omitted `key` | Inspect `error`, verify project permissions and Precondition issue type in Jira/Xray |
 | `results[].stage = "create_test"` (`HTTP <status>` / GraphQL `errors` / `Unexpected Xray response`) | Xray rejected `createTest` or omitted `key` | Inspect `error`, verify project key, Test issue type, and payload formatting |
 | `results[].precondition_link = "failed"` | `addPreconditionsToTest` returned non-200 or GraphQL `errors` | Link `precondition_key` to `test_key` manually in Xray |
 | `results[].story_link = "Link failed HTTP <status>: <text>"` | Jira `/rest/api/2/issueLink` returned non-201 (e.g., invalid `story_key`, missing `Link issues` permission, or missing `Relates` link type) | Verify `story_key`, Jira permissions, and `Relates` link type; link manually |
 | `{"status": "failed", "error": "<exception>", "results": []}` | Unhandled exception (e.g., network/timeout error in Xray auth or Jira `_jira_link`) | Check network access and endpoint URLs; inspect Xray/Jira before re-running |
-| `RuntimeError: Error retrieving secret: ...` / `RuntimeError: Unexpected error: ...` / `RuntimeError: Secret '...' is missing keys: [...]` | Secret could not be read, was not a JSON object, or missed required keys at module import | Fix `SECRET_NAME`, `AWS_REGION`, Pod Identity IAM permissions, and secret keys |
+| `{"status": "failed", "error": "Error retrieving secrets from AVASecret: <detail>", "results": []}` | `AVASecret.getValue(...)` raised an exception inside `_run()` | Check `AAVA_SECRETS_BUNDLE_NAME`, Pod Identity permissions, and secret availability |
+| `{"status": "failed", "error": "AVASecret is missing keys: [<keys>]", "results": []}` | One or more of the five required secrets were empty or missing from `AVASecret` | Add the missing keys to the configured secret bundle(s) |
 
 ### 7.3 Known limitations
 
@@ -255,7 +262,8 @@ Once validation passes, tests are processed sequentially with single-attempt POS
 ### 7.4 Security & resilience
 
 **Security**
-- Jira and Xray credentials and base URLs are loaded once at module import from AWS Secrets Manager via Pod Identity; none can be passed in tool inputs.
+
+- Jira and Xray credentials and base URLs are loaded on each call inside `_run()` via `AVASecret` (AWS Secrets Manager or Azure Key Vault using the pod's own identity); none can be passed in tool inputs.
 - TLS certificate verification is disabled (`verify=False`) on all `requests.post` calls to Xray and Jira, and `urllib3` `InsecureRequestWarning` is suppressed at import time.
 - No separate stdout or file logging is performed, though raw HTTP error bodies and GraphQL error objects are returned in `results` / `error`. Credentials and bearer tokens are not returned.
 

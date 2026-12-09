@@ -235,7 +235,7 @@ class XrayJiraCompleteTraceabilityTool(BaseTool):
         try:
             api_key = AVASecret.getValue("atlassian_sa_api_key")
             user_email = AVASecret.getValue("id")
-            jira_base_url = AVASecret.getValue("base_url") or AVASecret.getValue("jira_base_url")
+            jira_base_url = AVASecret.getValue("base_url")
             xray_client_id = AVASecret.getValue("ascendion_xray_client_id")
             xray_client_secret = AVASecret.getValue("ascendion_xray_client_secret")
             xray_base_url = (
@@ -250,11 +250,11 @@ class XrayJiraCompleteTraceabilityTool(BaseTool):
         _missing = [
             key
             for key, value in (
-                ("api_key", api_key),
-                ("user_email", user_email),
-                ("jira_base_url", jira_base_url),
-                ("xray_client_id", xray_client_id),
-                ("xray_client_secret", xray_client_secret),
+                ("atlassian_sa_api_key", api_key),
+                ("id", user_email),
+                ("base_url", jira_base_url),
+                ("ascendion_xray_client_id", xray_client_id),
+                ("ascendion_xray_client_secret", xray_client_secret),
             )
             if not value
         ]

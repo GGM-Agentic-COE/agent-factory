@@ -21,18 +21,19 @@ interface:
       description: >
         Dictionary with the following fields:
           key          (string, required unless 'keys' is set) - single Jira issue key, e.g. 'PROJ-101'.
-          keys         (array[string], required unless 'key' is set) - list of Jira issue keys.
+          keys         (array[string], required unless 'key' is set) - list of Jira issue keys (takes precedence over 'key' when non-empty).
           maxDepth     (integer, optional, default 5) - maximum child levels to recurse; set to 0 for root-only.
           includeChildren (boolean, optional, default true) - set to false to skip child traversal entirely.
           baseUrl      (string, optional) - overrides base_url from AVASecret. Trailing '/' is stripped.
           userEmail    (string, optional) - overrides id from AVASecret.
-          apiToken     (string, optional) - overrides atlassian_sa_api_key from AVASecret and JIRA_API_TOKEN env var.
+          apiToken     (string, optional) - overrides atlassian_sa_api_key from AVASecret.
         A bare key string, comma-separated string, JSON string, or list is coerced to a dict automatically.
         A payload wrapped in a second inputJSON key results in a Fatal error.
   returns:
     type: string
     description: >
-      JSON string. A single object when 'key' is used (one issue); a JSON array when 'keys' is used.
+      JSON string. A single object when 'key' is used (including a coerced bare key string with no comma);
+      a JSON array when 'keys' is used (including a coerced list or comma-separated string).
       Each issue node follows this fixed schema:
         issue_id            (string)  - Jira key, e.g. 'PROJ-101'
         title               (string)  - issue summary
@@ -46,7 +47,8 @@ interface:
         child_work_item_ids (array)   - flat list of direct child keys
         children            (array)   - recursive nodes following the same schema
       An issue that cannot be fetched returns { "issue_id": "<KEY>", "error": "HTTP <status>", "detail": "<body>" }.
-      On fatal failure: "Fatal error: provide 'key' (string) or 'keys' (list).",
+      On fatal failure: "Error retrieving secrets from AVASecret: <detail>",
+                        "Fatal error: provide 'key' (string) or 'keys' (list).",
                         "Fatal error (network): <detail>", or "Fatal error: <detail>".
 credentials:
   source: avasecret
@@ -73,9 +75,10 @@ identity:
     method: org-from-context
     vault_path_template: "/secrets/{org_id}/jira"
 resilience:
-  timeout_seconds: 30
-  retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
-  circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
+  timeout_seconds: none
+  retry: none
+  circuit_breaker: none
+  concurrency: sequential
 security:
   input_validation: >
     Pydantic field_validator coerces inputJSON to a dict from string/list/JSON-string inputs.

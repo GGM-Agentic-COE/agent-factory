@@ -28,7 +28,7 @@ interface:
             issueType      (string, optional) - overrides the top-level issue type.
             SourceIssueId  (string, optional) - overrides the top-level source issue key.
             label          (array[string], optional) - sent as Jira labels; label[0] is the logical ID used for cross-linking.
-        No parent field is sent, so sub-task issue types are not supported. An apiToken field is not read; the token always comes from atlassian_sa_api_key via AVASecret (or JIRA_API_TOKEN env var).
+        No parent field is sent, so sub-task issue types are not supported. An apiToken field is not read; the token always comes from atlassian_sa_api_key via AVASecret.
         The payload must be passed as inputJSON itself; a nested {"inputJSON": {...}} wrapper results in an empty string.
   returns:
     type: string
@@ -39,8 +39,9 @@ interface:
       "Failed: <summary> → HTTP <status> | Detail: <response body>",
       "Failed: <summary> → no issueType supplied in payload", "Failed: <summary> → no SourceIssueId supplied in payload"
       or "Failed: <summary> → <exception> | Detail: <response body | No response received>".
-      An empty string when 'issues' is empty. Any other exception (e.g. missing summary or description)
-      returns a single "Fatal error: <detail>" and discards the result lines collected so far.
+      An empty string when 'issues' is empty. Secret errors return "Error retrieving secrets from AVASecret: <detail>".
+      Any other exception (e.g. missing summary or description) returns a single "Fatal error: <detail>"
+      and discards the result lines collected so far.
 credentials:
   source: avasecret
   backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
@@ -65,9 +66,10 @@ identity:
     method: org-from-context
     vault_path_template: "/secrets/{org_id}/jira"
 resilience:
-  timeout_seconds: 30
-  retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
-  circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
+  timeout_seconds: none
+  retry: none
+  circuit_breaker: none
+  concurrency: sequential
 security:
   input_validation: "Pydantic requires inputJSON to be a dict; issueType and SourceIssueId must resolve per issue or that issue is skipped with a Failed line; summary/description presence is only enforced by the KeyError that ends the run"
   output_sanitization: "Jira HTTP status and raw response body returned on per-issue create or link failure; other exceptions returned as a 'Fatal error' string with the exception text"

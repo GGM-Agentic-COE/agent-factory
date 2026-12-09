@@ -1,4 +1,3 @@
-import os
 import re
 import requests
 from typing import Any, Type, Dict, List, Optional
@@ -9,12 +8,12 @@ import AVASecret
 
 
 # ============================================================================
-# CONFIGURATION  --  Jira connection values are read from AVASecret
+# CONFIGURATION -- Jira connection values are read from AVASecret
 # ============================================================================
-JIRA_BASE_URL     = None                     # from AVASecret
-JIRA_USER_EMAIL   = None                           # from AVASecret
-JIRA_API_TOKEN    = None                      # from AVASecret
-DEFAULT_LINK_TYPE  = "Relates"                                  # Jira link type used to relate a Task to its IssueID
+JIRA_BASE_URL = None    # from AVASecret
+JIRA_USER_EMAIL = None  # from AVASecret
+JIRA_API_TOKEN = None   # from AVASecret
+DEFAULT_LINK_TYPE = "Relates"  # Jira link type used to relate an issue to its SourceIssueId
 # ============================================================================
 
 
@@ -24,7 +23,7 @@ class JiraTasksUploaderSchema(BaseModel):
 
 class JiraTasksUploader(BaseTool):
     name: str = "Jira Tasks Uploader"
-    description: str = "Creates Jira issues of the issueType given in the payload and links each one to the IssueID given by IssueID as a related issue"
+    description: str = "Creates Jira issues of the issueType given in the payload and links each one to the source issue given by SourceIssueId as a related issue"
     args_schema: Type[BaseModel] = JiraTasksUploaderSchema
     base_url: str = JIRA_BASE_URL
     post_url: str = ""
@@ -130,9 +129,9 @@ class JiraTasksUploader(BaseTool):
         global JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN
         # Secrets retrieved via AVASecret
         try:
-            JIRA_BASE_URL   = AVASecret.getValue("base_url")
+            JIRA_BASE_URL = AVASecret.getValue("base_url")
             JIRA_USER_EMAIL = AVASecret.getValue("id")
-            JIRA_API_TOKEN  = AVASecret.getValue("atlassian_sa_api_key")
+            JIRA_API_TOKEN = AVASecret.getValue("atlassian_sa_api_key")
         except Exception as e:
             return f"Error retrieving secrets from AVASecret: {str(e)}"
 
@@ -144,7 +143,7 @@ class JiraTasksUploader(BaseTool):
             self.post_url = base_url + "/rest/api/3/issue"
             self.link_url = base_url + "/rest/api/3/issueLink"
             jira_user = inputJSON.get("userEmail") or JIRA_USER_EMAIL
-            jira_token = JIRA_API_TOKEN or os.environ.get("JIRA_API_TOKEN", "")
+            jira_token = JIRA_API_TOKEN
             headers = {"Content-Type": "application/json", "Accept": "application/json"}
             auth = HTTPBasicAuth(jira_user, jira_token)
             project_key = inputJSON.get("projectKey")

@@ -218,11 +218,10 @@ security:
   credentials:
     source: avasecret
     backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
-    access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+    access_method: "AVASecret.getValue(<key>) inside _load_credentials() (called by _run()), using the pod identity"
     bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
-    fields_used: [atlassian_sa_api_key, id, base_url, jira_base_url, ascendion_xray_client_id, ascendion_xray_client_secret, xray_base_url]
+    fields_used: [atlassian_sa_api_key, id, base_url, ascendion_xray_client_id, ascendion_xray_client_secret, xray_base_url]
     input_credentials_accepted: false
-    jira_base_url_fallback: "base_url is used when set; otherwise jira_base_url."
     optional_secret_keys:
       - xray_base_url
     xray_base_url_default: "DEFAULT_XRAY_BASE_URL in code"

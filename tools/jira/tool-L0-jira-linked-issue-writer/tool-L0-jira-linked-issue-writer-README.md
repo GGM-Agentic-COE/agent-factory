@@ -3,20 +3,24 @@
 ## 1. Summary
 
 You give the tool a Jira project key, an issue type, a source issue key (SourceIssueId) and a list of issues, each with a summary and a description. It creates the issues one by one, converting each description into Jira's rich-text format, then links every created issue to its SourceIssueId with an issue link (default Relates), so it appears under **Related issues** on that source issue. It returns one line per issue with the new Jira key and link status, or the failure reason.
-**Key points** (details in [Section 6](#6-nuances)):
-- issueType and SourceIssueId are not hard-coded. Each must be supplied in the payload, at the top level or per issue; an issue without either is skipped ([6.2](#62-issuetype-and-sourceissueid-must-be-supplied)).
-- Issues are linked, not parented. No parent field is sent, so any issue type can be related to any source issue, e.g. a Task to a Feature ([6.3](#63-linking-to-the-source-issue)).
-- The payload must be passed as inputJSON itself; an extra inputJSON wrapper returns an empty string ([6.7](#67-payload-shape)).
-- A missing summary or description stops the whole run and hides results for issues already created; nothing is rolled back ([6.6](#66-partial-failure-and-re-runs)).
+
+**Key points** (details in Section 6):
+
+- issueType and SourceIssueId are not hard-coded. Each must be supplied in the payload, at the top level or per issue; an issue without either is skipped (6.2).
+- Issues are linked, not parented. No parent field is sent, so any issue type can be related to any source issue, e.g. a Task to a Feature (6.3).
+- The payload must be passed as inputJSON itself; an extra inputJSON wrapper returns an empty string (6.7).
+- A missing summary or description stops the whole run and hides results for issues already created; nothing is rolled back (6.6).
+
+---
 
 ## 2. How to use
 
-### 2.1 Calling the tool in aava
+### 2.1 Calling the tool in AAVA
 
 _These are sample values. Enter actual values to run tool in AAVA_
 
-
 **inputJSON**
+
 ```json
 {
   "projectKey": "PROJ",
@@ -44,11 +48,13 @@ _These are sample values. Enter actual values to run tool in AAVA_
   ]
 }
 ```
-baseUrl and userEmail are omitted from the example. Leave them out so the values from AWS Secrets Manager are used. linkType can also be omitted; it defaults to Relates.
+
+baseUrl and userEmail are omitted from the example. Leave them out so the values from AVASecret (AWS Secrets Manager or Azure Key Vault) are used. linkType can also be omitted; it defaults to Relates.
 
 ### 2.2 Calling the tool in an agent
 
-issues changes on every call and is usually content the agent has just evaluated or drafted. projectKey and issueType are normally fixed for the workflow run. SourceIssueId is set per issue when one call covers several source issues, or once at the top level when all issues relate to the same one. The Jira site and credentials come from AWS Secrets Manager.
+issues changes on every call and is usually content the agent has just evaluated or drafted. projectKey and issueType are normally fixed for the workflow run. SourceIssueId is set per issue when one call covers several source issues, or once at the top level when all issues relate to the same one. The Jira site and credentials come from AVASecret (AWS Secrets Manager or Azure Key Vault).
+
 ```
 inputJSON = {
   "projectKey": "{{project_key}}",
@@ -56,6 +62,8 @@ inputJSON = {
   "issues": {{issues_with_SourceIssueId}}
 }
 ```
+
+---
 
 ## 3. Parameters
 
@@ -65,15 +73,17 @@ inputJSON = {
 | inputJSON.projectKey | str | ✓ | Jira project key, e.g. PROJ. Not enforced by the schema, but there is no fallback; without it Jira rejects every issue. |
 | inputJSON.issueType | str | ✓\* | Issue type name for every issue, e.g. Task or a custom type such as Test Scenario. No default. Must exist in the project. \*Required unless every issue sets its own issueType. |
 | inputJSON.SourceIssueId | str | ✓\* | Real Jira key of the issue every created issue is linked to, e.g. PROJ-12. No default. Case-sensitive key name. \*Required unless every issue sets its own SourceIssueId. |
-| inputJSON.linkType | str |  | Name of the Jira issue link type used for the link. Default Relates. Must exist on the Jira site. |
-| inputJSON.issues | List\[Dict\] |  | Issues to create, in order. Default \[\] (nothing is created and an empty string is returned). |
+| inputJSON.linkType | str | | Name of the Jira issue link type used for the link. Default Relates. Must exist on the Jira site. |
+| inputJSON.issues | List\[Dict\] | | Issues to create, in order. Default \[\] (nothing is created and an empty string is returned). |
 | inputJSON.issues\[\].summary | str | ✓ | Issue title. |
-| inputJSON.issues\[\].description | str or Dict | ✓ | Text with -  bullets, \*\*bold\*\*, \*italic\*; or a dict rendered as headed sections (see [6.5](#65-description-formatting)). |
-| inputJSON.issues\[\].issueType | str |  | Overrides the top-level issueType for this issue. |
-| inputJSON.issues\[\].SourceIssueId | str |  | Overrides the top-level SourceIssueId for this issue. |
-| inputJSON.issues\[\].label | List\[str\] |  | Jira labels for the issue (no spaces). label\[0\] is also the logical ID used for cross-links (see [6.4](#64-order-and-logical-ids)). Default \[\]. |
-| inputJSON.baseUrl | str |  | Jira site URL, e.g. https://\<your-domain\>.atlassian.net. Overrides base\_url from the secret. A trailing / is removed. |
-| inputJSON.userEmail | str |  | Atlassian account email. Overrides id from the secret. |
+| inputJSON.issues\[\].description | str or Dict | ✓ | Text with - bullets, \*\*bold\*\*, \*italic\*; or a dict rendered as headed sections (see 6.5). |
+| inputJSON.issues\[\].issueType | str | | Overrides the top-level issueType for this issue. |
+| inputJSON.issues\[\].SourceIssueId | str | | Overrides the top-level SourceIssueId for this issue. |
+| inputJSON.issues\[\].label | List\[str\] | | Jira labels for the issue (no spaces). label\[0\] is also the logical ID used for cross-links (see 6.4). Default \[\]. |
+| inputJSON.baseUrl | str | | Jira site URL, e.g. https://\<your-domain\>.atlassian.net. Overrides base\_url from the secret. A trailing / is removed. |
+| inputJSON.userEmail | str | | Atlassian account email. Overrides id from the secret. |
+
+---
 
 ## 4. Secrets & configuration
 
@@ -85,25 +95,21 @@ Credentials are read at run time with **AVASecret**, the AAVA platform's built-i
 | `id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
 | `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. It cannot be passed in the input. |
 
-**Other configuration**
-
-| Value | Description |
-|-------|-------------|
-| `JIRA_API_TOKEN` environment variable | Read from the pod environment as a fallback when the `atlassian_sa_api_key` value is empty. |
-| `DEFAULT_LINK_TYPE` | Set in code as a module constant. Defaults to `Relates`; used when the payload does not set `linkType`. |
+---
 
 ## 5. Import modules required
 
 | Module | Package | Used for |
 |---|---|---|
-| os | stdlib | JIRA\_API\_TOKEN environment fallback |
 | re | stdlib | Heading formatting and logical-ID matching |
 | requests | requests | Jira REST calls |
 | requests.auth | requests | HTTPBasicAuth |
 | typing | stdlib | Type hints |
-| pydantic | pydantic | Input schema (BaseModel, Field) |
+| pydantic | pydantic | Input schema (BaseModel, Field; field\_validator imported at module level) |
 | crewai.tools | crewai | BaseTool base class |
 | `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
+
+---
 
 ## 6. Nuances
 
@@ -125,7 +131,7 @@ Issues are created strictly in list order. When an issue is created, its label\[
 
 ### 6.5 Description formatting
 
-A string description is split into lines. Lines starting with -  become a bullet list; every other non-empty line becomes its own paragraph; blank lines are dropped. Inside a line, \*\*text\*\* is bold and \*text\* is italic. Headings, numbered lists, links, tables and code blocks are not converted and appear as literal text. A dict description becomes one section per key: the key is turned into a bold heading with only its first letter capitalised (Expected Result becomes "Expected result", expectedResult becomes "Expected result"), list values become bullets and nested dicts become key: value lines. **Do:** send plain lines with -  bullets and bold or italic only, and avoid stray \* characters, which can turn following text italic.
+A string description is split into lines. Lines starting with - become a bullet list; every other non-empty line becomes its own paragraph; blank lines are dropped. Inside a line, \*\*text\*\* is bold and \*text\* is italic. Headings, numbered lists, links, tables and code blocks are not converted and appear as literal text. A dict description becomes one section per key: the key is turned into a bold heading with only its first letter capitalised (Expected Result becomes "Expected result", expectedResult becomes "Expected result"), list values become bullets and nested dicts become key: value lines. **Do:** send plain lines with - bullets and bold or italic only, and avoid stray \* characters, which can turn following text italic.
 
 ### 6.6 Partial failure and re-runs
 
@@ -135,19 +141,22 @@ If Jira rejects an issue or the request fails, that issue gets a Failed: line an
 
 The tool reads projectKey, issueType, SourceIssueId and issues directly from inputJSON. If the payload is wrapped again, e.g. {"inputJSON": {...}}, the tool finds no issues and returns an empty string with no error. **Do:** pass the payload object itself as inputJSON.
 
+---
+
 ## 7. Appendix
 
 ### 7.1 API workflow
 
 | Step | API call | Purpose |
 |---|---|---|
-| 1 | secretsmanager:GetSecretValue (once, at module import) | Read base\_url, id and api\_key |
+| 1 | `AVASecret.getValue("<key>")` (once per call, inside `_run()`) | Read base\_url, id and atlassian\_sa\_api\_key |
 | 2 | POST {base\_url}/rest/api/3/issue (once per issue, in order) | Create the issue with project, summary, issue type, labels and ADF description |
 | 3 | POST {base\_url}/rest/api/3/issueLink (once per successfully created issue) | Link the new issue to SourceIssueId using linkType |
 
 ### 7.2 Returns
 
 **Success**
+
 ```
 <issueType> created: <KEY> | Linked to <SourceIssueId> (<linkType>)
 <issueType> created: <KEY> | Link to <SourceIssueId> failed → HTTP <status> | Detail: <Jira response body>
@@ -155,19 +164,24 @@ Failed: <summary> → HTTP <status> | Detail: <Jira response body>
 Failed: <summary> → no issueType supplied in payload
 Failed: <summary> → no SourceIssueId supplied in payload
 ```
+
 One line per issue, in input order. An empty issues list returns an empty string.
+
 **Error**
+
 ```
+Error retrieving secrets from AVASecret: <detail>
 Failed: <summary> → <exception> | Detail: <Jira response body | No response received>
 Fatal error: <detail>
 ```
 
 | Error | Cause | Fix |
 |---|---|---|
+| Error retrieving secrets from AVASecret: \<detail\> | `AVASecret.getValue(...)` raised an exception inside `_run()` | Check `AAVA_SECRETS_BUNDLE_NAME`, the pod identity permissions and the secret keys in the bundle |
 | Failed: \<summary\> → no issueType supplied in payload | Neither the issue nor the payload sets issueType | Add issueType at the top level or on the issue |
 | Failed: \<summary\> → no SourceIssueId supplied in payload | Neither the issue nor the payload sets SourceIssueId, or the key is spelled differently | Add SourceIssueId, spelled exactly, at the top level or on the issue |
 | Failed: \<summary\> → HTTP 400 \| Detail: ... | Missing or wrong projectKey, issue type not in the project, sub-task type, required custom fields, Description or Labels not on the create screen, or a label with spaces | Read the Jira detail and correct the payload or the project's issue type configuration |
-| Failed: \<summary\> → HTTP 401 \| Detail: ... | Wrong email or API token | Check id and api\_key in the secret |
+| Failed: \<summary\> → HTTP 401 \| Detail: ... | Wrong email or API token | Check id and atlassian\_sa\_api\_key in the secret |
 | Failed: \<summary\> → HTTP 403 \| Detail: ... | Account lacks create permission in the project | Grant "Create issues" in the project |
 | \<issueType\> created: \<KEY\> \| Link to \<SourceIssueId\> failed → HTTP 400 / 404 \| Detail: ... | Unknown linkType, or SourceIssueId does not exist or is not visible | Check the link type name and the source key; link the issue manually |
 | \<issueType\> created: \<KEY\> \| Link to \<SourceIssueId\> failed → HTTP 403 \| Detail: ... | Account lacks "Link issues" permission | Grant "Link issues" in the project |
@@ -175,9 +189,9 @@ Fatal error: <detail>
 | Fatal error: 'summary' / Fatal error: 'description' | An issue is missing that field; the run stops | Add the field to every issue |
 | Fatal error: \<detail\> | Any other exception, e.g. issues is not a list of dicts | Check the payload shape |
 | Empty string | issues is empty or missing, often because the payload was wrapped in an extra inputJSON key | Pass the payload object itself as inputJSON |
-| RuntimeError: Error retrieving secret: \<detail\> / RuntimeError: Unexpected error: \<detail\> | Secret could not be read when the module was imported; the tool does not load | Check SECRET\_NAME, the region, the Pod Identity association and secretsmanager:GetSecretValue |
 
 ### 7.3 Known limitations
+
 - Create-and-link only. It cannot update, transition, comment on, unlink or delete issues.
 - Sets only project, summary, issue type, labels and description, plus one issue link. No parent, priority, assignee, components, due date, fix version or custom fields.
 - Cannot create sub-task issue types, because no parent is sent.
@@ -185,13 +199,14 @@ Fatal error: <detail>
 - Each issue links to exactly one source issue; SourceIssueId cannot reference a logical ID from the same call.
 - If the link fails, the created issue is not rolled back.
 - The API token cannot be supplied in the input.
-- Description conversion covers paragraphs, -  bullets, bold and italic only.
+- Description conversion covers paragraphs, - bullets, bold and italic only.
 
 ### 7.4 Security & resilience
 
 **Security**
-- Jira credentials are read from AWS Secrets Manager through Pod Identity; none are stored in code. They are read once when the module is imported.
-- baseUrl and userEmail in the input override the secret. If baseUrl is overridden, the stored API token is sent to that URL.
+
+- Jira credentials are read on each call inside `_run()` via `AVASecret` (AWS Secrets Manager or Azure Key Vault using the pod's own identity); none are stored in code.
+- baseUrl and userEmail in the input override the secret. If baseUrl is overridden, the stored `atlassian_sa_api_key` is sent to that URL.
 - The tool prints the HTTP status and full Jira response body to stdout for every create and link call. Credentials are not printed. Failure lines include the raw Jira response body.
 
 **Resilience**
