@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "L0-design-user-journey-mapper-evaluator-output-schema-v1.0",
+  "$id": "L0-user-journey-mapper-evaluator-output-schema-v1.0",
   "title": "UserJourneysEvaluatorItems",
-  "description": "Shape of content.items for L0-design-user-journey-mapper-evaluator: the generator's items with fixes applied (validated by ../L0-design-user-journey-mapper/output_schema.json) plus items.evaluation, validated here. Rules: (1) approved means no findings and no fixes; (2) fixed_and_approved means every finding has a fix; (3) every fix names a finding; (4) a preview run publishes no chunks; (5) a check not performed cannot be approved.",
+  "description": "Shape of content.items for L0-user-journey-mapper-evaluator: the generator's items with fixes applied (validated by ../L0-user-journey-mapper/output_schema.json) plus items.evaluation, validated here. Rules: (1) approved means no findings and no fixes; (2) fixed_and_approved means every finding has a fix; (3) every fix names a finding; (4) a preview run publishes no chunks; (5) a check not performed cannot be approved.",
   "type": "object",
   "required": ["document_control", "personas", "journeys", "steps", "screens", "coverage", "acceptance_coverage", "open_items", "evaluation"],
   "properties": {

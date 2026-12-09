@@ -2,13 +2,13 @@
 spec_version: "1.0"
 artifact_type: agent
 metadata:
-  name: L0-design-ux-wireframe-evaluator
+  name: L0-ux-wireframe-evaluator
   version: "1.0.0"
   layer: L0
   phase: design
   owner: agentic-ai-coe
   created: "2026-12-02"
-  regime_step: "Phase 4 — design, step 2b, ONE RUN PER FEATURE, immediately after L0-design-ux-wireframe. Workflow gate: qg-L0-ux-completeness"
+  regime_step: "Phase 4 — design, step 2b, ONE RUN PER FEATURE, immediately after L0-ux-wireframe. Workflow gate: qg-L0-ux-completeness"
 
 purpose:
   description: "Independently re-verifies ONE feature's tab in the product's wireframes.html and its summary — every other tab unchanged against the file it was merged into, the tab's sections against the screens the feature's published journeys define and reuse, each screen's states against its inventory row, every class against the design system, every link, every input's label, the design tasks against Jira, and the summary and annotation strips against the prototype — none accepted on the generator's self-check. Fixes what is mechanically recoverable, publishes the summary to Confluence, merges a corrected tab into a copy of the product file beside the draft when it changed (the next feature builds on that copy), and embeds the feature's design and frontend tasks in the page as Jira issue macros, so each task links back to it without a Jira write."
@@ -17,16 +17,16 @@ purpose:
   business_value: "A frame missing a state, a screen drawn that the journeys never defined, a class the design system doesn't have, a broken link or an annotation strip missing its frontend task are invisible to the generator's own check and land directly in a developer's build. This agent catches them before the UX Lead and Product Owner gates, and puts the reviewed screens in front of the people who build them."
 
 prompt:
-  ref: "prompts/L0-design-ux-wireframe-evaluator/instructions.md"
+  ref: "prompts/L0-ux-wireframe-evaluator/instructions.md"
   version: "1.0.0"
-  description: "Scores against L0-design-ux-wireframe/evaluation.md (read from GitHub); independently rebuilds the section, state, class, link, task and component sets from the journeys, the design system and Jira, compares each with both files, fixes mechanical gaps, escalates the rest, and publishes."
+  description: "Scores against L0-ux-wireframe/evaluation.md (read from GitHub); independently rebuilds the section, state, class, link, task and component sets from the journeys, the design system and Jira, compares each with both files, fixes mechanical gaps, escalates the rest, and publishes."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-design-ux-wireframe, L0-design-user-journey-mapper-evaluator]
+    accepts_from_agents: [L0-ux-wireframe, L0-user-journey-mapper-evaluator]
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
@@ -34,20 +34,20 @@ contract:
     required_parameters:
       rubric_repo: { type: string, description: "GitHub repository holding the rubric" }
       rubric_branch: { type: string, description: "Branch, e.g. main" }
-      wireframe_rubric_folder: { type: string, description: "Folder holding L0-design-ux-wireframe's evaluation.md, e.g. '3. design-and-architecture/wireframes/L0-design-ux-wireframe'" }
+      wireframe_rubric_folder: { type: string, description: "Folder holding L0-ux-wireframe's evaluation.md, e.g. '3. design-and-architecture/wireframes/L0-ux-wireframe'" }
       design_system_repo: { type: string, description: "The design system KB's repository (the same one the generator read)" }
       design_system_branch: { type: string, description: "Branch of design_system_repo" }
       design_system_folder: { type: string, description: "Folder holding design-system.md" }
       confluence_space_key: { type: string, description: "Space the summary is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) names the S3 folder; the feature's journeys are required by any route.
     optional_parameters:
-      generator_output: { type: object, description: "L0-design-ux-wireframe's JSON output: the S3 folder and file names, the feature, the items to correct" }
+      generator_output: { type: object, description: "L0-ux-wireframe's JSON output: the S3 folder and file names, the feature, the items to correct" }
       journeys_output: { type: object, description: "The journey evaluator's output for the feature" }
       journeys_page_id: { type: string, description: "Confluence page id of <Product>-user-journeys-<feature id>; a leading P is dropped. Not needed in a workflow: absent, the page in the generator's document_control.journeys_source is read" }
       task_keys: { type: array, description: "The feature's design and frontend task keys; absent → found from the feature's Jira key" }
 
   output:
-    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-design-ux-wireframe/output_schema.json
+    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-ux-wireframe/output_schema.json
 
 context:
   knowledge_bases: []

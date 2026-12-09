@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "L0-design-ux-wireframe-evaluator-output-schema-v1.0",
+  "$id": "L0-ux-wireframe-evaluator-output-schema-v1.0",
   "title": "WireframesEvaluatorItems",
-  "description": "Shape of content.items for L0-design-ux-wireframe-evaluator: the generator's items with fixes applied (validated by ../L0-design-ux-wireframe/output_schema.json); the checks cover the feature's tab in the product's wireframes.html, plus other_tabs_changed and head_changed against the file the tab was merged into plus items.evaluation, validated here. Rules: (1) approved means no findings and no fixes; (2) fixed_and_approved means every finding has a fix; (3) every fix names a finding and the file it changed; (4) a preview run publishes nothing, so no task key is embedded; (5) a check not performed cannot be approved.",
+  "description": "Shape of content.items for L0-ux-wireframe-evaluator: the generator's items with fixes applied (validated by ../L0-ux-wireframe/output_schema.json); the checks cover the feature's tab in the product's wireframes.html, plus other_tabs_changed and head_changed against the file the tab was merged into plus items.evaluation, validated here. Rules: (1) approved means no findings and no fixes; (2) fixed_and_approved means every finding has a fix; (3) every fix names a finding and the file it changed; (4) a preview run publishes nothing, so no task key is embedded; (5) a check not performed cannot be approved.",
   "type": "object",
   "required": [
     "document_control",

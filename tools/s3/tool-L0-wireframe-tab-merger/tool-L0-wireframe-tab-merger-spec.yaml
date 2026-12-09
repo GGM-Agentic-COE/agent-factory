@@ -64,7 +64,7 @@ identity:
   role: tool-executor
   invocable_by:
     roles: [orchestrator]
-    agents: [L0-design-ux-wireframe, L0-design-ux-wireframe-evaluator]
+    agents: [L0-ux-wireframe, L0-ux-wireframe-evaluator]
   permissions:
     operation: read-write
     platform: s3

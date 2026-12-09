@@ -2,13 +2,13 @@
 spec_version: "1.0"
 artifact_type: agent
 metadata:
-  name: L0-design-user-journey-mapper-evaluator
+  name: L0-user-journey-mapper-evaluator
   version: "1.0.0"
   layer: L0
   phase: design
   owner: agentic-ai-coe
   created: "2026-12-02"
-  regime_step: "Phase 4 — design, step 1b, ONE RUN PER FEATURE, immediately after L0-design-user-journey-mapper. Workflow gate: qg-L0-journey-coverage"
+  regime_step: "Phase 4 — design, step 1b, ONE RUN PER FEATURE, immediately after L0-user-journey-mapper. Workflow gate: qg-L0-journey-coverage"
 
 purpose:
   description: "Independently re-verifies ONE feature's user-journeys document by set membership — the feature's FRs (resolved from its Rn ids) against Section 6.1, its acceptance criteria against 6.2, every touchpoint cited by a step or path against the inventory, every Used by against the steps, every reused id against the defining feature's published journeys, every minted id against the feature's number, every blocking open item against the status line — none accepted on the generator's self-check. Fixes what is mechanically recoverable and publishes the evaluated document to Confluence."
@@ -17,16 +17,16 @@ purpose:
   business_value: "A dropped acceptance criterion, a screen whose Used by misses an error path, a reused screen that the earlier feature never defined, or an approval blocker missing from the status line are all schema-valid and invisible to the generator's own check. They decide what the wireframes draw and what later features reuse, so they are caught here, before the UX Lead and Product Owner gates."
 
 prompt:
-  ref: "prompts/L0-design-user-journey-mapper-evaluator/instructions.md"
+  ref: "prompts/L0-user-journey-mapper-evaluator/instructions.md"
   version: "1.0.0"
-  description: "Scores against L0-design-user-journey-mapper/evaluation.md (read from GitHub); independently resolves the feature's FRs and rebuilds the touchpoint, Used by, reuse, id and open-item sets, compares each with the document, fixes mechanical gaps, escalates the rest, and publishes."
+  description: "Scores against L0-user-journey-mapper/evaluation.md (read from GitHub); independently resolves the feature's FRs and rebuilds the touchpoint, Used by, reuse, id and open-item sets, compares each with the document, fixes mechanical gaps, escalates the rest, and publishes."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-design-user-journey-mapper]
+    accepts_from_agents: [L0-user-journey-mapper]
     accepts_direct_input: true   # the generator's JSON output, passed by the workflow
     accepts_file_upload:
       enabled: true
@@ -34,12 +34,12 @@ contract:
     required_parameters:
       rubric_repo: { type: string, description: "GitHub repository holding the rubric, e.g. GGM-Agentic-COE/agentic-sdlc-knowledge-bases" }
       rubric_branch: { type: string, description: "Branch, e.g. main" }
-      journeys_rubric_folder: { type: string, description: "Folder holding L0-design-user-journey-mapper's evaluation.md, e.g. '3. design-and-architecture/user-journeys/L0-design-user-journey-mapper'" }
+      journeys_rubric_folder: { type: string, description: "Folder holding L0-user-journey-mapper's evaluation.md, e.g. '3. design-and-architecture/user-journeys/L0-user-journey-mapper'" }
       confluence_space_key: { type: string, description: "Space the evaluated document is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) is also required in a workflow run: it names the S3 folder. Run alone, upload the document.
       # The feature (normally its Jira key in the generator items; features_output or an upload only if supplied) and the PRD (prd_output, an upload, or prd_page_id) are required by any route.
     optional_parameters:
-      generator_output: { type: object, description: "L0-design-user-journey-mapper's JSON output: the S3 folder and file name, the feature id, the items to correct" }
+      generator_output: { type: object, description: "L0-user-journey-mapper's JSON output: the S3 folder and file name, the feature id, the items to correct" }
       features_output: { type: object, description: "The feature backlog, to resolve the feature's Rn ids independently" }
       prd_output: { type: object, description: "Route 1 for the PRD" }
       prd_page_id: { type: string, description: "Route 3 for the PRD; a leading P is dropped" }
@@ -47,7 +47,7 @@ contract:
       journey_method_kb_page_id: { type: string, description: "kb-L0-ux-journey-mapping-standard, when not attached as knowledge" }
 
   output:
-    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-design-user-journey-mapper/output_schema.json
+    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-user-journey-mapper/output_schema.json
 
 context:
   knowledge_bases: []

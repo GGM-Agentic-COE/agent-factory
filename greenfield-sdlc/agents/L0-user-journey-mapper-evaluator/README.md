@@ -1,14 +1,14 @@
-# L0-design-user-journey-mapper-evaluator
+# L0-user-journey-mapper-evaluator
 
 > **Status: built, version 1.0.** `spec.yaml`, `output_schema.json`, `evaluation.md`,
-> `prompts/L0-design-user-journey-mapper-evaluator/instructions.md` and three examples exist. The examples were
+> `prompts/L0-user-journey-mapper-evaluator/instructions.md` and three examples exist. The examples were
 > produced by a script that implements the evaluator's checks (rules 2–6): it finds nothing in the clean F-01.1 and
 > F-01.4 documents, finds both defects seeded in the F-01.1 draft, and applying the two fixes reproduces the clean
 > document exactly. Both outputs validate against the generator's schema and this one. `golden/` is not built.
 
 ## Purpose
 
-Runs immediately after `L0-design-user-journey-mapper`, **once per feature**. It re-checks the feature's
+Runs immediately after `L0-user-journey-mapper`, **once per feature**. It re-checks the feature's
 `user-journeys-<feature id>.md` independently, fixes what is mechanical, and **publishes it to Confluence** as
 `<Product>-user-journeys-<feature id>`: the page the feature's wireframe and UI HLD runs, and later features that
 reuse its screens, read. The generator never publishes; this agent always does, including on escalation.

@@ -53,10 +53,10 @@ BACK STORY:
   return); this agent's own earlier runs (OPTIONAL: the earlier features'
   journeys, for reuse); L0-vision-statement-generator (OPTIONAL);
   L0-design-target-architect (OPTIONAL: experience components name the
-  apps). Downstream: L0-design-user-journey-mapper-evaluator reads the
+  apps). Downstream: L0-user-journey-mapper-evaluator reads the
   document from S3, evaluates and corrects it, and is the only agent that
   publishes it to Confluence, as <product>-user-journeys-<feature id>. Then
-  this feature's L0-design-ux-wireframe and L0-design-ui-hld runs.
+  this feature's L0-ux-wireframe and L0-ui-hld runs.
 
   Sources. Two KBs: kb-L0-ux-journey-mapping-standard (REQUIRED: UJ1–UJ12)
   and a use-case user-context KB (OPTIONAL). The Document Template is read
@@ -458,7 +458,7 @@ EXPECTED OUTPUT:
   content.type: "user_journeys"
 
   {
-    "agent_id": "L0-design-user-journey-mapper",
+    "agent_id": "L0-user-journey-mapper",
     "agent_version": "2.0.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid>",
@@ -492,7 +492,7 @@ EXPECTED OUTPUT:
           "content": "<empty string when saved to S3; the full document, verbatim, when not saved>",
           "storage": { "provider": "s3", "bucket": "<from reply>", "key": "<from reply, e.g. HarvestLink/wf-…/user-journeys-F-01.4.md>", "folder": "<from reply>", "size_bytes": 0, "uploaded_at": "<from reply>", "write_mode": "saved | failed | not_saved", "reason": "<null when saved>" },
           "description": "...",
-          "produced_by": "L0-design-user-journey-mapper"
+          "produced_by": "L0-user-journey-mapper"
         }
       ],
       "execution_summary": "• plain text bullets"

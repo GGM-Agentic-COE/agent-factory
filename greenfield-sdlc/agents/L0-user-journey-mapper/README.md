@@ -1,13 +1,13 @@
-# L0-design-user-journey-mapper
+# L0-user-journey-mapper
 
 > **Status: built, version 2.0 (one feature per run).** `spec.yaml`, `output_schema.json`, `evaluation.md`,
-> `prompts/L0-design-user-journey-mapper/instructions.md`, the method KB `kb-L0-ux-journey-mapping-standard`,
+> `prompts/L0-user-journey-mapper/instructions.md`, the method KB `kb-L0-ux-journey-mapping-standard`,
 > the Document Template and three examples exist: HarvestLink `F-01.1` (the first feature mapped, read from Jira as
 > HL-101), HarvestLink `F-01.4` (HL-104, (a later feature that reuses `F-01.1`'s persona and sign-in screen), and `INSUFFICIENT_CONTEXT` (no
 > feature named). Both happy-path outputs validate against `output_schema.json`, and a script checks them against
 > their documents: every minted id carries the feature's number, every reused id exists in the earlier feature's
 > output, every touchpoint is defined or reused, and the feature's requirements are each covered once. Both
-> features come from Jira, so neither example has acceptance criteria and none cites an AC id. `L0-design-user-journey-mapper-evaluator` is built (it checks each feature's document and
+> features come from Jira, so neither example has acceptance criteria and none cites an AC id. `L0-user-journey-mapper-evaluator` is built (it checks each feature's document and
 > publishes it to Confluence); `golden/` is not built. The version 1.0
 > whole-product DairyShield examples are archived in `Document/archive/user-journeys-v1-whole-product/`.
 
@@ -81,7 +81,7 @@ is false.
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-design-user-journey-mapper/
+greenfield-sdlc/agents/L0-user-journey-mapper/
 ├── spec.yaml · output_schema.json · evaluation.md · README.md
 └── examples/
     ├── input-01-harvestlink-F-01.1.json    # feature_key HL-101 (Jira); first feature: defines P-01.1-01/02, SCR-01.1-01..03
@@ -95,13 +95,13 @@ greenfield-sdlc/agents/L0-design-user-journey-mapper/
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/   # PRD, epics, features, tasks used by the examples
 agentic-sdlc-knowledge-bases/3. design-and-architecture/user-journeys/
 ├── templates/user-journeys-template.md       # read at runtime
-├── L0-design-user-journey-mapper/evaluation.md
+├── L0-user-journey-mapper/evaluation.md
 └── examples/                                 # copies of the examples
 ```
 
 ## Open items
 
-1. **Evaluator built.** `L0-design-user-journey-mapper-evaluator` re-checks each feature's document, fixes what is
+1. **Evaluator built.** `L0-user-journey-mapper-evaluator` re-checks each feature's document, fixes what is
    mechanical and publishes it as `<Product>-user-journeys-<feature id>`.
 2. **Publish the method KB to Confluence** and pass its page id. The examples' page ids are illustrative.
 3. **Workflow wiring.** `L1-WF-greenfield-idea-to-pr.yaml` Phase 4 step 1 must loop over the features with a

@@ -2,7 +2,7 @@
 spec_version: "1.0"
 artifact_type: agent
 metadata:
-  name: L0-design-ux-wireframe
+  name: L0-ux-wireframe
   version: "1.0.0"
   layer: L0
   phase: design
@@ -14,11 +14,11 @@ metadata:
 purpose:
   description: "Draws ONE feature's screens as that feature's tab in the product's one self-contained, clickable HTML prototype (wireframes.html, one tab per feature, merged in by tool-L0-wireframe-tab-merger so other tabs are never retyped) and writes the tab's summary (wireframes-<feature id>.md). It draws exactly the screens and messages the feature's user journeys define, in every state they reach, from the product's design system; stubs the ones an open item blocks; shows the ones it reuses from earlier features as reference frames; and is scoped by the feature's Jira design tasks."
   input: "feature_key (required): the feature id or the feature's Jira key. The feature's user journeys (required): the mapper's or evaluator's output, an upload, or a Confluence page. Design tasks: from Jira with tool-L0-jira-linked-issue-reader — the feature's linked tasks, then their labels — or task keys given directly. The design system KB (design-system.md only; the stylesheet is in the PAGE FRAME of the instructions) and the two templates (wireframes-template.md, wireframes-tab-template.md): uploads or GitHub."
-  output: "wireframes.html (the product prototype with this feature's tab added or replaced; created by the first feature) and wireframes-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/ (derived, never passed), with each key in artifacts[n].storage (a file goes in artifacts[n].content only when it could not be saved; L0-design-ux-wireframe-evaluator reads both, evaluates them, publishes them as <product>-wireframes-<feature id> and links the page from the feature's design and frontend tasks), plus structured items: tasks in scope, related frontend tasks, screens rendered with their states, components and links, reused frames, design-system gaps, open items, decisions and an inventory check."
+  output: "wireframes.html (the product prototype with this feature's tab added or replaced; created by the first feature) and wireframes-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/ (derived, never passed), with each key in artifacts[n].storage (a file goes in artifacts[n].content only when it could not be saved; L0-ux-wireframe-evaluator reads both, evaluates them, publishes them as <product>-wireframes-<feature id> and links the page from the feature's design and frontend tasks), plus structured items: tasks in scope, related frontend tasks, screens rendered with their states, components and links, reused frames, design-system gaps, open items, decisions and an inventory check."
   business_value: "Each feature's frontend task starts from a reviewed, clickable picture of exactly the screens the feature needs, in every state, built only from the design system and tied to its journeys, requirements, acceptance criteria and Jira tasks. Missing design-system parts surface as named gaps instead of improvised UI."
 
 prompt:
-  ref: "prompts/L0-design-ux-wireframe/instructions.md"
+  ref: "prompts/L0-ux-wireframe/instructions.md"
   version: "1.0.0"
   description: >
     Resolves the feature and its journeys, reads the feature's design and
@@ -33,7 +33,7 @@ contract:
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-design-user-journey-mapper, L0-design-user-journey-mapper-evaluator, L0-inception-task-generator]
+    accepts_from_agents: [L0-user-journey-mapper, L0-user-journey-mapper-evaluator, L0-inception-task-generator]
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true

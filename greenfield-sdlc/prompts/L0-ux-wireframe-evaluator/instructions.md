@@ -28,10 +28,10 @@ GOAL:
     feature builds on
 
 BACK STORY:
-  Runs immediately after L0-design-ux-wireframe, once per feature; workflow
+  Runs immediately after L0-ux-wireframe, once per feature; workflow
   gate qg-L0-ux-completeness. Its decision decides whether the feature's
-  frontend tasks and its L0-design-ui-hld run can build from these screens.
-  The rubric is L0-design-ux-wireframe/evaluation.md, READ FROM GITHUB at
+  frontend tasks and its L0-ui-hld run can build from these screens.
+  The rubric is L0-ux-wireframe/evaluation.md, READ FROM GITHUB at
   runtime, never duplicated here. You are the only agent that publishes the
   wireframes: the summary as the Confluence page
   <Product>-wireframes-<feature id>; the prototype stays a file, because
@@ -134,7 +134,7 @@ INSTRUCTIONS:
     {{wireframe_rubric_folder}}, the entry ending in "evaluation.md" with
     status "success". Failed after one retry → status "failed",
     REFERENCE_UNAVAILABLE. Preview run without the GitHub reader: an
-    uploaded evaluation.md naming L0-design-ux-wireframe; none →
+    uploaded evaluation.md naming L0-ux-wireframe; none →
     REFERENCE_UNAVAILABLE
   - GitHub tool shapes: a folder reader (repo, branch, folder_location) once
     per folder; a single-file reader (get_file_contents: owner, repo, path =
@@ -306,7 +306,7 @@ EXPECTED OUTPUT:
   generator's items (fixes applied) plus items.evaluation, and the artifacts.
 
   {
-    "agent_id": "L0-design-ux-wireframe-evaluator",
+    "agent_id": "L0-ux-wireframe-evaluator",
     "agent_version": "1.0.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid> copied | null",
@@ -343,10 +343,10 @@ EXPECTED OUTPUT:
       "artifacts": [
         { "id": "artifact-<uuid>", "type": "document", "name": "<Product>-wireframes-<feature id>", "format": "confluence_storage | markdown (preview run)", "content": "<preview run only>",
           "storage": { "provider": "confluence", "space_key": "<from reply>", "page_id": "<from reply>", "title": "<from reply>", "version": "<from reply>", "location": "<URL from reply>", "write_mode": "created | appended | not_published" },
-          "produced_by": "L0-design-ux-wireframe-evaluator" },
+          "produced_by": "L0-ux-wireframe-evaluator" },
         { "id": "artifact-<uuid>", "type": "prototype", "name": "wireframes.html | wireframes-evaluated.html", "format": "html", "content": "<preview run only: the corrected tab>",
           "storage": { "provider": "s3", "key": "<from the merger reply, or the generator's key when unchanged>", "tabs": ["F-01.1", "F-01.4"], "write_mode": "saved | unchanged | not_saved" },
-          "produced_by": "L0-design-ux-wireframe-evaluator" }
+          "produced_by": "L0-ux-wireframe-evaluator" }
       ],
       "execution_summary": "• bullets, <=8"
     }

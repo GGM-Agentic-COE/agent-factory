@@ -2,7 +2,7 @@
 spec_version: "1.0"
 artifact_type: agent
 metadata:
-  name: L0-design-user-journey-mapper
+  name: L0-user-journey-mapper
   version: "2.0.0"
   layer: L0
   phase: design
@@ -15,11 +15,11 @@ metadata:
 purpose:
   description: "Writes user-journeys-<feature id>.md for ONE feature: the personas who use it (defined here, or reused from an earlier feature), the journeys that realise its requirements and acceptance criteria with steps, emotion and alternate and error paths, the closed list of screens (SCR-<n>-nn) and messages (MSG-<n>-nn) the feature adds, the screens it reuses from earlier features, its requirement and acceptance-criteria coverage, and the open items the journeys depend on. Ids are feature-scoped (P-01.4-01, J-01.4-01, SCR-01.4-01, UQ-01.4-01)."
   input: "feature_key (required): one feature, normally its Jira key, read with tool-L0-jira-linked-issue-reader (Jira is the feature's only stored copy; acceptance criteria are not available from it); a feature id only when the backlog is supplied directly or uploaded. prd.md (required): direct, upload or Confluence page. Earlier features' user-journeys documents or outputs (optional, for reuse): direct, upload or Confluence page ids. vision.md and target-architecture.md (optional). The method KB (and, optionally, a user-context KB) from attached knowledge or Confluence."
-  output: "user-journeys-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/user-journeys-<feature id>.md (derived, never passed), with the key in artifacts[0].storage (the document goes in artifacts[0].content only when it could not be saved; L0-design-user-journey-mapper-evaluator reads it, evaluates it and publishes it to Confluence as <product>-user-journeys-<feature id>), plus structured items: the feature block, personas defined and reused, journeys, steps, paths, screens and messages defined, touchpoints reused, requirement and acceptance coverage, open items and assumptions."
+  output: "user-journeys-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/user-journeys-<feature id>.md (derived, never passed), with the key in artifacts[0].storage (the document goes in artifacts[0].content only when it could not be saved; L0-user-journey-mapper-evaluator reads it, evaluates it and publishes it to Confluence as <product>-user-journeys-<feature id>), plus structured items: the feature block, personas defined and reused, journeys, steps, paths, screens and messages defined, touchpoints reused, requirement and acceptance coverage, open items and assumptions."
   business_value: "Each feature reaches its wireframes, UI design and tests with one closed list of the screens it adds, tied to its requirements and acceptance criteria, ready before the cycle that builds it. Shared personas and screens are defined once and reused, so features stay consistent without one product-wide document that every feature has to rewrite."
 
 prompt:
-  ref: "prompts/L0-design-user-journey-mapper/instructions.md"
+  ref: "prompts/L0-user-journey-mapper/instructions.md"
   version: "2.0.0"
   description: >
     Resolves one feature and its requirements (Rn by position), reuses the
@@ -36,7 +36,7 @@ contract:
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-prd-composer, L0-feature-decomposer, L0-jira-epic-formatter-and-uploader, L0-design-user-journey-mapper, L0-design-user-journey-mapper-evaluator, L0-vision-statement-generator, L0-design-target-architect]
+    accepts_from_agents: [L0-prd-composer, L0-feature-decomposer, L0-jira-epic-formatter-and-uploader, L0-user-journey-mapper, L0-user-journey-mapper-evaluator, L0-vision-statement-generator, L0-design-target-architect]
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true

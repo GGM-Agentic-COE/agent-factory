@@ -1,14 +1,14 @@
-# L0-design-ux-wireframe
+# L0-ux-wireframe
 
 > **Status: built, version 1.1 (one feature per run; one tabbed prototype per product).** `spec.yaml`, `output_schema.json`, `evaluation.md`,
-> `prompts/L0-design-ux-wireframe/instructions.md`, the two templates (`wireframes-template.md`,
+> `prompts/L0-ux-wireframe/instructions.md`, the two templates (`wireframes-template.md`,
 > `wireframes-tab-template.md`), the generic design system KB and three examples exist: HarvestLink `F-01.1` (first
 > feature; three screens drawn, the sign-in method a marked placeholder), HarvestLink `F-01.4` (scoped from Jira by its feature key; one reused reference frame) and
 > `INSUFFICIENT_CONTEXT` (another feature's journeys supplied). Both happy-path outputs validate against
 > `output_schema.json`, and a script checks them against their prototypes, summaries and the features' journeys:
 > one section per defined touchpoint, states equal to the inventory rows, stubs equal to the blocking open items,
 > components and task keys consistent between prototype and summary, every link resolving.
-> `L0-design-ux-wireframe-evaluator` is built; `golden/` is not built.
+> `L0-ux-wireframe-evaluator` is built; `golden/` is not built.
 
 ## Purpose
 
@@ -73,7 +73,7 @@ the summary as `<Product>-wireframes-<feature id>` and names the prototype of re
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-design-ux-wireframe/
+greenfield-sdlc/agents/L0-ux-wireframe/
 ├── spec.yaml · output_schema.json · evaluation.md · README.md
 └── examples/
     ├── input-01-harvestlink-F-01.1.json      # task_keys HL-111, HL-113 given; journeys uploaded
@@ -88,18 +88,18 @@ greenfield-sdlc/agents/L0-design-ux-wireframe/
 
 tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 
-greenfield-sdlc/prompts/L0-design-ux-wireframe/instructions.md
+greenfield-sdlc/prompts/L0-ux-wireframe/instructions.md
 agentic-sdlc-knowledge-bases: 3. design-and-architecture/design-system/generic/   # the generic design system
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
 agentic-sdlc-knowledge-bases/3. design-and-architecture/wireframes/
 ├── templates/wireframes-template.md, wireframes-tab-template.md   # read at runtime
-├── L0-design-ux-wireframe/evaluation.md                             # rubric copy the evaluator reads
+├── L0-ux-wireframe/evaluation.md                             # rubric copy the evaluator reads
 └── examples/                                                        # copies of the examples
 ```
 
 ## Open items
 
-1. **Evaluator built.** `L0-design-ux-wireframe-evaluator` re-checks both files, publishes the summary, saves a
+1. **Evaluator built.** `L0-ux-wireframe-evaluator` re-checks both files, publishes the summary, saves a
    corrected prototype when it changed, and links the page from the feature's tasks by embedding them as Jira issue
    macros on the page (no Jira write tool).
 2. **Product design systems.** The generic design system is the default. A product with its own adds

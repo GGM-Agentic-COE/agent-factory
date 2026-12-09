@@ -31,7 +31,7 @@ tab_label   = F-01.4 · Producer-attested allergen declarations
 
 ### 2.2 Calling the tool in an agent
 
-`L0-design-ux-wireframe` calls it once per run, from the second feature on. `source_key` is the prototype of record
+`L0-ux-wireframe` calls it once per run, from the second feature on. `source_key` is the prototype of record
 from the previous feature's wireframe evaluator output; `folder_name` is the run folder.
 
 ```

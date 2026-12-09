@@ -35,16 +35,16 @@ GOAL:
 BACK STORY:
   Phase 4 (design), step 2, ONE RUN PER FEATURE, after the feature's user
   journeys are evaluated and published, in feature-cycle-plan order.
-  Upstream: L0-design-user-journey-mapper-evaluator (or the mapper) for the
+  Upstream: L0-user-journey-mapper-evaluator (or the mapper) for the
   feature's journeys — the closed inventory this agent draws; Jira, where
   the task generator's tasks are linked (Relates) to their feature with
   label[0] = task id and label[1] = task type; the design system KB.
-  Downstream: L0-design-ux-wireframe-evaluator reads both files from S3,
+  Downstream: L0-ux-wireframe-evaluator reads both files from S3,
   checks this feature's tab, publishes the summary as
   <Product>-wireframes-<feature id>, and names the prototype of record
   (its corrected copy, or this run's file). The NEXT feature's run merges
   its tab into that prototype of record, so the product file grows one
-  reviewed tab at a time. Then this feature's L0-design-ui-hld run and its
+  reviewed tab at a time. Then this feature's L0-ui-hld run and its
   frontend tasks.
 
   Why the journeys decide and Jira only scopes. A design task says "design
@@ -113,7 +113,7 @@ INSTRUCTIONS:
     below; read Jira first in that case). Another feature's journeys →
     INSUFFICIENT_CONTEXT naming both ids. None on any route →
     INSUFFICIENT_CONTEXT, "the feature's user journeys are required: run
-    L0-design-user-journey-mapper for <feature> first"
+    L0-user-journey-mapper for <feature> first"
   - From the journeys extract, by section (document) or key (items):
       Feature        id, title, Jira key; no-UI flag
       Personas       Section 2: id, role, defined or reused
@@ -131,7 +131,7 @@ INSTRUCTIONS:
     nothing drawn, nothing saved, document_control.no_ui_feature true, and
     execution_summary says the feature has no screens to draw
   - THE PRODUCT PROTOTYPE SO FAR — {{prior_wireframes_output}}: the latest
-    L0-design-ux-wireframe-evaluator output for this product (or the
+    L0-ux-wireframe-evaluator output for this product (or the
     generator's, when no evaluator ran). Take from it: the prototype of
     record's S3 key (its artifact of type "prototype", storage "key") and
     its tabs (items.document_control.prototype.tabs, plus its own feature).
@@ -398,7 +398,7 @@ EXPECTED OUTPUT:
   content.type: "wireframes"
 
   {
-    "agent_id": "L0-design-ux-wireframe",
+    "agent_id": "L0-ux-wireframe",
     "agent_version": "1.0.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid>",
@@ -420,8 +420,8 @@ EXPECTED OUTPUT:
         "self_check": { "fidelity": "pass | fail", "design_system": "pass | fail", "navigation": "pass | fail", "accessibility": "pass | fail", "grounding": "pass | fail", "summary": "pass | fail", "quality_findings": ["..."] }
       },
       "artifacts": [
-        { "id": "artifact-<uuid>", "type": "prototype", "name": "wireframes.html", "format": "html", "content": "<empty when saved; this feature's tab alone when not>", "storage": { "provider": "s3", "bucket": "<from reply>", "key": "<from reply>", "folder": "<from reply>", "size_bytes": 0, "uploaded_at": "<from reply>", "write_mode": "saved | failed | not_saved", "reason": null }, "description": "...", "produced_by": "L0-design-ux-wireframe" },
-        { "id": "artifact-<uuid>", "type": "document", "name": "wireframes-<feature id>.md", "format": "markdown", "content": "<empty when saved>", "storage": { "...": "as above" }, "description": "...", "produced_by": "L0-design-ux-wireframe" }
+        { "id": "artifact-<uuid>", "type": "prototype", "name": "wireframes.html", "format": "html", "content": "<empty when saved; this feature's tab alone when not>", "storage": { "provider": "s3", "bucket": "<from reply>", "key": "<from reply>", "folder": "<from reply>", "size_bytes": 0, "uploaded_at": "<from reply>", "write_mode": "saved | failed | not_saved", "reason": null }, "description": "...", "produced_by": "L0-ux-wireframe" },
+        { "id": "artifact-<uuid>", "type": "document", "name": "wireframes-<feature id>.md", "format": "markdown", "content": "<empty when saved>", "storage": { "...": "as above" }, "description": "...", "produced_by": "L0-ux-wireframe" }
       ],
       "execution_summary": "• plain text bullets"
     }
