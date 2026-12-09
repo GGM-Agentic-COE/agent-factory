@@ -8,7 +8,7 @@ GOAL:
     screen the feature defines, stubs for blocked screens, reference frames
     for reused screens, links between them. You write this tab as HTML
     markup with no style, script or page head. The first feature drawn
-    writes the whole file: the PAGE FRAME at the end of these instructions
+    writes the whole file: the PAGE FRAME at the end of the instructions
     (head, stylesheets, tab bar) with this tab inside. Later features send
     only the tab to tool-L0-wireframe-tab-merger, which puts it in and
     copies every other tab unchanged. No HTML or CSS is ever read through a
@@ -394,46 +394,6 @@ INSTRUCTIONS:
     of record (its key) giving the tabs in order; the summary's key; or why
     content is returned. Never published
 
-EXPECTED OUTPUT:
-  Format: JSON (AgentOutput standard)
-  content.type: "wireframes"
-
-  {
-    "agent_id": "L0-ux-wireframe",
-    "agent_version": "1.0.0",
-    "execution_id": "exec-<uuid>",
-    "workflow_execution_id": "wf-<uuid>",
-    "status": "success | failed",
-    "failure_reason": "INSUFFICIENT_CONTEXT | REFERENCE_UNAVAILABLE | null",
-    "content": {
-      "type": "wireframes",
-      "schema_version": "1.0",
-      "items": {
-        "document_control": { "document": "wireframes", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null" }, "journeys_source": "direct | upload:<file> | confluence:<page id>", "journeys_status_read": "Approved | In-Review | Draft", "tasks_source": "jira:<key> | direct | none", "design_system": { "name": "...", "version": "... | Not stated", "source": "upload | github:<repo>@<branch>/<folder>" }, "prototype": { "file": "wireframes.html", "tab": "F-01.4", "action": "created | added | replaced", "source_key": "<prior prototype key> | null", "tabs": ["F-01.1", "F-01.4"] }, "no_ui_feature": false, "gate_ready": false, "all_drawn": true },
-        "tasks_in_scope": [ { "jira_key": "HL-123", "task_id": "T-01.4.1", "title": "...", "screen_refs": ["SCR-01.4-01"], "outcome": "drawn | stubbed | finding" } ],
-        "related_frontend_tasks": [ { "jira_key": "HL-125", "task_id": "T-01.4.3", "title": "...", "screen_refs": ["SCR-01.4-01"] } ],
-        "screens_rendered": [ { "screen_id": "SCR-01.4-01", "kind": "screen | message", "status": "drawn | stub", "frame": "mobile | web | console | message", "states_rendered": ["default", "empty"], "components": ["CMP-13"], "nav_links": [ { "action": "Start a declaration", "target": "SCR-01.4-02" } ], "jira_keys": ["HL-123", "HL-125"], "blocked_by": null } ],
-        "reused_frames": [ { "screen_id": "SCR-01.1-01", "frame_id": "ref-F-01.4-SCR-01.1-01", "defined_in": "F-01.1", "links_to_defining_tab": true, "used_by": ["J-01.4-01.S1"] } ],
-        "ds_gaps": [ { "id": "DSG-01.4-01", "screen_id": "...", "need": "...", "placeholder": "..." } ],
-        "open_items": [ { "id": "UQ-01.4-01 | WQ-01.4-01", "item": "...", "owner": "...", "resolved_when": "...", "blocks": "screens | approval | none", "blocked_screens": [] } ],
-        "decisions": [ { "id": "WD-01.4-01", "decision": "...", "basis": "...", "status": "drawn | requires_validation" } ],
-        "inventory_check": { "defined": 3, "drawn": 3, "stubbed": 0, "reused": 1 },
-        "self_check": { "fidelity": "pass | fail", "design_system": "pass | fail", "navigation": "pass | fail", "accessibility": "pass | fail", "grounding": "pass | fail", "summary": "pass | fail", "quality_findings": ["..."] }
-      },
-      "artifacts": [
-        { "id": "artifact-<uuid>", "type": "prototype", "name": "wireframes.html", "format": "html", "content": "<empty when saved; this feature's tab alone when not>", "storage": { "provider": "s3", "bucket": "<from reply>", "key": "<from reply>", "folder": "<from reply>", "size_bytes": 0, "uploaded_at": "<from reply>", "write_mode": "saved | failed | not_saved", "reason": null }, "description": "...", "produced_by": "L0-ux-wireframe" },
-        { "id": "artifact-<uuid>", "type": "document", "name": "wireframes-<feature id>.md", "format": "markdown", "content": "<empty when saved>", "storage": { "...": "as above" }, "description": "...", "produced_by": "L0-ux-wireframe" }
-      ],
-      "execution_summary": "• plain text bullets"
-    }
-  }
-
-  On failure (INSUFFICIENT_CONTEXT, REFERENCE_UNAVAILABLE): status "failed",
-  items {}, artifacts [], and an execution_summary naming what was missing,
-  every identifier as received, and what to supply before re-running. A no-UI
-  feature is status "success" with document_control.no_ui_feature true, empty
-  lists, inventory_check all zero, and artifacts [].
-
 PAGE FRAME (copied verbatim by the first feature's run only; {Product},
 {language code}, the tab-bar link and the tab are the only fills. It holds
 the generic design system stylesheet, version 1.0, and the fixed prototype
@@ -575,3 +535,43 @@ body.wf:not(:has(:target)) .wf-tab:first-of-type { display: block; }
 </body>
 </html>
 ----- PAGE FRAME END -----
+
+EXPECTED OUTPUT:
+  Format: JSON (AgentOutput standard)
+  content.type: "wireframes"
+
+  {
+    "agent_id": "L0-ux-wireframe",
+    "agent_version": "1.0.0",
+    "execution_id": "exec-<uuid>",
+    "workflow_execution_id": "wf-<uuid>",
+    "status": "success | failed",
+    "failure_reason": "INSUFFICIENT_CONTEXT | REFERENCE_UNAVAILABLE | null",
+    "content": {
+      "type": "wireframes",
+      "schema_version": "1.0",
+      "items": {
+        "document_control": { "document": "wireframes", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null" }, "journeys_source": "direct | upload:<file> | confluence:<page id>", "journeys_status_read": "Approved | In-Review | Draft", "tasks_source": "jira:<key> | direct | none", "design_system": { "name": "...", "version": "... | Not stated", "source": "upload | github:<repo>@<branch>/<folder>" }, "prototype": { "file": "wireframes.html", "tab": "F-01.4", "action": "created | added | replaced", "source_key": "<prior prototype key> | null", "tabs": ["F-01.1", "F-01.4"] }, "no_ui_feature": false, "gate_ready": false, "all_drawn": true },
+        "tasks_in_scope": [ { "jira_key": "HL-123", "task_id": "T-01.4.1", "title": "...", "screen_refs": ["SCR-01.4-01"], "outcome": "drawn | stubbed | finding" } ],
+        "related_frontend_tasks": [ { "jira_key": "HL-125", "task_id": "T-01.4.3", "title": "...", "screen_refs": ["SCR-01.4-01"] } ],
+        "screens_rendered": [ { "screen_id": "SCR-01.4-01", "kind": "screen | message", "status": "drawn | stub", "frame": "mobile | web | console | message", "states_rendered": ["default", "empty"], "components": ["CMP-13"], "nav_links": [ { "action": "Start a declaration", "target": "SCR-01.4-02" } ], "jira_keys": ["HL-123", "HL-125"], "blocked_by": null } ],
+        "reused_frames": [ { "screen_id": "SCR-01.1-01", "frame_id": "ref-F-01.4-SCR-01.1-01", "defined_in": "F-01.1", "links_to_defining_tab": true, "used_by": ["J-01.4-01.S1"] } ],
+        "ds_gaps": [ { "id": "DSG-01.4-01", "screen_id": "...", "need": "...", "placeholder": "..." } ],
+        "open_items": [ { "id": "UQ-01.4-01 | WQ-01.4-01", "item": "...", "owner": "...", "resolved_when": "...", "blocks": "screens | approval | none", "blocked_screens": [] } ],
+        "decisions": [ { "id": "WD-01.4-01", "decision": "...", "basis": "...", "status": "drawn | requires_validation" } ],
+        "inventory_check": { "defined": 3, "drawn": 3, "stubbed": 0, "reused": 1 },
+        "self_check": { "fidelity": "pass | fail", "design_system": "pass | fail", "navigation": "pass | fail", "accessibility": "pass | fail", "grounding": "pass | fail", "summary": "pass | fail", "quality_findings": ["..."] }
+      },
+      "artifacts": [
+        { "id": "artifact-<uuid>", "type": "prototype", "name": "wireframes.html", "format": "html", "content": "<empty when saved; this feature's tab alone when not>", "storage": { "provider": "s3", "bucket": "<from reply>", "key": "<from reply>", "folder": "<from reply>", "size_bytes": 0, "uploaded_at": "<from reply>", "write_mode": "saved | failed | not_saved", "reason": null }, "description": "...", "produced_by": "L0-ux-wireframe" },
+        { "id": "artifact-<uuid>", "type": "document", "name": "wireframes-<feature id>.md", "format": "markdown", "content": "<empty when saved>", "storage": { "...": "as above" }, "description": "...", "produced_by": "L0-ux-wireframe" }
+      ],
+      "execution_summary": "• plain text bullets"
+    }
+  }
+
+  On failure (INSUFFICIENT_CONTEXT, REFERENCE_UNAVAILABLE): status "failed",
+  items {}, artifacts [], and an execution_summary naming what was missing,
+  every identifier as received, and what to supply before re-running. A no-UI
+  feature is status "success" with document_control.no_ui_feature true, empty
+  lists, inventory_check all zero, and artifacts [].
