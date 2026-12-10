@@ -9,8 +9,10 @@ purpose:
   description: >
     Fetches one or more Jira issues by key and returns a clean JSON tree per issue containing
     title, status, plain-text description (converted from ADF), labels, assignee, due date,
-    reporter, all issue links (linked_issues — blocks, is blocked by, relates to, clones, etc.),
-    and the full recursive child hierarchy up to a configurable depth. Makes no writes to Jira.
+    reporter, populated custom fields (custom_fields with Jira field ID, display name, and
+    normalized value), all issue links (linked_issues — blocks, is blocked by, relates to,
+    clones, etc.), and the full recursive child hierarchy up to a configurable depth. Makes no
+    writes to Jira.
   platform: jira
   operation: read
 interface:
@@ -43,6 +45,7 @@ interface:
         assignee            (string|null) - display name of the assignee
         due_date            (string|null) - due date in YYYY-MM-DD format
         reporter            (string|null) - display name of the reporter
+        custom_fields       (object)  - map of populated customfield_<id> -> { name, value } (empty/null custom fields omitted)
         linked_issues       (array)   - each entry: { link_type, direction, issue_id, title, status }
         child_work_item_ids (array)   - flat list of direct child keys
         children            (array)   - recursive nodes following the same schema

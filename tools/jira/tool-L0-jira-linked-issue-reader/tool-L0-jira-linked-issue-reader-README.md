@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-You give the tool a Jira issue key (or a list of keys). It fetches the full issue fields for each key, recursively walks all child work items up to a configurable depth, and returns a clean JSON tree per issue containing the title, status, description (converted from ADF to plain text), labels, assignee, due date, reporter, **linked issues** (blocks, is blocked by, relates to, clones, etc.), and the full nested child hierarchy. It makes no writes to Jira.
+You give the tool a Jira issue key (or a list of keys). It fetches the full issue fields for each key, recursively walks all child work items up to a configurable depth, and returns a clean JSON tree per issue containing the title, status, description (converted from ADF to plain text), labels, assignee, due date, reporter, populated **custom fields**, **linked issues** (blocks, is blocked by, relates to, clones, etc.), and the full nested child hierarchy. It makes no writes to Jira.
 
 **Key points** (details in Section 6):
 
@@ -165,8 +165,9 @@ A payload wrapped in a second `inputJSON` key (e.g. `{"inputJSON": {"key": "PROJ
 | Step | API call | Triggered |
 |---|---|---|
 | 1 | `AVASecret.getValue("<key>")` (once per call, inside `_run()`) | Read `atlassian_sa_base_url`, `atlassian_sa_id` and `atlassian_sa_api_key` |
-| 2 | `GET {base_url}/rest/api/3/issue/{KEY}?fields=*all` | Once per root key |
+| 2 | `GET {base_url}/rest/api/3/issue/{KEY}?fields=*all&expand=names` | Once per root key (also collects custom field names) |
 | 3 | `POST {base_url}/rest/api/3/search/jql` with `parent = "{KEY}"` | Once per node at each depth level (paginated) |
+| 4 | `GET {base_url}/rest/api/3/field` | At most once per call if a populated custom field's display name is missing from `names` |
 
 Step 2 runs once per root key; Step 3 repeats recursively for each child node up to `maxDepth` (child issues returned by Step 3 already include `*all` fields). The `linked_issues` field is populated from the response of step 2 (and each step-3 issue) with no additional calls.
 
@@ -184,6 +185,12 @@ Each issue node in the returned JSON follows this fixed schema:
   "assignee": "Jane Doe",
   "due_date": "2025-12-31",
   "reporter": "John Smith",
+  "custom_fields": {
+    "customfield_10244": {
+      "name": "Classification",
+      "value": "Functional"
+    }
+  },
   "linked_issues": [
     {
       "link_type": "Blocks",
@@ -239,7 +246,7 @@ Fatal error: <exception detail>
 ### 7.4 Known limitations
 
 - Read-only. It cannot create, update, transition, comment on, link or delete issues.
-- Returns only the fields in the fixed schema. Custom fields, priority, components, fix versions and watchers are not included.
+- Returns only the fields in the fixed schema plus populated `customfield_<id>` entries under `custom_fields` (empty/null custom fields are omitted). Standard fields such as priority, components, fix versions and watchers are not included.
 - `linked_issues` entries include only `summary` and `status` for the linked issue; full details of a linked issue require a separate call with that issue's key.
 - ADF marks (bold, italic, inline links, code, etc.) are stripped from descriptions.
 - All children in a tree use the same credentials; issues the account cannot browse are silently treated as leaves.

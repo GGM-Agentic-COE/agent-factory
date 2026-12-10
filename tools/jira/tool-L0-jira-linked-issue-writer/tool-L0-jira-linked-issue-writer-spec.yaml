@@ -22,12 +22,14 @@ interface:
           linkType       (string, optional, default 'Relates') - Jira issue link type name used for the link.
           baseUrl        (string, optional) - overrides atlassian_sa_base_url from AVASecret.
           userEmail      (string, optional) - overrides atlassian_sa_id from AVASecret.
+          customfield_<id> (any, optional) - default Jira custom fields applied to all issues unless overridden per issue (also accepted inside a top-level customFields dict); null values are omitted.
           issues         (array, optional, default []) - issues created in order, each with:
             summary        (string, required)
             description    (string | object, required) - string with '- ' bullets, **bold**, *italic*; an object is rendered as headed sections.
             issueType      (string, optional) - overrides the top-level issue type.
             SourceIssueId  (string, optional) - overrides the top-level source issue key.
             label          (array[string], optional) - sent as Jira labels; label[0] is the logical ID used for cross-linking.
+            customfield_<id> (any, optional) - per-issue Jira custom fields sent to Jira unchanged (also accepted inside a per-issue customFields dict, e.g. "customfield_10244": {"value": "Functional"}); null omits or clears a top-level default.
         No parent field is sent, so sub-task issue types are not supported. An apiToken field is not read; the token always comes from atlassian_sa_api_key via AVASecret.
         The payload must be passed as inputJSON itself; a nested {"inputJSON": {...}} wrapper results in an empty string.
   returns:

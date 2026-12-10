@@ -14,16 +14,31 @@ JIRA_BASE_URL = None    # from AVASecret
 JIRA_USER_EMAIL = None  # from AVASecret
 JIRA_API_TOKEN = None   # from AVASecret
 DEFAULT_LINK_TYPE = "Relates"  # Jira link type used to relate an issue to its SourceIssueId
+# Matches Jira custom field keys supplied at top level or per issue, e.g. customfield_10244
+_CUSTOMFIELD_RE = re.compile(r'^customfield_\d+$')
 # ============================================================================
 
 
 class JiraTasksUploaderSchema(BaseModel):
-    inputJSON: Dict[str, Any] = Field(...)
+    inputJSON: Dict[str, Any] = Field(
+        ...,
+        description=(
+            "A dictionary containing Jira issue creation and linking parameters. "
+            "May include Jira custom fields as 'customfield_<id>' keys (either at the "
+            "top level as batch defaults, per issue, or inside a 'customFields' dict; "
+            "e.g. \"customfield_10244\": {\"value\": \"Functional\"}). "
+            "Null values omit or clear a field."
+        ),
+    )
 
 
 class JiraTasksUploader(BaseTool):
     name: str = "Jira Tasks Uploader"
-    description: str = "Creates Jira issues of the issueType given in the payload and links each one to the source issue given by SourceIssueId as a related issue"
+    description: str = (
+        "Creates Jira issues of the issueType given in the payload (forwarding any "
+        "customfield_<id> custom fields) and links each one to the source issue given by "
+        "SourceIssueId as a related issue"
+    )
     args_schema: Type[BaseModel] = JiraTasksUploaderSchema
     base_url: str = JIRA_BASE_URL
     post_url: str = ""
@@ -114,6 +129,27 @@ class JiraTasksUploader(BaseTool):
                                        for item in bullet_buffer]})
         return {"type": "doc", "version": 1, "content": blocks}
 
+    @staticmethod
+    def _extract_custom_fields(
+        source: Dict[str, Any],
+        defaults: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Collect 'customfield_<id>' keys (under 'customFields' or top-level), overriding defaults.
+
+        Keys with a None value are omitted so an issue can clear a batch-level default.
+        """
+        merged: Dict[str, Any] = dict(defaults) if defaults else {}
+        for container in (source.get("customFields"), source):
+            if not isinstance(container, dict):
+                continue
+            for k, v in container.items():
+                if isinstance(k, str) and _CUSTOMFIELD_RE.match(k):
+                    if v is None:
+                        merged.pop(k, None)
+                    else:
+                        merged[k] = v
+        return merged
+
     def _link_to_SourceIssueId(self, issue_key: str, SourceIssueId: str, link_type: str, headers, auth):
         payload = {
             "type": {"name": link_type},
@@ -149,6 +185,7 @@ class JiraTasksUploader(BaseTool):
             project_key = inputJSON.get("projectKey")
             default_type = inputJSON.get("issueType")
             default_SourceIssueId = inputJSON.get("SourceIssueId")
+            default_custom_fields = self._extract_custom_fields(inputJSON)
             link_type = inputJSON.get("linkType") or DEFAULT_LINK_TYPE
             issues = inputJSON.get("issues", [])
             for issue in issues:
@@ -173,6 +210,8 @@ class JiraTasksUploader(BaseTool):
                         "labels": labels,
                         "description": description_adf,
                     }
+                    custom_fields = self._extract_custom_fields(issue, default_custom_fields)
+                    fields.update(custom_fields)
                     response = requests.post(self.post_url, json={"fields": fields},
                                              headers=headers, auth=auth)
                     print("Status:", response.status_code)

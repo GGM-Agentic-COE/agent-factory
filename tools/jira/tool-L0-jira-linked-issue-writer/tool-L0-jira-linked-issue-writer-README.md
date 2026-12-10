@@ -80,6 +80,8 @@ inputJSON = {
 | inputJSON.issues\[\].issueType | str | | Overrides the top-level issueType for this issue. |
 | inputJSON.issues\[\].SourceIssueId | str | | Overrides the top-level SourceIssueId for this issue. |
 | inputJSON.issues\[\].label | List\[str\] | | Jira labels for the issue (no spaces). label\[0\] is also the logical ID used for cross-links (see 6.4). Default \[\]. |
+| inputJSON.customfield\_\<id\> / customFields | Any / Dict | | Optional batch-level Jira custom fields (`^customfield_\d+$`) sent to Jira as given unless overridden per issue. Null values are omitted. |
+| inputJSON.issues\[\].customfield\_\<id\> / customFields | Any / Dict | | Optional per-issue Jira custom fields (`^customfield_\d+$`) sent to Jira as given. Null values omit or clear a batch-level default. |
 | inputJSON.baseUrl | str | | Jira site URL, e.g. https://\<your-domain\>.atlassian.net. Overrides base\_url from the secret. A trailing / is removed. |
 | inputJSON.userEmail | str | | Atlassian account email. Overrides atlassian_sa_id from the secret. |
 
@@ -193,7 +195,7 @@ Fatal error: <detail>
 ### 7.3 Known limitations
 
 - Create-and-link only. It cannot update, transition, comment on, unlink or delete issues.
-- Sets only project, summary, issue type, labels and description, plus one issue link. No parent, priority, assignee, components, due date, fix version or custom fields.
+- Sets project, summary, issue type, labels, description, and any `customfield_<id>` custom fields, plus one issue link. No parent, priority, assignee, components, due date or fix version.
 - Cannot create sub-task issue types, because no parent is sent.
 - One project per call.
 - Each issue links to exactly one source issue; SourceIssueId cannot reference a logical ID from the same call.
