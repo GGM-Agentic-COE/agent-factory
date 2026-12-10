@@ -13,7 +13,7 @@ metadata:
 
 purpose:
   description: "Draws ONE feature's screens as that feature's tab in the product's one self-contained, clickable HTML prototype (wireframes.html, one tab per feature, merged in by tool-L0-wireframe-tab-merger so other tabs are never retyped) and writes the tab's summary (wireframes-<feature id>.md). It draws exactly the screens and messages the feature's user journeys define, in every state they reach, from the product's design system; stubs the ones an open item blocks; shows the ones it reuses from earlier features as reference frames; and is scoped by the feature's Jira design tasks."
-  input: "feature_key (required): the feature id or the feature's Jira key. product_name (required): names the journeys page and the S3 folder. The feature's user journeys (required): the mapper's or evaluator's output, an upload, or the Confluence page <product_name>-user-journeys-<feature id>, read by title. Design tasks: from Jira with tool-L0-jira-linked-issue-reader — the feature's linked tasks, then their labels — or task keys given directly. The design system KB (design-system.md only; the stylesheet is in the PAGE FRAME of the instructions) and the two templates (wireframes-template.md, wireframes-tab-template.md): uploads, else GitHub at fixed locations in the prompt — aava-skills, main, L0-ux-wireframe/design-system/generic and L0-ux-wireframe/templates."
+  input: "feature_key (required): the feature id or the feature's Jira key. product_name (required): names the journeys page and the S3 folder. The feature's user journeys (required): the Confluence page <product_name>-user-journeys-<feature id>, read by title (an upload only if that read fails). Design tasks: from Jira with tool-L0-jira-linked-issue-reader — the feature's linked tasks, then their labels — or task keys given directly. The design system KB (design-system.md only; the stylesheet is in the PAGE FRAME of the instructions) and the two templates (wireframes-template.md, wireframes-tab-template.md): uploads, else GitHub at fixed locations in the prompt — aava-skills, main, L0-ux-wireframe/design-system/generic and L0-ux-wireframe/templates."
   output: "wireframes.html (the product prototype with this feature's tab added or replaced; created by the first feature) and wireframes-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/ (derived, never passed), with each key in artifacts[n].storage (a file goes in artifacts[n].content only when it could not be saved; L0-ux-wireframe-evaluator reads both, evaluates them, publishes them as <product>-wireframes-<feature id> and links the page from the feature's design and frontend tasks), plus structured items: tasks in scope, related frontend tasks, screens rendered with their states, components and links, reused frames, design-system gaps, open items, decisions and an inventory check."
   business_value: "Each feature's frontend task starts from a reviewed, clickable picture of exactly the screens the feature needs, in every state, built only from the design system and tied to its journeys, requirements, acceptance criteria and Jira tasks. Missing design-system parts surface as named gaps instead of improvised UI."
 
@@ -33,7 +33,7 @@ contract:
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-user-journey-mapper, L0-user-journey-mapper-evaluator, L0-inception-task-generator]
+    accepts_from_agents: [L0-ux-wireframe-evaluator]   # prior_wireframes_output; the journeys come from Confluence, the tasks from Jira
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
@@ -43,11 +43,10 @@ contract:
     required_parameters:
       feature_key: { type: string, description: "The ONE feature this run draws: a feature id (F-01.4) or the feature's Jira key (HL-104). Not supplied → INSUFFICIENT_CONTEXT" }
       product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. The journeys are read from the page <product_name>-user-journeys-<feature id>; spaces removed, it is the S3 folder's product part" }
-      # The feature's journeys are also required, by any route: journeys_output, an upload, or the page <product_name>-user-journeys-<feature id>.
+      # The feature's journeys are also required: the page <product_name>-user-journeys-<feature id> (an upload only if that read fails).
       # Another feature's journeys, or none → INSUFFICIENT_CONTEXT.
       # Not inputs: design-system.md is read from aava-skills / main / L0-ux-wireframe/design-system/generic, and both templates from aava-skills / main / L0-ux-wireframe/templates.
     optional_parameters:
-      journeys_output: { type: object, description: "Route 1 for the feature's journeys: the journey mapper's or its evaluator's output for this feature. In a workflow, the journey evaluator's output" }
       prior_wireframes_output: { type: object, description: "The latest wireframe evaluator output for the product: the prototype of record's S3 key and its tabs. Absent → the first feature drawn; the run creates wireframes.html" }
       task_keys: { type: array, description: "Jira keys of the feature's design (and frontend) tasks. Given → one reader call for them; absent → the feature's linked tasks are found from its Jira key. No Jira key anywhere → every screen the feature defines is drawn" }
       workflow_execution_id: { type: string, description: "Inherited from the upstream output" }

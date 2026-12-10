@@ -12,7 +12,7 @@ metadata:
 
 purpose:
   description: "Independently re-verifies ONE feature's tab in the product's wireframes.html and its summary — every other tab unchanged against the file it was merged into, the tab's sections against the screens the feature's published journeys define and reuse, each screen's states against its inventory row, every class against the design system, every link, every input's label, the design tasks against Jira, and the summary and annotation strips against the prototype — none accepted on the generator's self-check. Fixes what is mechanically recoverable, publishes the summary to Confluence, merges a corrected tab into a copy of the product file beside the draft when it changed (the next feature builds on that copy), and embeds the feature's design and frontend tasks in the page as Jira issue macros, so each task links back to it without a Jira write."
-  input: "wireframes.html (the product prototype holding the feature's tab) and wireframes-<feature id>.md, plus the file the tab was merged into, from the first of: S3 (the folder in the generator JSON's artifacts storage), the generator JSON's artifacts content, or uploads; product_name; the feature's evaluated journeys (direct, upload, or the Confluence page <product_name>-user-journeys-<feature id>, read by title); the feature's tasks from Jira; design-system.md (upload, or GitHub fixed: aava-skills, main, L0-ux-wireframe/design-system/generic; no template is read); the rubric (GitHub fixed: aava-skills, main, L0-ux-wireframe/evaluation)."
+  input: "wireframes.html (the product prototype holding the feature's tab) and wireframes-<feature id>.md, plus the file the tab was merged into, from the first of: S3 (the folder in the generator JSON's artifacts storage), the generator JSON's artifacts content, or uploads; product_name; the feature's evaluated journeys (the Confluence page <product_name>-user-journeys-<feature id>, read by title; an upload only if that read fails); the feature's tasks from Jira; design-system.md (upload, or GitHub fixed: aava-skills, main, L0-ux-wireframe/design-system/generic; no template is read); the rubric (GitHub fixed: aava-skills, main, L0-ux-wireframe/evaluation)."
   output: "Scores, findings, fixes, Jira link outcomes and a final decision (approved | fixed_and_approved | escalate_to_hitl) in items.evaluation beside the generator's items with fixes applied. The summary is published to Confluence as '<Product>-wireframes-<feature id>' on every run; a changed tab is merged into wireframes-evaluated.html beside the generator's file, which becomes the prototype of record."
   business_value: "A frame missing a state, a screen drawn that the journeys never defined, a class the design system doesn't have, a broken link or an annotation strip missing its frontend task are invisible to the generator's own check and land directly in a developer's build. This agent catches them before the UX Lead and Product Owner gates, and puts the reviewed screens in front of the people who build them."
 
@@ -26,7 +26,7 @@ contract:
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-ux-wireframe, L0-user-journey-mapper-evaluator]
+    accepts_from_agents: [L0-ux-wireframe]
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
@@ -38,7 +38,6 @@ contract:
       # Not inputs: the rubric is read from aava-skills / main / L0-ux-wireframe/evaluation, design-system.md from aava-skills / main / L0-ux-wireframe/design-system/generic.
     optional_parameters:
       generator_output: { type: object, description: "L0-ux-wireframe's JSON output: the S3 folder and file names, the feature, the items to correct" }
-      journeys_output: { type: object, description: "The journey evaluator's output for the feature; else the page <product_name>-user-journeys-<feature id>" }
       task_keys: { type: array, description: "The feature's design and frontend task keys; absent → found from the feature's Jira key" }
 
   output:

@@ -108,23 +108,19 @@ INSTRUCTIONS:
   - feature_key — REQUIRED: the feature id (F-01.4) or the feature's
     Jira key (HL-104). Not supplied → INSUFFICIENT_CONTEXT, "feature_key not
     supplied: this agent draws one feature per run"
-  - THE FEATURE'S JOURNEYS — REQUIRED, first route present:
-      1. {{journeys_output}}: the journey mapper's or its evaluator's JSON
-         output for this feature (use the evaluator's corrected items when
-         both are given). In a workflow this is the journey evaluator's
-         output passed to this run. journeys_source "direct"
-      2. An upload named user-journeys-F-*.md, or a markdown document whose
-         first heading reads "# <Product> User Journeys: F-…"
-      3. ONE Confluence read of the page titled product_name +
-         "-user-journeys-" + the feature id, retried once. journeys_source
-         "confluence:<that title>"
+  - THE FEATURE'S JOURNEYS — REQUIRED: ONE Confluence read of the page
+    titled product_name + "-user-journeys-" + the feature id (the page the
+    journey evaluator published), retried once; journeys_source
+    "confluence:<that title>". Only when that read fails, an upload named
+    user-journeys-F-*.md, or a markdown document whose first heading reads
+    "# <Product> User Journeys: F-…"; journeys_source "upload:<file>"
     Check that it is THIS feature's journeys: its feature id equals the
     feature_key's (for a Jira key, the feature id comes from the Jira read
     below; read Jira first in that case). Another feature's journeys →
     INSUFFICIENT_CONTEXT naming both ids. None on any route →
     INSUFFICIENT_CONTEXT, "the feature's user journeys are required: run
     L0-user-journey-mapper for <feature> first"
-  - From the journeys extract, by section (document) or key (items):
+  - From the journeys extract, by section:
       Feature        id, title, Jira key; no-UI flag
       Personas       Section 2: id, role, defined or reused
       Journeys       Sections 3–4: ids, titles, steps and paths with their
@@ -566,7 +562,7 @@ EXPECTED OUTPUT:
       "type": "wireframes",
       "schema_version": "1.0",
       "items": {
-        "document_control": { "document": "wireframes", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null" }, "journeys_source": "direct | upload:<file> | confluence:<page title>", "journeys_status_read": "Approved | In-Review | Draft", "tasks_source": "jira:<key> | direct | none", "design_system": { "name": "...", "version": "... | Not stated", "source": "upload | github:<repo>@<branch>/<folder>" }, "prototype": { "file": "wireframes.html", "tab": "F-01.4", "action": "created | added | replaced", "source_key": "<prior prototype key> | null", "tabs": ["F-01.1", "F-01.4"] }, "no_ui_feature": false, "gate_ready": false, "all_drawn": true },
+        "document_control": { "document": "wireframes", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null" }, "journeys_source": "confluence:<page title> | upload:<file>", "journeys_status_read": "Approved | In-Review | Draft", "tasks_source": "jira:<key> | direct | none", "design_system": { "name": "...", "version": "... | Not stated", "source": "upload | github:<repo>@<branch>/<folder>" }, "prototype": { "file": "wireframes.html", "tab": "F-01.4", "action": "created | added | replaced", "source_key": "<prior prototype key> | null", "tabs": ["F-01.1", "F-01.4"] }, "no_ui_feature": false, "gate_ready": false, "all_drawn": true },
         "tasks_in_scope": [ { "jira_key": "HL-123", "task_id": "T-01.4.1", "title": "...", "screen_refs": ["SCR-01.4-01"], "outcome": "drawn | stubbed | finding" } ],
         "related_frontend_tasks": [ { "jira_key": "HL-125", "task_id": "T-01.4.3", "title": "...", "screen_refs": ["SCR-01.4-01"] } ],
         "screens_rendered": [ { "screen_id": "SCR-01.4-01", "kind": "screen | message", "status": "drawn | stub", "frame": "mobile | web | console | message", "states_rendered": ["default", "empty"], "components": ["CMP-13"], "nav_links": [ { "action": "Start a declaration", "target": "SCR-01.4-02" } ], "jira_keys": ["HL-123", "HL-125"], "blocked_by": null } ],

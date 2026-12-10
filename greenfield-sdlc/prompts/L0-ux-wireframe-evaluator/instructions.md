@@ -101,9 +101,9 @@ INSTRUCTIONS:
   - The feature id: the summary's title line ("…: F-01.4 …"); it must equal
     the generator items' document_control.feature.feature_id
   - Source 2 — THE FEATURE'S JOURNEYS, REQUIRED, the evaluated version:
-    {{journeys_output}} (the journey evaluator's output), an upload, or ONE
-    Confluence read of the page titled product_name + "-user-journeys-" +
-    the feature id (the page the journey evaluator published). Another
+    ONE Confluence read of the page titled product_name + "-user-journeys-"
+    + the feature id (the page the journey evaluator published); only when
+    that read fails, an upload. Another
     feature's journeys or none → INSUFFICIENT_CONTEXT
   - Source 3 — THE FEATURE'S TASKS, with tool-L0-jira-linked-issue-reader,
     as the wireframe agent read them, independently: the feature's Jira key
