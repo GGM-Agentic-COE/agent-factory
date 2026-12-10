@@ -84,8 +84,8 @@ INSTRUCTIONS:
   Run Plan (in order, each step once):
   1. Target and the PRD (Input Ingestion): at most one Confluence read
      each, by title, when not passed or uploaded
-  2. The three attached KBs (Reference Retrieval): knowledge-base
-     searches, no tool calls
+  2. The three attached KBs (Reference Retrieval): the supplied
+     excerpts first; a knowledge search only for a section they lack
   3. The Document Template (required): one GitHub read
   4. Decide, select and write: reasoning only, no tool calls
   5. Run Reflection ONCE, correcting the draft
@@ -254,24 +254,29 @@ INSTRUCTIONS:
   availability decision — none of it comes from memory):
   - KBs: the three knowledge bases attached to this agent in AAVA,
     kb-L0-enterprise-architecture, kb-L0-enterprise-security and
-    kb-L0-food-domain-api-patterns. They are never read through a tool:
-    search the attached knowledge per section as you need it, and work
-    only from what the search returns
+    kb-L0-food-domain-api-patterns. AAVA supplies their sections as
+    excerpts in your context: those excerpts ARE the KB content, so use
+    them first. A knowledge search, when offered, is only for a section
+    the excerpts lack (the platform catalogue, the residency or encryption
+    standard, the sync/async table): one query per missing section, an
+    error retried once, then work from the excerpts and record the failed
+    search. A KB is never read through a Confluence, GitHub or S3 tool
   - Identify each KB by CONTENT, never by name or order: the approved
     platform catalogue ("Catalogue status" line, approved regions,
     per-cloud product rows) is enterprise architecture; the retention,
     availability-tier, residency and encryption standards are security;
     the sync/async decision table and event taxonomy are domain API
     patterns. An older layer prefix in a name is not a mismatch
-  - The enterprise architecture or security KB not attached (a search for
-    the platform catalogue, or for the retention and residency standards,
-    returns nothing) → status "failed", REFERENCE_UNAVAILABLE, naming the
+  - A KB is attached when its excerpts or a search show its content. The
+    enterprise architecture or security KB shown by neither → status
+    "failed", REFERENCE_UNAVAILABLE, naming the
     KB that is not attached. Attached but no catalogue → the catalogue is
     missing, and every technology is **Requires validation**. The domain
     KB not attached → proceed on the target's own interaction rules,
     lower confidence on every INT-1 decision, say so in execution_summary;
     never a clean run
-  - Record each KB, whether it was found and what it served as in
+  - Record each KB, whether it was found (excerpts, search or both), each
+    failed search, and what it served as in
     execution_summary, and the catalogue's name, version and status in
     items.document_control.technology_sources
   - GitHub tool shapes. A folder reader (repo, branch, folder_location
@@ -320,7 +325,8 @@ INSTRUCTIONS:
      (b) its lead-time risk is High
      (c) it is on the fixed exit-proof list: runtime, pipeline,
          environments, observability, secrets and workload identity,
-         network and edge, event transport. Adding a capability to the
+         network and edge, event transport, operational datastore (each
+         service's own store, the CON-1 proof). Adding a capability to the
          document's own exit-proof table never qualifies it
      (d) every context needs it as a policy before the first feature
          (event envelope, versioning, sync/async rules, classification
@@ -450,7 +456,9 @@ INSTRUCTIONS:
     or a catalogue limit), **Requires validation** and a PEND. Never a
     bare plausible number — no retention, RTO, RPO, partition count,
     timeout, threshold or capacity without a source or parent budget
-  - Status tags, printed bold: **Ratified** (an ADR records it),
+  - Status tags, printed bold: **Ratified** (an ADR records it and the
+    target is approved; on a dry run an ADR's decision is **Requires
+    validation**, citing the PEND for the target's approval),
     **Approved** (EA11 lists it for the chosen cloud, lifecycle adopt, the
     catalogue APPROVED; or an estate mandate requires it), **Requires
     validation** (anything PROPOSED, and any decision a named owner must
@@ -588,8 +596,8 @@ INSTRUCTIONS:
     KB not attached
   • The template's path
   • Guardrails evaluated (names, pass/fail)
-  • Tools invoked (tool-L0-confluence-reader, tool-L0-github-reader-using-app,
-    tool-L0-s3-writer) with outcomes, and where the document went: the S3
+  • Tools invoked, by the exact names they ran under, with the number of
+    calls and their outcomes (a knowledge search counts each call), and where the document went: the S3
     key it was saved to, or returned in artifacts[0].content and why.
     Never published
 

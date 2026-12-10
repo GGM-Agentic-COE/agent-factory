@@ -115,6 +115,34 @@ agents superseded.** Their prompts hold good detailed guidance (the
 templates in `DAT-/INT-/PLT-template.md` at the repo root) that could later
 seed a split-by-viewpoint mode if the file outgrows a single read.
 
+## Inputs
+
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `product_name` | Yes | The product name as the other agents used it in Confluence titles, e.g. `HarvestLink` | Finding the target and PRD pages by title; the S3 folder `<product_name>/<workflow_execution_id>` |
+| `confluence_space_key` | Yes | The Confluence space holding the target and PRD pages, e.g. `AAVAKB` | Every Confluence read, with the page title |
+| `target_architecture_output` | No | The target architect's JSON output or the pasted document | Route 1 for the target; skips the Confluence read |
+| `prd_output` | No | The PRD agent's JSON output or the pasted document | Route 1 for the PRD; skips the Confluence read |
+
+Not inputs:
+- **Confluence pages:** read by title: `<product_name>-target-architecture` and `<product_name>-prd`.
+- **Document Template:** read from GitHub at a fixed location, `aava-skills`, branch `main`, `L0-solution-architect/templates`.
+- **KBs:** the three are attached in AAVA, not passed as input.
+- **Cloud:** always the enterprise architecture KB's group default.
+- **S3 folder:** derived from `product_name` and the workflow id.
+- **Draft target:** always a dry run, not an error.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L0-confluence-reader-using-page-title` | At most 4 (2 pages, one retry each) | Reads `<product_name>-target-architecture` and `<product_name>-prd` by `page_title` and `space_key`, only when not passed or uploaded |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads `solution-architecture-template.md` from `aava-skills` / `main` / `L0-solution-architect/templates` |
+| `tool-L1-s3-writer` | At most 2 | Saves `solution-architecture.md` to `<product_name>/<workflow_execution_id>/` |
+| `KnowledgeRAGTool` | Only for a section the excerpts lack; one retry | Searches the attached KBs. AAVA adds it when a KB is attached, and also supplies KB sections as excerpts, which the agent uses first |
+
+Attached KBs: `kb-L0-enterprise-architecture` (needs the approved platform catalogue, EA11), `kb-L0-enterprise-security` (needs the residency standard ES9 and the encryption standard ES10) and `kb-L0-food-domain-api-patterns`.
+
 ## What it reads
 
 | Input | Source | Required? | Why |
@@ -147,15 +175,14 @@ and `<product_name>-prd`. `items.document_control` records the route
 (`target_source`, `prd_source`); the document itself carries no front
 matter.
 
-**Confluence specifics.** `tool-L0-confluence-reader` (the title-reading
-version) finds each page by its exact title in the `confluence_space_key`
+**Confluence specifics.** `tool-L0-confluence-reader-using-page-title` finds each page by its exact title in the `confluence_space_key`
 space and returns storage-format
 XHTML, not markdown. The
 prompt tells the agent to read headings and tables and match section ids in
 their text. A copy supplied directly (`target_architecture_output`) or
 uploaded takes precedence and skips the target call.
 
-**Output.** The full document is saved to S3 with `tool-L0-s3-writer`
+**Output.** The full document is saved to S3 with `tool-L1-s3-writer`
 (one call: `folder_name = <Product>/<workflow_execution_id>`, the run
 folder, `file_name = solution-architecture.md`). The folder is never an
 input: the evaluator takes it from `artifacts[0].storage`, and the final JSON carries the S3 location in
@@ -221,6 +248,5 @@ aava-skills (branch main)
    `L0-solution-architect/templates`; edit them there.
 8. **No examples or golden set.** The reference-example input was removed:
    the agent writes from the template and its writing rules alone.
-10. **Title-reading Confluence reader.** Reading pages by title needs the
-   title-reading version of `tool-L0-confluence-reader`; the older one takes
-   a page id only.
+10. **Tool names.** The tools above are the names attached in AAVA;
+   `spec.yaml` still lists the older names.

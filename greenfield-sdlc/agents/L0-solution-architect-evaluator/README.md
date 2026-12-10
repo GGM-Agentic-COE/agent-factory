@@ -49,7 +49,7 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
    target from Confluence (by title), KBs attached ─┘   rubric from GitHub ─┘
 ```
 
-1. Takes `solution-architecture.md` from **S3** with `tool-L0-s3-files-reader`
+1. Takes `solution-architecture.md` from **S3** with `tool-L1-s3-files-reader`
    (the run folder `<Product>/<workflow_execution_id>`, from the generator
    JSON's `artifacts[0].storage`; never an input), else from the generator JSON's
    `artifacts[0].content`, else from an upload,
@@ -57,7 +57,7 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
    pages `<product_name>-target-architecture` / `<product_name>-prd`
 2. Searches the three KBs attached in AAVA (the same KBs the generator
    has), and reads the scoring rubric (`evaluation.md`) from **GitHub**
-   with `tool-L0-github-reader-using-app` — one call, at the fixed location
+   with `tool-L1-github-reader-secrets-manager-using-app` — one call, at the fixed location
    `aava-skills`, `main`, `L0-solution-architect/evaluation`.
    An unreadable rubric fails with `REFERENCE_UNAVAILABLE`
 3. Builds six id sets from `target-architecture.md` (entities, edges,
@@ -74,20 +74,34 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
    where EA11 was absent). Never invents a technology, entity or constraint
    not grounded in the target
 8. **Publishes** the corrected document to Confluence with
-   `tool-L0-confluence-writer` — `title = <product_name>-solution-architecture`,
+   `tool-L1-confluence-writer` — `title = <product_name>-solution-architecture`,
    content converted to XHTML, `space_key` from the request — for **every**
    final_decision. Issues that could not be fixed are in findings
 
-## Input
+## Inputs
 
-- **Source:** `solution-architecture.md` from S3 (the run folder in the
-  generator JSON's `artifacts[0].storage`, the
-  same folder the generator saved to), else `L0-solution-architect`'s JSON
-  output (`artifacts[0].content`), else an upload
-- **Required:** `product_name`, `confluence_space_key` (the space the
-  target and PRD are read from and the corrected document is published to)
-- **Not inputs:** the three KBs (attached in AAVA) and the rubric location
-  (fixed: `aava-skills`, `main`, `L0-solution-architect/evaluation`)
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `product_name` | Yes | Same value as the generator's, e.g. `HarvestLink` | Finding the target and PRD pages by title; the published page title `<product_name>-solution-architecture` |
+| `confluence_space_key` | Yes | Same value as the generator's, e.g. `AAVAKB` | Reading the target and PRD pages, and publishing the corrected document |
+
+Not inputs:
+- **The document:** `solution-architecture.md` comes from S3, from the run folder in the generator JSON's `artifacts[0].storage`. Failing that, it comes from the generator JSON's `artifacts[0].content`, then from an upload.
+- **Confluence pages:** read by title: `<product_name>-target-architecture` and `<product_name>-prd`.
+- **Rubric:** read from a fixed location, `aava-skills`, branch `main`, `L0-solution-architect/evaluation`.
+- **KBs:** the three are attached in AAVA, the same as the generator's.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L1-s3-files-reader` | At most 2 | Reads `solution-architecture.md` from the generator's run folder |
+| `tool-L0-confluence-reader-using-page-title` | At most 4 | Reads the target and PRD by `page_title` and `space_key`, when not uploaded |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads the rubric `evaluation.md` from `aava-skills` / `main` / `L0-solution-architect/evaluation` |
+| `tool-L1-confluence-writer` | One per chunk (usually 5–6), plus one retry for a failed chunk | Publishes the corrected document to `<product_name>-solution-architecture`. An existing page with that title gets the content **appended**, so clear it between test runs |
+| `KnowledgeRAGTool` | Only for a section the excerpts lack; one retry | Searches the attached KBs. The excerpts AAVA supplies count as KB content |
+
+Attached KBs: `kb-L0-enterprise-architecture`, `kb-L0-enterprise-security` and `kb-L0-food-domain-api-patterns`.
 
 ## Output
 
