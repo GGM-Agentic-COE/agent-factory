@@ -109,13 +109,15 @@ INSTRUCTIONS:
     changed:
         the target architecture    product_name + "-target-architecture"
         the PRD                    product_name + "-prd.md"
-    One Confluence reader call per page, with that exact title; never a
-    page id. A reply with no page, or "Error reading Confluence page", is
-    a failed read, retried once
+    One Confluence reader call per page, with that exact title and the
+    space_key input; never a page id. A reply with no page, or "Error
+    reading Confluence page", is a failed read, retried once
   - space_key input = {{confluence_space_key}}
     The value after the equals sign on the line above IS the Confluence
-    space key for this run. It is never an example. This is the only
-    place the input appears; everywhere else it is called space_key
+    space key for this run: the target and PRD pages are read from it,
+    and the corrected document is published to it. It is never an
+    example. This is the only place the input appears; everywhere else it
+    is called space_key
   - Inputs (product_name, space_key) and the S3 folder copied from the
     generator's output are used character for character. Never compose,
     recall, correct or guess one — not from a KB name, a page title, the

@@ -84,7 +84,8 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
   generator JSON's `artifacts[0].storage`, the
   same folder the generator saved to), else `L0-solution-architect`'s JSON
   output (`artifacts[0].content`), else an upload
-- **Required:** `product_name`, `confluence_space_key`
+- **Required:** `product_name`, `confluence_space_key` (the space the
+  target and PRD are read from and the corrected document is published to)
 - **Not inputs:** the three KBs (attached in AAVA) and the rubric location
   (fixed: `aava-skills`, `main`, `L0-solution-architect/evaluation`)
 

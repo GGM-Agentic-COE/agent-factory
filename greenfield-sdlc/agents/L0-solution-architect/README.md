@@ -126,7 +126,8 @@ seed a split-by-viewpoint mode if the file outgrows a single read.
 | `kb-L0-food-domain-api-patterns` | Knowledge base attached in AAVA | Should; swap per domain (not attached → degraded run) | FD4 sync table and degraded modes, FD5 versioning, FD7 consumer declarations, FD8 signals |
 | Document Template `solution-architecture-template.md` | GitHub, fixed location: `aava-skills`, `main`, `L0-solution-architect/templates` | Must (unreadable → `REFERENCE_UNAVAILABLE`) | **Headings, tables, callouts and every cell's fill rule.** Not embedded in the prompt; edit it in the repo |
 
-The only input is `product_name` (plus the optional direct outputs). The
+The inputs are `product_name` and `confluence_space_key` (plus the optional
+direct outputs); every Confluence page is read by title in that space. The
 three KBs are the knowledge bases attached to the agent in AAVA, never page
 ids; the agent tells them apart by content, and the evaluator has the same
 three attached. The template location is fixed in the prompt.
@@ -147,7 +148,8 @@ and `<product_name>-prd.md`. `items.document_control` records the route
 matter.
 
 **Confluence specifics.** `tool-L0-confluence-reader` (the title-reading
-version) finds each page by its exact title and returns storage-format
+version) finds each page by its exact title in the `confluence_space_key`
+space and returns storage-format
 XHTML, not markdown. The
 prompt tells the agent to read headings and tables and match section ids in
 their text. A copy supplied directly (`target_architecture_output`) or
@@ -200,7 +202,7 @@ aava-skills (branch main)
    `L0-solution-architect-evaluator` (which publishes to Confluence),
    then the Solution Architect and Platform Lead HITL gates, then
    `L0-arch-baseline-generator`. The workflow passes only `product_name`
-   and the evaluator's `confluence_space_key`; the KBs are attached in AAVA,
+   and `confluence_space_key` (the same values to both agents); the KBs are attached in AAVA,
    GitHub locations are fixed, and the S3 run folder comes from
    `workflow_execution_id`.
 9. **The target architect still writes to blob** and still reads

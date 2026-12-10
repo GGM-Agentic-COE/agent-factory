@@ -32,7 +32,7 @@ contract:
       formats: [".md", ".json", ".html", ".xml"]   # solution-architecture.md, target-architecture.md, prd.md, generator JSON; evaluation.md in a preview without the GitHub reader
     required_parameters:
       product_name: { type: string, description: "The product's name exactly as the other agents used it in their Confluence page titles, e.g. HarvestLink. The target and PRD pages are read by title: <product_name>-target-architecture and <product_name>-prd.md. It also names the published page, <product_name>-solution-architecture" }
-      confluence_space_key: { type: string, description: "Space the corrected document is published to. Empty -> ARTIFACT_WRITE_FAILED" }
+      confluence_space_key: { type: string, description: "Confluence space key, e.g. GGMDEMOS: the target and PRD pages are read from it (with their titles) and the corrected document is published to it. Same value as the generator's. Empty -> ARTIFACT_WRITE_FAILED" }
     # Not inputs: the three KBs are the knowledge attached in AAVA; the rubric is read from aava-skills / main / L0-solution-architect/evaluation.
 
   output:
@@ -52,7 +52,7 @@ context:
     - gr-L0-architecture-conformance   # fires when THIS evaluator concludes; validates the RESULTANT solution-architecture.md — satisfaction index totality and CON realisation coverage (guardrails/gr-L0-architecture-conformance)
   tools:
     - tool-L0-github-reader-using-app  # reads the rubric (evaluation.md) ONLY — one call, fixed location aava-skills / main / L0-solution-architect/evaluation
-    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-target-architecture and <product_name>-prd.md, when not uploaded. No KB is read through it
+    - tool-L0-confluence-reader        # BY TITLE + space_key (the title-reading version): <product_name>-target-architecture and <product_name>-prd.md, when not uploaded. No KB is read through it
     - tool-L0-s3-files-reader          # ONE call: folder_name = the generator's artifacts[0].storage.folder (<Product>/<workflow_execution_id>), file_names = ["solution-architecture.md"]. Read-only; the evaluator never writes to S3
     - tool-L0-confluence-writer        # publishes the evaluated (corrected) document — title "<product_name>-solution-architecture", XHTML content, space_key from the confluence_space_key input. Always, including escalate_to_hitl. The ONLY write.
 

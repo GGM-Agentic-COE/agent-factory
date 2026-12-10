@@ -119,13 +119,21 @@ INSTRUCTIONS:
     the placeholder in double braces: then no Confluence call is made,
     and each page counts as not found. execution_summary quotes it
     exactly as received
-  - Confluence pages are found by TITLE, product_name followed directly
+  - space_key input = {{confluence_space_key}}
+    The value after the equals sign on the line above IS the Confluence
+    space key the target and PRD pages are read from. It is never an
+    example. This is the only place the input appears; everywhere else it
+    is called space_key. It is copied character for character, never
+    guessed or substituted. NOT SUPPLIED (empty, masked, or still the
+    placeholder in double braces) → no Confluence call, and each page
+    counts as not found
+  - Confluence pages are found by TITLE, in the space_key space, product_name followed directly
     by a fixed suffix, with no space and nothing changed:
         the target architecture    product_name + "-target-architecture"
         the PRD                    product_name + "-prd.md"
-    One Confluence reader call per page, with that exact title; never a
-    page id. A reply with no page, or "Error reading Confluence page", is
-    a failed read, retried once
+    One Confluence reader call per page, with that exact title and the
+    space_key input; never a page id. A reply with no page, or "Error
+    reading Confluence page", is a failed read, retried once
   - Resolve each input (target REQUIRED, PRD OPTIONAL) separately; use the
     first route present:
       1. Direct: {{target_architecture_output}} / {{prd_output}} (an
@@ -136,8 +144,8 @@ INSTRUCTIONS:
          front matter `document: target-architecture` or the APP-1/CON/REQ
          spine for the target; FRs with NFRs for the PRD. An upload that
          matches neither is ignored and named in execution_summary
-      3. Confluence: one reader call by title (above): the page titled
-         product_name + "-target-architecture" for the target,
+      3. Confluence: one reader call by title and space_key (above): the
+         page titled product_name + "-target-architecture" for the target,
          product_name + "-prd.md" for the PRD. Only when the input did
          not arrive by 1 or 2. A failed call is retried once
     Target on no route → INSUFFICIENT_CONTEXT. No PRD is normal. An input
