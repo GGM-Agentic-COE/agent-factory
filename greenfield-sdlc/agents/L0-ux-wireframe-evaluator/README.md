@@ -12,12 +12,16 @@
 Runs immediately after `L0-ux-wireframe`, **once per feature**. It re-checks the prototype and its summary
 independently, fixes what is mechanical, and:
 
-- **never reads HTML or CSS through a tool**, which AAVA's guardrail blocks: the tab comes from the wireframe agent's
-  output, the summary from S3, and the page itself is not read (the tab merger verifies the other tabs on every merge);
+- **reads both files from S3** in one call: the product's `wireframes.html` (this feature's tab, the tab list and the
+  design-system stylesheet are checked; the tab merger verifies the other tabs byte for byte on every merge) and the
+  summary. Classes are checked against DS3 and the classes `design-system.css` defines;
 - **publishes the summary to Confluence** as `<product_name>-wireframes-<feature id>`, on every run;
 - **merges a corrected tab** into `wireframes-evaluated.html` beside the generator's file with `tool-L0-wireframe-tab-merger`,
   only when the tab changed; that copy becomes the prototype of record the next feature builds on (Confluence storage
   format strips the prototype's styles and anchors, so the prototype stays a file);
+- **attaches the prototype of record to the published page** as `wireframes.html`, with
+  `tool-L0-confluence-attach-from-s3`, which copies it from S3 itself, so the HTML never passes through the agent. A
+  "Clickable prototype" link is added once at the top of the page; download the file and open it in a browser;
 - **links the page from the feature's design and frontend tasks** without any Jira write: Section 2's task keys are
   published as Jira issue macros, and Confluence adds the page to each embedded issue's links ("mentioned in").
 

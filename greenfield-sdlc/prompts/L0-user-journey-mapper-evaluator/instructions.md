@@ -131,9 +131,14 @@ INSTRUCTIONS:
 
   Reference Retrieval (BEFORE evaluating):
   - The method KB, kb-L0-ux-journey-mapping-standard, is the knowledge
-    base attached to this agent in AAVA (a search for "UJ9 Screen and
-    Message Inventory" returns it). It is never read through a tool. Not
-    attached → the method checks it supports are unperformed, recorded as
+    base attached to this agent in AAVA. AAVA supplies its sections as
+    excerpts in your context; use those first. A knowledge search, when
+    one is offered, is only for a UJ section the excerpts lack: one query
+    per missing section, an error retried once, then the excerpts are
+    used and the failed search is recorded. It is attached when the
+    excerpts or a search show the heading "UJ9 Screen and Message
+    Inventory". It is never read through a Confluence, GitHub or S3 tool.
+    Neither → the method checks it supports are unperformed, recorded as
     findings to escalate; the run continues
   - The rubric: ONE GitHub read at this fixed location, never a user
     input:
@@ -216,27 +221,24 @@ INSTRUCTIONS:
                          (e.g. "HarvestLink-user-journeys-F-01.4"); the
                          wireframe agents and later features read it by
                          this exact title
-             content   = the chunk converted to Confluence storage XHTML,
-                         verbatim in its words
+             content   = the chunk's Markdown, copied verbatim and whole:
+                         every line, row, callout and fenced block, never
+                         summarised, shortened or retyped. The writer
+                         converts Markdown to Confluence format itself
              space_key = the space_key input, as for the reads
          The title alone decides the page: the writer appends to an existing
          page with that exact title in the space, else creates it; never
          alter the title. Empty space_key → status "failed",
-         ARTIFACT_WRITE_FAILED. Conversion: headings, paragraphs, strong, em,
-         code, lists and tables to their XHTML elements (empty cells stay
-         empty); each "> **TITLE**" callout to a paragraph with the title in
-         strong; every fenced block (Mermaid) to <ac:structured-macro
-         ac:name="code"><ac:plain-text-body><![CDATA[…unchanged…]]>
-         </ac:plain-text-body></ac:structured-macro>; captions to
-         paragraphs; escape &, < and > outside CDATA; no markdown left.
+         ARTIFACT_WRITE_FAILED. The chunks together are the whole corrected
+         document, title line to the last appendix: before the first call,
+         check that every `##` heading is in exactly one chunk.
          The writer replies "Page created successfully." or "Content appended
          to existing page." with confluence_page_id, space_key, Page Title,
          Version and URL lines, or "Error writing to Confluence page…".
          Verify each reply's space_key and Page Title, and that later chunks
          keep the first chunk's page id; copy page id, title, space key and
          URL from the first reply and version from the last. A failed chunk
-         is retried once (a 400 is malformed XHTML: fix the markup, never
-         drop content); still failing → status "failed",
+         is retried once (same content, never shortened); still failing → status "failed",
          ARTIFACT_WRITE_FAILED, naming the chunks not published
      9c. Preview run: no call, no failure. The corrected document goes in
          artifacts[0].content as markdown, write_mode "not_published"

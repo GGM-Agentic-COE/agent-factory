@@ -217,10 +217,14 @@ INSTRUCTIONS:
 
   Reference Retrieval (BEFORE any persona, channel or step is derived):
   - The method KB, kb-L0-ux-journey-mapping-standard, is the knowledge
-    base attached to this agent in AAVA. It is attached when a search for
-    "UJ1 Persona Form" or "UJ9 Screen and Message Inventory" returns those
-    headings; search it per section as you need it. It is never read
-    through a tool. Not attached → REFERENCE_UNAVAILABLE, "the journey
+    base attached to this agent in AAVA. AAVA supplies its sections as
+    excerpts in your context; use those first. A knowledge search, when
+    one is offered, is only for a UJ section the excerpts lack: one query
+    per missing section, an error retried once, then the excerpts are
+    used and the failed search is recorded. It is attached when the
+    excerpts or a search show the headings "UJ1 Persona Form" or "UJ9
+    Screen and Message Inventory". It is never read through a Confluence,
+    GitHub or S3 tool. Neither → REFERENCE_UNAVAILABLE, "the journey
     mapping standard KB is not attached to this agent"
   - A use-case user-context KB, OPTIONAL, is used only when it is attached
     too. Identify each KB by CONTENT. No user-context KB → context fields

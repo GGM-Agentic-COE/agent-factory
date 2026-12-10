@@ -43,10 +43,10 @@ returns its `linked_issues`; those task keys return their labels, `[T-01.4.1, de
 **3. Reused screens are never redrawn.** A screen an earlier feature defines (sign-in, reused by F-01.4 from F-01.1)
 gets a dashed reference frame naming that feature, so the flow stays walkable but the screen has one owner.
 
-**4. Only the design system, and no HTML or CSS read through a tool.** Screens use the design system's component
-classes. The agent reads only Markdown (`design-system.md`, the two templates). AAVA's system guardrail blocks HTML and
-CSS in tool output, so the page head, chrome and stylesheet are in the prompt itself, as its PAGE FRAME: the
-generic design system stylesheet and the fixed chrome, copied verbatim by the first feature's run. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
+**4. Only the design system.** Screens use the design system's component classes. The design system is two files
+read from GitHub: `design-system.md` (the rules) and `design-system.css` (the stylesheet). The page head and the fixed
+prototype chrome are in the prompt, as its PAGE FRAME; the first feature's run copies the frame with
+`design-system.css` pasted in verbatim, so a product with its own design system changes only its GitHub folder. A need it doesn't cover (an icon, a mobile shell) is a marked `DSG-` gap, never improvised
 markup. The design system is the generic one in `aava-skills`, `L0-ux-wireframe/design-system/generic`.
 
 **5. Blocked is drawn as blocked.** A screen an open item blocks is a stub naming it; a "To be set" value is the
@@ -63,13 +63,14 @@ design system's placeholder naming its open item. Nothing undecided is guessed.
 | `confluence_space_key` | Direct | **Yes** | The Confluence space the journeys page is read from, passed with its title |
 | The feature's user journeys | The Confluence page `<product_name>-user-journeys-<feature id>`, read by title; an upload (`user-journeys-F-*.md`) only if that read fails | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
 | Design and frontend tasks | Jira via `tool-L0-jira-linked-issue-reader` (from the feature key, or `task_keys`) | Expected; without them every defined screen is drawn | Scope; the Jira keys stamped on frames |
-| Design system KB | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-ux-wireframe/design-system/generic` | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is in the prompt (PAGE FRAME) |
+| Design system KB | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-ux-wireframe/design-system/generic` | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids) and `design-system.css` (the stylesheet the first feature's page uses) |
 | Templates | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-ux-wireframe/templates` (one read returns both) | **Must** | `wireframes-template.md` (the summary), `wireframes-tab-template.md` (the tab markup) |
 
 **Output.** The first feature writes `<Product>/<workflow_execution_id>/wireframes.html` whole with
-`tool-L0-s3-writer`: the PAGE FRAME from the prompt with its tab inside. Later features send only the tab to
-`tool-L0-wireframe-tab-merger`, which merges it into the prototype of record. The prototype artifact always returns
-the tab itself, so the evaluator never reads HTML through a tool. Every run writes `wireframes-<feature id>.md` with `tool-L0-s3-writer`. The evaluator publishes
+`tool-L0-s3-writer`: the PAGE FRAME from the prompt, `design-system.css` and its tab. Later features send only the tab to
+`tool-L0-wireframe-tab-merger`, which merges it into the prototype of record. Every run writes `wireframes-<feature id>.md`
+with `tool-L0-s3-writer`. Each saved file's artifact carries its full URL, `https://<bucket>.s3.amazonaws.com/<key>`,
+and the summary's Document Control gives the prototype's URL. The evaluator reads both files from S3. The evaluator publishes
 the summary as `<product_name>-wireframes-<feature id>` and names the prototype of record the next feature builds on.
 
 ## Composition
@@ -87,7 +88,7 @@ tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into th
 greenfield-sdlc/prompts/L0-ux-wireframe/instructions.md
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
 aava-skills (branch main)/L0-ux-wireframe/
-├── design-system/generic/design-system.md                         # read at runtime by both agents; .md only
+├── design-system/generic/design-system.md, design-system.css      # read at runtime by both agents
 ├── templates/wireframes-template.md, wireframes-tab-template.md   # read at runtime by the wireframe agent
 └── evaluation/evaluation.md                                       # read at runtime by the evaluator
 ```
@@ -98,10 +99,11 @@ aava-skills (branch main)/L0-ux-wireframe/
    corrected prototype when it changed, and links the page from the feature's tasks by embedding them as Jira issue
    macros on the page (no Jira write tool).
 2. **Product design systems.** The generic design system is the default. A product with its own adds
-   `design-system/<product>/` beside it, with DS1–DS7 and the same `CMP-` ids, and its stylesheet in
-   `design-system/stylesheets/<product>/design-system.css`.
-3. **Publishing HTML to Confluence.** Storage format strips `<style>` and anchors unless the HTML macro is enabled;
-   the evaluator should publish the summary as the page and attach or link the prototype.
+   `design-system/<product>/` beside it, with DS1–DS7, the same `CMP-` ids and its own `design-system.css`.
+   The prompts read the fixed `generic` folder, so a product design system also needs that path changed.
+3. **Publishing HTML to Confluence.** Storage format strips `<style>` and anchors, so the page is the summary, and its
+   Document Control links the prototype's S3 URL. Attaching the file needs `tool-L0-confluence-attach-from-s3`
+   attached to the evaluator; the prompt calls it only when it is.
 4. **Workflow wiring.** `L1-WF-greenfield-idea-to-pr.yaml` Phase 4 step 2 still names a whole-product run with a
    Figma tool; it must loop over features in cycle-plan order after each feature's journeys step.
 5. **Task type label.** The scope relies on `label[1]` = task type on Jira tasks. The task uploader must set it.

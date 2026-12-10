@@ -228,6 +228,37 @@
             }
           }
         },
+        "prototype_attachment": {
+          "type": "object",
+          "required": [
+            "outcome"
+          ],
+          "description": "The prototype of record attached to the published page by tool-L0-confluence-attach-from-s3. attached: on the page; not_attached: the tool failed after one retry (the prototype stays in S3); not_published: no page was published, or a preview run",
+          "properties": {
+            "outcome": {
+              "enum": [
+                "attached",
+                "not_attached",
+                "not_published"
+              ]
+            },
+            "file_name": {
+              "type": "string"
+            },
+            "attachment_version": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "link_added": {
+              "type": "boolean"
+            },
+            "detail": {
+              "type": "string"
+            }
+          }
+        },
         "final_decision": {
           "enum": [
             "approved",

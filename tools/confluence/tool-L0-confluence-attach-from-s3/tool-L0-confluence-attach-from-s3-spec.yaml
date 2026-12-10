@@ -1,0 +1,82 @@
+spec_version: "1.0"
+artifact_type: tool
+metadata:
+  name: tool-L0-confluence-attach-from-s3
+  version: "1.0.0"
+  layer: L0
+  owner: agentic-ai-coe
+
+purpose:
+  description: "Attaches a file stored in S3 to an existing Confluence page, server side, and puts one link to it at the top of the page. The agent passes only the S3 key, the page title and the space, so content the system guardrail would block (HTML) never passes through the agent. A file already attached under the same name gets a new version."
+  platform: confluence
+  operation: read-write
+
+interface:
+  parameters:
+    s3_key:
+      type: string
+      required: true
+      description: "Full S3 key of the file to attach, e.g. HarvestLink/wf-…/wireframes.html. Copied byte for byte"
+    title:
+      type: string
+      required: true
+      description: "Exact title of the existing page, e.g. HarvestLink-wireframes-F-01.1. The page must already exist"
+    space_key:
+      type: string
+      required: true
+      description: "A space key, a folder id or SPACEKEY/folderId, as for tool-L0-confluence-writer"
+    file_name:
+      type: string
+      required: false
+      default: ""
+      description: "The attachment's name on the page; empty → the S3 key's file name"
+    link_label:
+      type: string
+      required: false
+      default: "Clickable prototype"
+      description: "Label of the link line added once at the top of the page; empty → no link line"
+
+  returns:
+    type: object
+    description: >
+      On success: {status: "SUCCESS", page_id, title, space_key, file_name, attachment_id, attachment_version,
+      action ("created" | "new_version"), link_added, download_path, s3_key, size_bytes, sha256}. The file's content
+      is never returned.
+      On failure: {status: "FAILED", reason} where reason starts with one of NO_S3_KEY, NO_TITLE, NO_SPACE_KEY,
+      INVALID_FILE_NAME, S3_READ_FAILED, FILE_TOO_LARGE, PAGE_NOT_FOUND, CONFLUENCE_ERROR, UNEXPECTED.
+
+credentials:
+  source: aws-secrets-manager + pod-identity
+  access_method: "S3 via the boto3 default credential chain; Confluence via the secret tool-L0-confluence-writer uses"
+  secret_name: "<name-of-secret-in-aws-secrets-manager>"
+  fields_used: [api_key, id, confluence_base_url]
+  iam_actions_required: ["s3:GetObject", "secretsmanager:GetSecretValue"]
+  confluence_scopes_required: [write:confluence-file, write:confluence-content, read:confluence-content.all]
+
+configuration:
+  setup_required: [SECRET_NAME, BUCKET_NAME, AWS_REGION]
+  defaults:
+    BUCKET_NAME: "<your-s3-bucket-name>"
+    AWS_REGION: "us-east-1"
+    MAX_FILE_BYTES: 10000000
+
+identity:
+  tool_id: "tool-L0-confluence-attach-from-s3-001"
+  role: tool-executor
+  invocable_by:
+    roles: [orchestrator]
+    agents: [L0-ux-wireframe-evaluator]
+  permissions:
+    operation: read-write
+    platform: confluence
+    scope: "org-level"
+
+resilience:
+  timeout_seconds: 60
+  retry: {max: 1, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
+
+security:
+  input_validation: "file_name reduced to its basename and limited to letters, digits, dot, dash, underscore and space; files over 10 MB rejected; the page must already exist (the tool never creates a page)"
+  output_sanitization: "The file's content is never returned; Confluence errors are truncated to 300 characters"
+  logging: "No dedicated log; results returned to the caller"
+  credential_handling: "No credentials in code; S3 through Pod Identity, Confluence token from Secrets Manager"

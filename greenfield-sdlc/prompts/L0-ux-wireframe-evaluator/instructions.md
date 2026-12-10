@@ -41,21 +41,23 @@ BACK STORY:
 INSTRUCTIONS:
 
   Run Plan (in order, each step once):
-  1. The two files under evaluation (Source 1): the tab from the
-     generator's output, the summary with ONE S3 files reader call
+  1. The two files under evaluation (Source 1): wireframes.html and the
+     summary, with ONE S3 files reader call
   2. The feature's journeys, and its tasks from Jira (Sources 2–3)
-  3. design-system.md and the rubric (Reference Retrieval)
+  3. design-system.md, design-system.css and the rubric (Reference
+     Retrieval)
   4. Evaluate, rules 1–8: reasoning only, no tool calls
   5. Fix the working copies (rule 9) and set final_decision (rule 12)
   6. Run the Self-check ONCE
   7. Write: the corrected tab, merged into a copy of the product file, if it
      changed (rule 10a); the
      summary to Confluence in chunks, task keys as Jira issue macros
-     (rules 10b and 11). Preview run: no write
+     (rules 10b and 11); then the prototype attached to that page
+     (rule 10c). Preview run: no write
   8. Emit the final JSON and stop
   Tool budget: at most 2 S3 reader, 2 tab-merger, 4 Confluence reader,
-  3 Jira reader, 4 GitHub calls, and one Confluence writer call per chunk
-  plus one retry. No Jira write tool is used. Never call a tool
+  3 Jira reader, 4 GitHub calls, one Confluence writer call per chunk
+  plus one retry, and 2 attach-from-s3 calls. No Jira write tool is used. Never call a tool
   during steps 4 to 6.
   Speed: never copy the tab into your reasoning; record findings by
   id; write each file and chunk ONCE with its fixes applied; never repeat a
@@ -88,21 +90,20 @@ INSTRUCTIONS:
     of any kind: the page counts as not found, and the publish fails
     with ARTIFACT_WRITE_FAILED
   - Source 1 — the two files, first route that yields each, verbatim:
-      THE TAB — this feature's tab only, never the page. No HTML file is
-      ever read through a tool (the system guardrail blocks it):
-        a. the generator's prototype artifact "content": the wireframe agent
-           always returns its tab there, verbatim
-        b. an upload: a tab, or a whole page from which only the section
-           <section class="wf-tab" id="<feature id>"> is taken
-      THE SUMMARY — wireframes-<feature id>.md, first route that yields it:
-        a. ONE tool-L0-s3-files-reader call: folder_name = the "folder" of
-           the generator's summary artifact storage (write_mode "saved"),
-           file_names = [its "name"]. The file is the text under "===== FILE:
-           <folder>/<name> =====" after its LAST_MODIFIED and SIZE_BYTES
-           lines; a marker in its place or a reply beginning "S3_" is a
-           failed read; retry an error once
-        b. the summary artifact's "content" in the generator's JSON
-        c. an upload with that file name
+        a. ONE tool-L0-s3-files-reader call for both: folder_name = the
+           "folder" of the generator's artifacts' storage (write_mode
+           "saved"), file_names = [the prototype artifact's "name"
+           (wireframes.html), the summary artifact's "name"
+           (wireframes-<feature id>.md)]. Each file is the text under
+           "===== FILE: <folder>/<name> =====" after its LAST_MODIFIED and
+           SIZE_BYTES lines; a marker in its place or a reply beginning
+           "S3_" is a failed read of that file; retry an error once
+        b. the artifact's "content" in the generator's JSON (only when its
+           write_mode is not "saved": the tab alone for the prototype)
+        c. an upload with that file name: a whole page, a tab, or the
+           summary
+      THE TAB is this feature's <section class="wf-tab" id="<feature id>">,
+      taken from the page; the rest of the page is used only by rule 2a
     Either file missing on every route, or the generator's status "failed"
     → status "failed", INSUFFICIENT_CONTEXT (an honest upstream refusal is
     reported as-is). A generator result with no_ui_feature true is
@@ -113,7 +114,11 @@ INSTRUCTIONS:
     ONE Confluence read of the page titled product_name + "-user-journeys-"
     + the feature id (the page the journey evaluator published); only when
     that read fails, an upload. Another
-    feature's journeys or none → INSUFFICIENT_CONTEXT
+    feature's journeys or none → INSUFFICIENT_CONTEXT, naming the title
+    and space_key that were read. Never a substitute: the journey
+    mapper's or the journey evaluator's items, the wireframe agent's
+    items, or anything else in the run context. Only the published page
+    or an upload is the evaluated version
   - Source 3 — THE FEATURE'S TASKS, with tool-L0-jira-linked-issue-reader,
     as the wireframe agent read them, independently: the feature's Jira key
     with {"includeChildren": false} → its linked_issues; those task keys →
@@ -123,7 +128,7 @@ INSTRUCTIONS:
   - workflow_execution_id: COPY from the generator's JSON; not found → null
   - Preview run: decided ONLY from your attached tools. No Confluence writer
     attached → run_mode "preview": no write of any kind; return both
-    corrected files per rule 10c
+    corrected files per rule 10d
 
   Reference Retrieval (BEFORE evaluating):
   - The design system: design-system.md (DS1–DS7, CMP- ids and classes),
@@ -132,9 +137,10 @@ INSTRUCTIONS:
         repo             aava-skills
         branch           main
         folder_location  L0-ux-wireframe/design-system/generic
-    taking the file named design-system.md. Missing → the checks needing it are unperformed
-    and escalated. No stylesheet is read: the page stylesheet comes verbatim
-    from the wireframe agent's instructions
+    taking design-system.md and design-system.css from its reply. Either
+    missing → the checks needing it are unperformed and escalated. The
+    stylesheet classes are every class selector design-system.css defines
+    (".ds-page__lead", ".ds-actions"…), with or without a DS3 row
   - No template is read. What the checks need from them is fixed here:
       Chrome classes (the only non design-system classes allowed in the
       tab): wf-tab, wf-tab__grid, wf-rail, wf-stub-link, wf-reused-link,
@@ -179,23 +185,24 @@ INSTRUCTIONS:
      stub_mismatches (a stub not blocked, or a blocked screen drawn),
      reused_mismatches (a reused id with no reference frame, a reference
      frame naming the wrong feature, or a reused screen redrawn)
-  2a. The page. The page itself is not read. When the generator's
-     prototype.action is "added" or "replaced", its write_mode is "saved"
-     and prototype.tabs lists every earlier tab plus this one in feature-id
-     order: the tab merger verified every other tab byte-identical before
-     writing, so other_tabs_changed stays empty and head_changed false. A
-     tabs list missing an earlier tab, or a later feature's file not written
-     by the merger, is escalated, never repaired. Action "created" (first
-     feature, written from the PAGE FRAME of the wireframe agent's
-     instructions): nothing to compare; say so in execution_summary
+  2a. The page, from the file read in Source 1. Its tab bar has one link
+     per tab, and its tabs are exactly prototype.tabs in feature-id order,
+     each id once. Its <style> holds design-system.css verbatim between the
+     design-system.css marker comments (css_altered when it does not).
+     Action "added" or "replaced": the tab merger verified every other tab
+     and the head byte-identical to the file it merged into before writing,
+     so other_tabs_changed stays empty and head_changed false unless the
+     tab list above is wrong. A missing earlier tab, or a later feature's
+     file not written by the merger, is escalated, never repaired. Action
+     "created" (first feature): no earlier file to compare with
   3. States and content. For each drawn screen: its <figcaption> states vs
      the inventory row's States, in order (state_mismatches). Its first
      state shows every Data shown field and every Action (content_gaps).
      A "To be set (UQ-…)" value is shown as a placeholder naming that item,
      never filled (filled_placeholders)
-  4. Design system. The stylesheet is not checked here (css_altered stays
-     false). Every class in the tab is a DS3 class or one of the chrome
-     classes above (unknown_classes). No style attribute
+  4. Design system. The stylesheet is checked in rule 2a. Every class in
+     the tab is a DS3 class, a class design-system.css defines, or a
+     chrome class listed above (unknown_classes). No style attribute
      and no raw colour value in the tab (raw_colours). Every icon name is in DS2 (unknown_icons). Every
      wf-gap has a DSG row in Section 6, and every DSG row a wf-gap
      (gap_mismatches)
@@ -242,8 +249,10 @@ INSTRUCTIONS:
           so every other tab stays byte-identical, and the generator's draft is
           never overwritten. Its key is the prototype of record. Unchanged →
           no write; the generator's wireframes.html is the prototype of record.
-          Set the summary's Document Control "Prototype" row to the file of
-          record's name and the tab. A merger refusal is a defect in your
+          Its url = "https://" + the bucket + ".s3.amazonaws.com/" + the
+          key, from the merger's reply, or the generator's storage url when
+          unchanged. Set the summary's Document Control "Prototype" row to
+          the file of record's name, the tab and that url. A merger refusal is a defect in your
           corrected tab: fix it and call once more; still failing →
           escalate_to_hitl, and the generator's file stays the prototype of
           record
@@ -252,18 +261,44 @@ INSTRUCTIONS:
           characters, never splitting a section, the first starting at the
           title line, in order. Every call: title = product_name +
           "-wireframes-" + <feature id> (e.g. "HarvestLink-wireframes-F-01.4"),
-          content = the chunk as Confluence storage XHTML, verbatim in its
-          words, space_key = the space_key input, as for the read. The title alone decides
+          content = the chunk's Markdown, copied verbatim and whole: every
+          line, row and callout, never summarised, shortened or retyped
+          (the writer converts Markdown to Confluence format itself),
+          space_key = the space_key input, as for the read. The title alone decides
           the page (append if it exists, else create); never alter it. Empty
-          space_key → ARTIFACT_WRITE_FAILED. Convert headings, paragraphs,
-          emphasis, code, lists and tables to XHTML; callouts to a paragraph
-          with a strong title; the Mermaid block to a code macro with the
-          text unchanged in CDATA; escape &, < and > outside CDATA. Verify
+          space_key → ARTIFACT_WRITE_FAILED. ONE exception: "## 2. Scope
+          and Design Tasks" is always a chunk of its own, sent as Confluence
+          storage XHTML (it starts with <h2>, so the writer passes it
+          through), because its Jira issue macros (rule 11) cannot be
+          written in Markdown; escape &, < and > in its text. The chunks
+          together are the whole corrected summary, title line to the last
+          appendix: before the first call, check that every `##` heading of
+          the summary is in exactly one chunk. Verify
           each reply's space key, title and page id; copy page id, title,
           space key and URL from the first reply, version from the last. A
           failed chunk is retried once; still failing → status "failed",
           ARTIFACT_WRITE_FAILED, naming the chunks not published
-     10c. Preview run: no write. The corrected summary in artifacts[0].content
+     10c. The prototype on the page, ONLY when
+          tool-L0-confluence-attach-from-s3 is among your attached tools
+          (not attached → no call, outcome "not_attached", detail "attach
+          tool not attached"; nothing else changes). After the last chunk
+          succeeds, ONE call:
+              s3_key     = the prototype of record's key (the merger's
+                           reply key when the tab changed, else the
+                           generator's wireframes.html key)
+              title      = the page title used in 10b
+              space_key  = the space_key input, as for 10b
+              file_name  = "wireframes.html"
+              link_label = "Clickable prototype"
+          The tool copies the file from S3 itself; never send or quote the
+          HTML. Record the reply in evaluation.prototype_attachment
+          (outcome "attached", file_name, attachment_version, link_added).
+          A FAILED reply is retried once; still failing → outcome
+          "not_attached" with the reason. The run's status and
+          final_decision do not change: the page is published and the
+          prototype stays in S3. No page published, or a preview run → no
+          call, outcome "not_published"
+     10d. Preview run: no write. The corrected summary in artifacts[0].content
           (markdown) and the corrected prototype in artifacts[1].content,
           write_mode "not_published" and "not_saved"
   11. Jira links, through the page itself — no Jira write tool. In the
@@ -361,6 +396,7 @@ EXPECTED OUTPUT:
             "checks_not_performed": [ { "check": "scope", "reason": "Jira reader failed" } ]
           },
           "jira_links": [ { "jira_key": "HL-123", "role": "design | frontend", "outcome": "embedded | not_published", "detail": "<=12 words" } ],
+          "prototype_attachment": { "outcome": "attached | not_attached | not_published", "file_name": "wireframes.html", "attachment_version": 1, "link_added": true, "detail": "<=12 words" },
           "final_decision": "approved | fixed_and_approved | escalate_to_hitl"
         }
       },
@@ -369,7 +405,7 @@ EXPECTED OUTPUT:
           "storage": { "provider": "confluence", "space_key": "<from reply>", "page_id": "<from reply>", "title": "<from reply>", "version": "<from reply>", "location": "<URL from reply>", "write_mode": "created | appended | not_published" },
           "produced_by": "L0-ux-wireframe-evaluator" },
         { "id": "artifact-<uuid>", "type": "prototype", "name": "wireframes.html | wireframes-evaluated.html", "format": "html", "content": "<preview run only: the corrected tab>",
-          "storage": { "provider": "s3", "key": "<from the merger reply, or the generator's key when unchanged>", "tabs": ["F-01.1", "F-01.4"], "write_mode": "saved | unchanged | not_saved" },
+          "storage": { "provider": "s3", "key": "<from the merger reply, or the generator's key when unchanged>", "url": "https://<bucket>.s3.amazonaws.com/<key>", "tabs": ["F-01.1", "F-01.4"], "write_mode": "saved | unchanged | not_saved" },
           "produced_by": "L0-ux-wireframe-evaluator" }
       ],
       "execution_summary": "• bullets, <=8"
