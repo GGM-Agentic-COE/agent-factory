@@ -60,6 +60,7 @@ design system's placeholder naming its open item. Nothing undecided is guessed.
 |---|---|---|---|
 | `feature_key` | Direct | **Yes** | The one feature drawn: its id (F-01.4) or Jira key (HL-104) |
 | `product_name` | Direct | **Yes** | Names the journeys page and the S3 folder |
+| `confluence_space_key` | Direct | **Yes** | The Confluence space the journeys page is read from, passed with its title |
 | The feature's user journeys | The Confluence page `<product_name>-user-journeys-<feature id>`, read by title; an upload (`user-journeys-F-*.md`) only if that read fails | **Yes** | Personas, steps, paths, the defined and reused touchpoints, open items |
 | Design and frontend tasks | Jira via `tool-L0-jira-linked-issue-reader` (from the feature key, or `task_keys`) | Expected; without them every defined screen is drawn | Scope; the Jira keys stamped on frames |
 | Design system KB | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-ux-wireframe/design-system/generic` | **Must** | `design-system.md` (DS1–DS7, `CMP-` ids). The stylesheet is in the prompt (PAGE FRAME) |

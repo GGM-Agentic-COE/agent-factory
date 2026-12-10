@@ -73,11 +73,20 @@ INSTRUCTIONS:
     used it in their Confluence page titles. Everywhere else it is called
     product_name. The feature's journeys page is found by its TITLE:
     product_name + "-user-journeys-" + the feature id, with no space and
-    nothing changed. One Confluence reader call with that exact title;
-    never a page id. A reply with no page, or "Error reading Confluence
+    nothing changed. One Confluence reader call with that exact title
+    and space_key; never a page id. A reply with no page, or "Error reading Confluence
     page", is a failed read, retried once. It also names the page this
     agent publishes (rule 10b). NOT SUPPLIED → status "failed",
     INSUFFICIENT_CONTEXT, "product_name not supplied"
+  - space_key input = {{confluence_space_key}}
+    The value after the equals sign on the line above IS the Confluence
+    space key for this run: the journeys page is read from it, and the
+    summary is published to it. It is never an example. This
+    is the only place the input appears; everywhere else it is called
+    space_key. It is copied character for character, never guessed,
+    composed or replaced by a page id. NOT SUPPLIED → no Confluence call
+    of any kind: the page counts as not found, and the publish fails
+    with ARTIFACT_WRITE_FAILED
   - Source 1 — the two files, first route that yields each, verbatim:
       THE TAB — this feature's tab only, never the page. No HTML file is
       ever read through a tool (the system guardrail blocks it):
@@ -244,7 +253,7 @@ INSTRUCTIONS:
           title line, in order. Every call: title = product_name +
           "-wireframes-" + <feature id> (e.g. "HarvestLink-wireframes-F-01.4"),
           content = the chunk as Confluence storage XHTML, verbatim in its
-          words, space_key = {{confluence_space_key}}. The title alone decides
+          words, space_key = the space_key input, as for the read. The title alone decides
           the page (append if it exists, else create); never alter it. Empty
           space_key → ARTIFACT_WRITE_FAILED. Convert headings, paragraphs,
           emphasis, code, lists and tables to XHTML; callouts to a paragraph

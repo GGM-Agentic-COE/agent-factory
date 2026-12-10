@@ -33,7 +33,7 @@ contract:
       formats: [".md", ".json", ".html", ".xml"]   # the document, the PRD, features.json, earlier journeys, evaluation.md in a preview
     required_parameters:
       product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. Reads <product_name>-prd.md and <product_name>-user-journeys-<feature id> of each feature the document reuses from; publishes <product_name>-user-journeys-<feature id>. Not supplied → INSUFFICIENT_CONTEXT" }
-      confluence_space_key: { type: string, description: "Space the evaluated document is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
+      confluence_space_key: { type: string, description: "Confluence space key, e.g. GGMDEMOS: the PRD and earlier journeys pages are read from it (with their titles) and the evaluated document is published to it. Never a page id. Empty → no read, and ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) is also required in a workflow run: it names the S3 folder. Run alone, upload the document.
       # The feature (its Jira key, from the generator items) and the PRD (the page <product_name>-prd.md; an upload only if that read fails) are required.
       # Not inputs: the rubric is read from aava-skills / main / L0-user-journey-mapper/evaluation; the method KB is the knowledge attached in AAVA.
@@ -55,7 +55,7 @@ context:
     - gr-L0-pii-detection
   tools:
     - tool-L0-s3-files-reader          # ONE call: the generator's folder and file name. Read-only; the evaluator never writes to S3
-    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-prd.md and <product_name>-user-journeys-<feature id>. No KB is read through it
+    - tool-L0-confluence-reader        # BY TITLE + space_key (the title-reading version): <product_name>-prd.md and <product_name>-user-journeys-<feature id>. No KB is read through it
     - tool-L0-jira-linked-issue-reader # the feature, by its Jira key: the normal route (no backlog file exists)
     - tool-L0-github-reader-using-app  # the rubric only
     - tool-L0-confluence-writer        # publishes '<Product>-user-journeys-<feature id>' in chunks. The ONLY write

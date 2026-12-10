@@ -33,7 +33,7 @@ contract:
       formats: [".html", ".md", ".json", ".css", ".xml"]
     required_parameters:
       product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. Reads <product_name>-user-journeys-<feature id>; publishes <product_name>-wireframes-<feature id>. Not supplied → INSUFFICIENT_CONTEXT" }
-      confluence_space_key: { type: string, description: "Space the summary is published to, e.g. GGMDEMOS. Never a page id. Empty → ARTIFACT_WRITE_FAILED" }
+      confluence_space_key: { type: string, description: "Confluence space key, e.g. GGMDEMOS: the journeys page is read from it (with its title) and the summary is published to it. Never a page id. Empty → no read, and ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) names the S3 folder; the feature's journeys are required by any route.
       # Not inputs: the rubric is read from aava-skills / main / L0-ux-wireframe/evaluation, design-system.md from aava-skills / main / L0-ux-wireframe/design-system/generic.
     optional_parameters:
@@ -55,7 +55,7 @@ context:
     - gr-L0-pii-detection              # sample data fictional
   tools:
     - tool-L0-s3-files-reader          # the summary .md only; the tab comes from the generator's output, never an HTML read
-    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-user-journeys-<feature id>
+    - tool-L0-confluence-reader        # BY TITLE + space_key (the title-reading version): <product_name>-user-journeys-<feature id>
     - tool-L0-jira-linked-issue-reader # the feature's tasks: feature key → linked tasks → their labels. Read-only
     - tool-L0-github-reader-using-app  # the rubric and design-system.md; no template, no stylesheet
     - tool-L0-confluence-writer        # publishes '<Product>-wireframes-<feature id>' in chunks, every run; Section 2's task keys as Jira issue macros, so Confluence links the page from each task (no Jira write tool)

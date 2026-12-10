@@ -95,9 +95,16 @@ INSTRUCTIONS:
     product_name. The feature's journeys page is found by its TITLE:
     product_name + "-user-journeys-" + the feature id, with no space and
     nothing changed (HarvestLink-user-journeys-F-01.4). One Confluence
-    reader call with that exact title; never a page id. A reply with no
+    reader call with that exact title and space_key; never a page id. A reply with no
     page, or "Error reading Confluence page", is a failed read, retried
     once. Spaces removed, product_name is also <Product> in the S3 folder
+  - space_key input = {{confluence_space_key}}
+    The value after the equals sign on the line above IS the Confluence
+    space key the journeys page is read from. It is never an example. This
+    is the only place the input appears; everywhere else it is called
+    space_key. It is copied character for character, never guessed,
+    composed or replaced by a page id. NOT SUPPLIED → no Confluence call,
+    and the page counts as not found
   - feature_key input = {{feature_key}}
     The value after the equals sign on the line above IS the feature_key
     input for this run, exactly as the caller supplied it. It is never an

@@ -24,7 +24,7 @@ independently, fixes what is mechanical, and:
 ## What it checks, independently
 
 The journeys it checks against are the feature's published page, `<product_name>-user-journeys-<feature id>`, read by
-title (an upload only if that read fails). No page id is entered. Inputs: `product_name` and `confluence_space_key`, plus
+title (an upload only if that read fails). No page id is entered. Inputs: `product_name` and `confluence_space_key` (the space the journeys page is read from and the summary published to), plus
 the generator's output. design-system.md and the rubric are read from GitHub at fixed locations in the prompt:
 `aava-skills`, `main`, `L0-ux-wireframe/design-system/generic` and `L0-ux-wireframe/evaluation`.
 

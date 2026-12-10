@@ -46,6 +46,7 @@ contract:
     required_parameters:
       feature_key: { type: string, description: "The ONE feature this run maps: its Jira key (HL-104), read with tool-L0-jira-linked-issue-reader; acceptance criteria are not available (they sit in customfield_10240, which the reader does not return). Not supplied, not found, or a feature id (F-01.4) → INSUFFICIENT_CONTEXT" }
       product_name: { type: string, description: "The product's name exactly as the other agents used it in their Confluence page titles, e.g. HarvestLink. Pages are read by title: <product_name>-prd.md and <product_name>-user-journeys-<feature id>; never the vision or target architecture. Spaces removed, it is also the S3 folder's product part" }
+      confluence_space_key: { type: string, description: "Confluence space key the pages are read from, e.g. GGMDEMOS. Passed with each title to the title-reading Confluence reader. Never a page id. Not supplied → no Confluence read" }
       # The PRD is also required: the page <product_name>-prd.md (an upload only if that read fails). None → INSUFFICIENT_CONTEXT.
       # Not inputs: the method KB is the knowledge attached in AAVA; the template is read from aava-skills / main / L0-user-journey-mapper/templates.
       # No S3 folder parameter: the folder is <Product>/<workflow_execution_id>, derived.
@@ -69,7 +70,7 @@ context:
     - gr-L0-pii-detection              # personas are roles; no real names
   tools:
     - tool-L0-jira-linked-issue-reader              # the feature, when feature_key is a Jira key: {"keys": [key], "includeChildren": false}
-    - tool-L0-confluence-reader        # BY TITLE (the title-reading version): <product_name>-prd.md and <product_name>-user-journeys-<feature id>, when not passed or uploaded. No KB is read through it
+    - tool-L0-confluence-reader        # BY TITLE + space_key (the title-reading version): <product_name>-prd.md and <product_name>-user-journeys-<feature id>, when not passed or uploaded. No KB is read through it
     - tool-L0-github-reader-using-app  # the Document Template only, at its fixed location
     - tool-L0-s3-writer                # ONE call: <Product>/<workflow_execution_id>/user-journeys-<feature id>.md
 

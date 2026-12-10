@@ -120,10 +120,17 @@ INSTRUCTIONS:
         an earlier feature         product_name + "-user-journeys-" + its
                                    feature id
     No other page is read: never the vision or the target architecture
-    One Confluence reader call per page, with that exact title; never a
-    page id. A reply with no page, or "Error reading Confluence page", is
+    One Confluence reader call per page, with that exact title and
+    space_key; never a page id. A reply with no page, or "Error reading Confluence page", is
     a failed read, retried once. product_name NOT SUPPLIED → no Confluence
     call, and each page counts as not found
+  - space_key input = {{confluence_space_key}}
+    The value after the equals sign on the line above IS the Confluence
+    space key every page above is read from. It is never an example. This
+    is the only place the input appears; everywhere else it is called
+    space_key. It is copied character for character, never guessed,
+    composed or replaced by a page id. NOT SUPPLIED → no Confluence call,
+    and each page counts as not found
   - prior_feature_ids input = {{prior_feature_ids}}
     The value after the equals sign on the line above IS the
     prior_feature_ids input: comma-separated ids of earlier features whose

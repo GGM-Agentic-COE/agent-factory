@@ -68,11 +68,20 @@ INSTRUCTIONS:
     TITLE, product_name followed directly by a fixed suffix, with no space
     and nothing changed: the PRD is product_name + "-prd.md"; an earlier
     feature's journeys are product_name + "-user-journeys-" + its feature
-    id. One Confluence reader call per page, with that exact title; never
-    a page id. A reply with no page, or "Error reading Confluence page", is
+    id. One Confluence reader call per page, with that exact title and
+    space_key; never a page id. A reply with no page, or "Error reading Confluence page", is
     a failed read, retried once. It also names the page this agent
     publishes (rule 9b). NOT SUPPLIED → status "failed",
     INSUFFICIENT_CONTEXT, "product_name not supplied"
+  - space_key input = {{confluence_space_key}}
+    The value after the equals sign on the line above IS the Confluence
+    space key for this run: every page above is read from it, and the
+    evaluated document is published to it. It is never an example. This
+    is the only place the input appears; everywhere else it is called
+    space_key. It is copied character for character, never guessed,
+    composed or replaced by a page id. NOT SUPPLIED → no Confluence call
+    of any kind: each page counts as not found, and the publish fails
+    with ARTIFACT_WRITE_FAILED
   - Source 1 — user-journeys-<feature id>.md, the first route that yields it,
     taken verbatim:
       a. S3, ONE tool-L0-s3-files-reader call: folder_name = the "folder"
@@ -209,7 +218,7 @@ INSTRUCTIONS:
                          this exact title
              content   = the chunk converted to Confluence storage XHTML,
                          verbatim in its words
-             space_key = {{confluence_space_key}}
+             space_key = the space_key input, as for the reads
          The title alone decides the page: the writer appends to an existing
          page with that exact title in the space, else creates it; never
          alter the title. Empty space_key → status "failed",
