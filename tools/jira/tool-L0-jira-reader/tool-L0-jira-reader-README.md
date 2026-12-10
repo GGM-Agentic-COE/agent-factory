@@ -43,26 +43,29 @@ inputJSON = {"keys": {{issue_keys}}}
 | `inputJSON.keys` | List[str] |  | Several issue keys, e.g. `["PROJ-101", "PROJ-110"]`. Takes precedence over `key`. A plain string is treated as one key. |
 | `inputJSON.maxDepth` | int |  | Levels of children to walk below each requested issue. Default `5`. `0`, `null` or omitted all mean `5`. |
 | `inputJSON.includeChildren` | bool |  | Default `true`. `false` returns only the requested issues with empty `children`. Any truthy value (including the string `"false"`) counts as `true`. |
-| `inputJSON.baseUrl` | str |  | Jira site URL, e.g. `https://<your-domain>.atlassian.net`. Overrides `base_url` from the secret. A trailing `/` is removed. |
-| `inputJSON.userEmail` | str |  | Atlassian account email. Overrides `id` from the secret. |
-| `inputJSON.apiToken` | str |  | Atlassian API token. Overrides `api_key` from the secret. |
+| `inputJSON.baseUrl` | str |  | Jira site URL, e.g. `https://<your-domain>.atlassian.net`. Overrides `atlassian_sa_base_url` from the secret. A trailing `/` is removed. |
+| `inputJSON.userEmail` | str |  | Atlassian account email. Overrides `atlassian_sa_id` from the secret. |
+| `inputJSON.apiToken` | str |  | Atlassian API token. Overrides `atlassian_sa_api_key` from the secret. |
 
 ---
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| Jira base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `base_url` | Site root, e.g. `https://<your-domain>.atlassian.net`. Used when `baseUrl` is not passed. |
-| Jira account email | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Basic-auth user. Used when `userEmail` is not passed. |
-| Jira API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Basic-auth password. Used when `apiToken` is not passed. If both are empty, the `JIRA_API_TOKEN` environment variable is used. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Replace it with your secret's name. The secret must be a JSON object. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` defaults to `us-east-1`. Set it to the region the secret lives in. |
-| AWS credentials | Pod Identity (IAM role on the pod) | No AWS keys in code. The role needs `secretsmanager:GetSecretValue` on the secret. |
-| `DEFAULT_MAX_DEPTH` | Code — module constant | Defaults to `5`. Depth used when `maxDepth` is not given. |
-| `PAGE_SIZE` | Code — module constant | Defaults to `100`. Children fetched per search page. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
 
-Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-jira-reader.py`.
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl` in the input. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. The caller can override it with `userEmail`. |
+| `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. The caller can override it with `apiToken`. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `JIRA_API_TOKEN` environment variable | Read from the pod environment as a fallback when the `atlassian_sa_api_key` value is empty and `apiToken` is not passed. |
+| `DEFAULT_MAX_DEPTH` | Set in code as a module constant. Defaults to `5`; depth used when `maxDepth` is not given. |
+| `PAGE_SIZE` | Set in code as a module constant. Defaults to `100`; children fetched per search page. |
 
 ---
 
@@ -71,14 +74,13 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 | Module | Package | Used for |
 |--------|---------|----------|
 | `os` | stdlib | `JIRA_API_TOKEN` environment fallback |
-| `json` | stdlib | Parsing the secret and string input; building the output |
+| `json` | stdlib | Parsing string input; building the output |
 | `requests` | `requests` | Jira REST calls |
 | `requests.auth` | `requests` | `HTTPBasicAuth` |
 | `typing` | stdlib | Type hints |
 | `pydantic` | `pydantic` | Input schema (`BaseModel`, `Field`, `field_validator`) |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 
@@ -104,7 +106,7 @@ If a requested issue cannot be fetched, its place in the output is `{"issue_id":
 
 | Step | API call | Purpose |
 |------|----------|---------|
-| 1 | `secretsmanager:GetSecretValue` (once, at module import) | Read `base_url`, `id` and `api_key` |
+| 1 | `secretsmanager:GetSecretValue` (once, at module import) | Read `atlassian_sa_base_url`, `atlassian_sa_id` and `atlassian_sa_api_key` |
 | 2 | `GET {base_url}/rest/api/3/issue/{key}?fields=*all` (per requested key) | Fetch the root issue |
 | 3 | `POST {base_url}/rest/api/3/search/jql` with `parent = "<key>" ORDER BY created ASC`, `maxResults` 100, paged by `nextPageToken` (per expanded node) | Fetch child issues, recursively up to `maxDepth` |
 
@@ -138,9 +140,9 @@ Fatal error: <detail>
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `Fatal error: provide 'key' (string) or 'keys' (list).` | Neither `key` nor `keys` was supplied | Pass at least one issue key |
-| `Fatal error (network): <detail>` | Connection or DNS failure reaching Jira | Check `base_url` and network access from the pod |
+| `Fatal error (network): <detail>` | Connection or DNS failure reaching Jira | Check `atlassian_sa_base_url` and network access from the pod |
 | `Fatal error: <detail>` | Any other exception, e.g. a non-numeric `maxDepth` | Check the input values |
-| `"error": "HTTP 401"` / `"HTTP 403"` | Wrong email or token, or no permission on the issue | Check `id` and `api_key` in the secret and the account's project access |
+| `"error": "HTTP 401"` / `"HTTP 403"` | Wrong email or token, or no permission on the issue | Check `atlassian_sa_id` and `atlassian_sa_api_key` in the secret and the account's project access |
 | `"error": "HTTP 404"` | Issue key does not exist or is not visible | Check the key and its project |
 | `RuntimeError: Error retrieving secret: <detail>` / `RuntimeError: Unexpected error: <detail>` | Secret could not be read when the module was imported; the tool does not load | Check `SECRET_NAME`, the region, the Pod Identity association and `secretsmanager:GetSecretValue` |
 

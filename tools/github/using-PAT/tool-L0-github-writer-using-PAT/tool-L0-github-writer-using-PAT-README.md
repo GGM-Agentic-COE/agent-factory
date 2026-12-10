@@ -68,13 +68,17 @@ source_branch = main
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| `github_token` | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `github_token` | GitHub Personal Access Token. Needs write access to repository contents (`repo` scope, or a fine-grained token with Contents: read and write). Read once when the module is imported. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Set it to the secret that holds `github_token`. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` hardcoded to `us-east-1`. Change it if the secret lives in another region. |
-| `repo_owner` | Code — module level | `SETUP-REQUIRED:` placeholder `<your-github-org>`. Set it to the GitHub organisation or username that owns the target repositories. |
-| AWS credentials | Pod Identity (IAM role on the pod) | No AWS keys in code. The pod's role needs `secretsmanager:GetSecretValue` on the secret. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
+
+| Value | Description |
+|-------|-------------|
+| `github_token` | GitHub Personal Access Token. Needs write access to repository contents (`repo` scope, or a fine-grained token with Contents: read and write). Read on every call. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `repo_owner` | Set in code at module level. `SETUP-REQUIRED:` placeholder `<your-github-org>`; set it to the GitHub organisation or username that owns the target repositories. |
 
 Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-github-writer-secrets-manager-using-PAT.py`.
 
@@ -89,9 +93,7 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 | `requests` | `requests` | GitHub REST API calls |
 | `pydantic` | `pydantic` | Input schema (`BaseModel`, `Field`) |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
-| `json` | stdlib | Parsing the secret string |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` handling for the secret read |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 

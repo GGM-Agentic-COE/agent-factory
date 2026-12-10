@@ -1,5 +1,5 @@
-import os
 import json
+import re
 import requests
 from typing import Any, Type, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
@@ -7,61 +7,18 @@ from crewai.tools import BaseTool
 from requests.auth import HTTPBasicAuth
 
 
-import boto3
-from botocore.exceptions import ClientError
+import AVASecret
 
-
-class AWSSecretReaderPodIdentitySchema(BaseModel):
-    """Input schema for AWSSecretReaderPodIdentity. """
-    pass
-
-
-class AWSSecretReaderPodIdentity(BaseTool):
-    """
-    AWSSecretReaderPodIdentity - Reads a AWS Secret using Pod Identity
-    and returns the full key-value dict.
-    """
-    name: str = "AWS Secret Reader with Pod Identity"
-    description: str = "Reads a fixed AWS Secret (set in code) using Pod Identity, and returns all key-value pairs as a dict."
-    args_schema: Type[BaseModel] = AWSSecretReaderPodIdentitySchema
-
-    # Review every line tagged "SETUP-REQUIRED:" below before deploying this tool to a new environment or client.
-    # SETUP-REQUIRED: must match the secret name created in your AWS Secrets Manager
-    SECRET_NAME: str = "<name-of-secret-in-aws-secrets-manager>"
-
-
-    def _run(self) -> Dict[str, Any]:
-        try:
-
-            # SETUP-REQUIRED: AWS region where that secret lives (us-east-1 or us-east-2 depending on deployment)
-
-            client = boto3.client('secretsmanager', region_name='us-east-1')
-            get_secret_value_response = client.get_secret_value(SecretId=self.SECRET_NAME)
-            secret_string = get_secret_value_response.get('SecretString', '{}')
-            secret_dict = json.loads(secret_string)
-
-            if not isinstance(secret_dict, dict):
-                raise ValueError(f"Secret value is not a JSON object: {secret_dict}")
-
-            return secret_dict
-
-        except ClientError as e:
-            raise RuntimeError(f"Error retrieving secret: {str(e)}")
-        except Exception as ex:
-            raise RuntimeError(f"Unexpected error: {str(ex)}")
-
-
-reader = AWSSecretReaderPodIdentity()
-secrets = reader._run()
 
 # ============================================================================
-# CONFIGURATION  --  Jira connection values are read from AWS Secrets Manager
+# CONFIGURATION -- Jira connection values are read from AVASecret
 # ============================================================================
-JIRA_BASE_URL     = secrets.get("base_url")                     # from AWS Secrets Manager
-JIRA_USER_EMAIL   = secrets.get("id")                   #from AWS Secrets Manager
-JIRA_API_TOKEN    = secrets.get("api_key")                    #from AWS Secrets Manager
-DEFAULT_MAX_DEPTH = 5            # how many levels of children to walk
-PAGE_SIZE         = 100          # children fetched per page
+JIRA_BASE_URL = None    # from AVASecret
+JIRA_USER_EMAIL = None  # from AVASecret
+JIRA_API_TOKEN = None   # from AVASecret
+DEFAULT_MAX_DEPTH = 5   # how many levels of children to walk
+PAGE_SIZE = 100         # children fetched per page
+_CUSTOMFIELD_RE = re.compile(r'^customfield_\d+$')
 # ============================================================================
 
 
@@ -105,7 +62,7 @@ class JiraIssueTreeFetcher(BaseTool):
     """Returns a clean, fixed-scheme JSON for a key/keys plus all nested child work items."""
 
     name: str = "Jira Issue Tree Fetcher"
-    description: str = "Fetches title/status/description/labels/assignee/due date/reporter, linked issues (blocks, relates to, etc.), and nested children for a Jira key."
+    description: str = "Fetches title/status/description/labels/assignee/due date/reporter/custom fields, linked issues (blocks, relates to, etc.), and nested children for a Jira key."
     args_schema: Type[BaseModel] = JiraIssueTreeFetcherSchema
 
     base_url: str = JIRA_BASE_URL
@@ -143,11 +100,37 @@ class JiraIssueTreeFetcher(BaseTool):
     # ----------------------------- HTTP helpers -----------------------------
     def _get_issue(self, key: str) -> dict:
         url = f"{self.base_url}/rest/api/3/issue/{key}"
-        r = requests.get(url, params={"fields": "*all"}, headers=self._headers, auth=self._auth)
+        r = requests.get(
+            url,
+            params={"fields": "*all", "expand": "names"},
+            headers=self._headers,
+            auth=self._auth,
+        )
         print("GET", key, "->", r.status_code)
         if not r.ok:
             return {"issue_id": key, "error": f"HTTP {r.status_code}", "detail": r.text}
-        return r.json()
+        data = r.json()
+        if isinstance(data, dict) and isinstance(data.get("names"), dict):
+            self._field_names.update(data["names"])
+        return data
+
+    def _fetch_field_names(self) -> None:
+        """Best-effort fetch of Jira field ID -> display name mapping."""
+        if getattr(self, "_field_names_fetched", False):
+            return
+        self._field_names_fetched = True
+        if not self.base_url or not hasattr(self, "_headers"):
+            return
+        try:
+            url = f"{self.base_url}/rest/api/3/field"
+            r = requests.get(url, headers=self._headers, auth=self._auth)
+            if not r.ok:
+                return
+            for item in r.json() or []:
+                if isinstance(item, dict) and item.get("id") and item.get("name"):
+                    self._field_names.setdefault(item["id"], item["name"])
+        except Exception:
+            pass
 
     def _get_children(self, key: str) -> List[dict]:
         url = f"{self.base_url}/rest/api/3/search/jql"
@@ -198,10 +181,61 @@ class JiraIssueTreeFetcher(BaseTool):
                 })
         return links
 
+    # ----------------------------- custom fields -----------------------------
+    def _format_custom_field_value(self, value: Any) -> Any:
+        """Normalize Jira custom field values (ADF, select options, users, lists) for readability."""
+        if isinstance(value, dict):
+            if value.get("type") == "doc":
+                return self._adf_to_text(value)
+            if "value" in value and not isinstance(value["value"], (dict, list)):
+                child = value.get("child")
+                if isinstance(child, dict) and "value" in child:
+                    return f"{value['value']} -> {child['value']}"
+                return value["value"]
+            if "displayName" in value and "accountId" in value:
+                return value["displayName"]
+            if "name" in value and ("self" in value or "id" in value):
+                return value["name"]
+            return value
+        if isinstance(value, list):
+            return [self._format_custom_field_value(item) for item in value]
+        return value
+
+    def _extract_custom_fields(self, fields: dict, extra_names: Optional[dict] = None) -> Dict[str, Any]:
+        """Collect populated 'customfield_<id>' entries as {id: {'name': ..., 'value': ...}}."""
+        raw_items = {
+            k: v for k, v in fields.items()
+            if isinstance(k, str)
+            and _CUSTOMFIELD_RE.match(k)
+            and v is not None and v != "" and v != [] and v != {}
+        }
+        if not raw_items:
+            return {}
+
+        field_names = dict(getattr(self, "_field_names", {}) or {})
+        if isinstance(extra_names, dict):
+            field_names.update(extra_names)
+
+        if any(k not in field_names for k in raw_items):
+            self._fetch_field_names()
+            field_names.update(getattr(self, "_field_names", {}) or {})
+
+        custom_fields: Dict[str, Any] = {}
+        for k, v in raw_items.items():
+            formatted = self._format_custom_field_value(v)
+            if formatted is None or formatted == "" or formatted == [] or formatted == {}:
+                continue
+            custom_fields[k] = {
+                "name": field_names.get(k),
+                "value": formatted,
+            }
+        return custom_fields
+
     # ----------------------------- scheme builder -----------------------------
     def _clean_node(self, raw: dict, child_nodes: List[dict]) -> dict:
         f = raw.get("fields", {}) or {}
         linked_issues = self._extract_linked_issues(f)
+        custom_fields = self._extract_custom_fields(f, raw.get("names"))
         return {
             "issue_id": raw.get("key"),
             "title": f.get("summary", ""),
@@ -211,6 +245,7 @@ class JiraIssueTreeFetcher(BaseTool):
             "assignee": (f.get("assignee") or {}).get("displayName"),
             "due_date": f.get("duedate"),
             "reporter": (f.get("reporter") or {}).get("displayName"),
+            "custom_fields": custom_fields,
             "linked_issues": linked_issues,
             "child_work_item_ids": [c.get("issue_id") for c in child_nodes],
             "children": child_nodes,
@@ -227,13 +262,25 @@ class JiraIssueTreeFetcher(BaseTool):
 
     # ------------------------------- core -------------------------------
     def _run(self, inputJSON: Dict[str, Any]) -> str:
+        global JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN
+        # Secrets retrieved via AVASecret
+        try:
+            JIRA_BASE_URL = AVASecret.getValue("atlassian_sa_base_url")
+            JIRA_USER_EMAIL = AVASecret.getValue("atlassian_sa_id")
+            JIRA_API_TOKEN = AVASecret.getValue("atlassian_sa_api_key")
+        except Exception as e:
+            return f"Error retrieving secrets from AVASecret: {str(e)}"
+
         try:
             self.base_url = (inputJSON.get("baseUrl") or self.base_url or JIRA_BASE_URL).rstrip("/")
             jira_user = inputJSON.get("userEmail") or JIRA_USER_EMAIL
-            jira_token = inputJSON.get("apiToken") or JIRA_API_TOKEN or os.environ.get("JIRA_API_TOKEN", "")
+            jira_token = inputJSON.get("apiToken") or JIRA_API_TOKEN
             self._headers = {"Content-Type": "application/json", "Accept": "application/json"}
             self._auth = HTTPBasicAuth(jira_user, jira_token)
-            self._max_depth = int(inputJSON.get("maxDepth") or DEFAULT_MAX_DEPTH)
+            self._field_names = {}
+            self._field_names_fetched = False
+            raw_max_depth = inputJSON.get("maxDepth")
+            self._max_depth = DEFAULT_MAX_DEPTH if raw_max_depth in (None, "") else int(raw_max_depth)
             self._include_children = inputJSON.get("includeChildren", True)
 
             keys = inputJSON.get("keys")

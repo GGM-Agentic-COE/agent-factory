@@ -44,15 +44,19 @@ page_id = {{confluence_page_id}}
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Confluence API token. Sent as the HTTP Basic Auth password. |
-| Account email | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
-| Confluence base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `confluence_base_url` | Address the REST path is appended to, e.g. `https://<your-domain>.atlassian.net/wiki`. A trailing `/` is removed. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Replace it with the name of your secret. The pod's IAM role needs `secretsmanager:GetSecretValue` on it. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` defaults to `us-east-1`. Set it to the region the secret lives in. |
-| Secret key names | Code — module level | `SETUP-REQUIRED:` the keys `api_key`, `id` and `confluence_base_url` must match the keys in the secret JSON. |
-| `max_chars` | Code — `ConfluencePageReader` | Defaults to `80_000`. Markdown longer than this is truncated. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
+
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_api_key` | Atlassian API token. Sent as the HTTP Basic Auth password. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
+| `atlassian_sa_confluence_base_url` | Confluence address the REST path is appended to, e.g. `https://<your-domain>.atlassian.net/wiki`. A trailing `/` is removed. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `max_chars` | Set in code on `ConfluencePageReader`. Defaults to `80_000`; Markdown longer than this is truncated. |
 
 Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-confluence-reader.py`.
 
@@ -64,14 +68,12 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 |--------|---------|----------|
 | `os` | stdlib | Imported; not used |
 | `re` | stdlib | Pattern matching during Markdown conversion |
-| `json` | stdlib | Parsing the secret string |
 | `html.parser` | stdlib | `HTMLParser`, base of the storage-format-to-Markdown converter |
 | `typing` | stdlib | Type hints |
 | `requests` | `requests` | Confluence REST API call |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` handling |
 | `pydantic` | `pydantic` | Input schema (`BaseModel`, `Field`) |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 
@@ -161,13 +163,13 @@ RuntimeError: Secret '<SECRET_NAME>' is missing keys: [<names>]
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Error reading Confluence page: 401 Client Error` | Token rejected, or the email does not match the token | Check `api_key` and `id` in the secret |
+| `Error reading Confluence page: 401 Client Error` | Token rejected, or the email does not match the token | Check `atlassian_sa_api_key` and `atlassian_sa_id` in the secret |
 | `Error reading Confluence page: 403 Client Error` | The account cannot view the page | Grant the account view permission on the space or page |
 | `Error reading Confluence page: 404 Client Error` | Page ID does not exist, is not numeric, or is not visible to the account | Check `page_id` and permissions |
-| `Error reading Confluence page: <connection or timeout error>` | Base URL unreachable or no response within 30 seconds | Check `confluence_base_url` and network access from the pod |
+| `Error reading Confluence page: <connection or timeout error>` | Base URL unreachable or no response within 30 seconds | Check `atlassian_sa_confluence_base_url` and network access from the pod |
 | `Error converting page to Markdown: …` | The storage-format body could not be parsed | Read the page in Confluence directly |
 | `RuntimeError: Error retrieving secret: …` | Secret missing, wrong region, or the pod role lacks `secretsmanager:GetSecretValue` | Check `SECRET_NAME`, the region and the Pod Identity association |
-| `RuntimeError: Secret '…' is missing keys: […]` | The secret does not contain one of the three keys. The message uses the internal names `api_key`, `user_email` and `base_url`; these correspond to the secret keys `api_key`, `id` and `confluence_base_url` | Add the missing key to the secret |
+| `RuntimeError: Secret '…' is missing keys: […]` | The secret does not contain one of the three keys. The message uses the internal names `api_key`, `user_email` and `base_url`; these correspond to the secret keys `atlassian_sa_api_key`, `atlassian_sa_id` and `atlassian_sa_confluence_base_url` | Add the missing key to the secret |
 
 ### 7.3 Known limitations
 
