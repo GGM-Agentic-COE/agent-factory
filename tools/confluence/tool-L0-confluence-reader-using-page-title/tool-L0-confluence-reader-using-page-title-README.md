@@ -51,14 +51,19 @@ page_title = {{confluence_page_title}}
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| API token | AWS Secrets Manager — key `api_key` | Sent as the HTTP Basic Auth password. |
-| Account email | AWS Secrets Manager — key `id` | Sent as the HTTP Basic Auth user name. |
-| Confluence base URL | AWS Secrets Manager — key `confluence_base_url` | e.g. `https://<your-domain>.atlassian.net/wiki`. A trailing `/` is removed. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` replace the placeholder with your secret name. |
-| Secrets Manager region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` defaults to `us-east-1`. |
-| `max_chars` | Code — `ConfluencePageByTitleReader` | Defaults to `80_000`. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
+
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_api_key` | Atlassian API token. Sent as the HTTP Basic Auth password. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token. Sent as the HTTP Basic Auth user name. |
+| `atlassian_sa_confluence_base_url` | Confluence address the REST path is appended to, e.g. `https://<your-domain>.atlassian.net/wiki`. A trailing `/` is removed. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `max_chars` | Set in code on `ConfluencePageByTitleReader`. Defaults to `80_000`; Markdown longer than this is truncated. |
 
 Before deploying, review every value tagged `SETUP-REQUIRED:` in `tool-L0-confluence-reader-using-page-title.py`.
 
@@ -66,7 +71,7 @@ Before deploying, review every value tagged `SETUP-REQUIRED:` in `tool-L0-conflu
 
 ## 5. Import modules required
 
-Same as `tool-L0-confluence-reader`: `re`, `json`, `html.parser`, `typing` (stdlib), `requests`, `boto3`, `botocore`, `pydantic`, `crewai`.
+Same as `tool-L0-confluence-reader`: `os`, `re`, `html.parser`, `typing` (stdlib), `requests`, `pydantic`, `crewai`, and `AVASecret` (AAVA platform, built into the platform image) for reading secrets with `AVASecret.getValue()`.
 
 ---
 
@@ -116,7 +121,7 @@ _(Page <page_id> in space <space_key> has an empty body.)_
 | `… both space_key and page_title are required.` | An input was empty | Pass both values |
 | `… no page titled '<title>' found in space '<key>' …` | Title does not match exactly, wrong space key, or the account cannot view the page | Check title spelling/case, space key and permissions |
 | `… N pages titled '<title>' found in space '<key>' (ids: …)` | Ambiguous match | Use `tool-L0-confluence-reader` with one of the listed IDs |
-| `… 401 Client Error` | Token rejected | Check `api_key` and `id` in the secret |
+| `… 401 Client Error` | Token rejected | Check `atlassian_sa_api_key` and `atlassian_sa_id` in the secret |
 | `… 403 Client Error` | No view permission on the space | Grant the account access |
 | `Error converting page to Markdown: …` | Body could not be parsed | Read the page in Confluence directly |
 | `RuntimeError: …` at load | Secret missing, wrong region, or missing keys | Check `SECRET_NAME`, region and secret keys |
