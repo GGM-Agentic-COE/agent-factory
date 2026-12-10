@@ -42,7 +42,7 @@
       "type": "object",
       "required": [
         "document", "status", "product", "feature", "prd_status_read", "prd_source", "feature_source",
-        "prior_features_read", "vision_source", "target_source", "user_context_source",
+        "prior_features_read", "user_context_source",
         "no_ui_feature", "gate_ready", "wireframe_ready", "blocked_screens"
       ],
       "properties": {
@@ -74,8 +74,6 @@
             "properties": { "feature_id": { "$ref": "#/$defs/feature_id" }, "source": { "$ref": "#/$defs/source_value" } }
           }
         },
-        "vision_source": { "$ref": "#/$defs/source_value" },
-        "target_source": { "$ref": "#/$defs/source_value" },
         "user_context_source": { "type": "string", "pattern": "^(attached|none)$" },
         "no_ui_feature": { "type": "boolean", "description": "True when every requirement the feature implements is No UI." },
         "gate_ready": { "type": "boolean" },

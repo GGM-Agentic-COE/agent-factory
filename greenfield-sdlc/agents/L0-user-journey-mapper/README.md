@@ -70,12 +70,13 @@ is false.
 | `product_name` | Direct | **Yes** | Every Confluence page is found by title from it; also the S3 folder's product part |
 | `prd.md` | Direct, upload, or Confluence page `<product_name>-prd.md` | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
 | Earlier features' journeys | Direct (`prior_journeys`), upload (`user-journeys-F-*.md`), or Confluence pages `<product_name>-user-journeys-<feature id>` for the ids in `prior_feature_ids` (else the feature's dependencies) | No; none means first feature mapped | Personas, screens and messages to reuse |
-| `vision.md`, `target-architecture.md` | Direct, upload, or Confluence pages `<product_name>-vision`, `<product_name>-target-architecture` | No | Target users; experience component names (channels) |
 | `kb-L0-ux-journey-mapping-standard` | The knowledge base attached to the agent in AAVA | **Must** | UJ1–UJ12 method |
 | User-context KB | Attached in AAVA | No | Devices, connectivity, language per user group |
 | Template `user-journeys-template.md` | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-user-journey-mapper/templates` | **Must** | Headings, tables, callouts and fill rules |
 
 Confluence pages are read **by title** with the title-reading version of the Confluence reader; no page id is entered.
+The vision and the target architecture are **not** read: the PRD and the feature carry what the journeys need, and
+more input would overload the run.
 
 **Output.** One `tool-L0-s3-writer` call saves `<Product>/<workflow_execution_id>/user-journeys-<feature id>.md`;
 `artifacts[0].storage` holds the key. The evaluator publishes it to Confluence as
