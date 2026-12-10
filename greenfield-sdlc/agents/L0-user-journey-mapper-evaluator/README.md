@@ -23,7 +23,7 @@ in the prompt: `aava-skills`, `main`, `L0-user-journey-mapper/evaluation`. The g
 | Check | Rebuilt from | Fixable? |
 |---|---|---|
 | The feature's FRs = Section 6.1 | The feature's `R`n ids, resolved by position in the PRD | No: escalate |
-| Its acceptance criteria = Section 6.2 | The feature's AC ids, only when a backlog is supplied. From Jira (the normal case) there are none: 6.2 must be the not-available line, and any cited AC id is removed as invented | No: escalate (invented ids: **yes**) |
+| Its acceptance criteria = Section 6.2 | None: the feature comes from Jira without its criteria, so 6.2 must be the not-available line, and any cited AC id is removed as invented | No: escalate (invented ids: **yes**) |
 | Nothing outside scope | Every FR any journey, step, path or screen cites | No: escalate |
 | Every cited touchpoint is defined or reused; every defined one is used | Section 4's steps and paths | No: escalate |
 | Each screen's Used by | Section 4's steps and paths | **Yes**: set from the steps |

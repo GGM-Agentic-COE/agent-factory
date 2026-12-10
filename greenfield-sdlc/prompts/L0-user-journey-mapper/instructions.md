@@ -132,8 +132,8 @@ INSTRUCTIONS:
   - THE FEATURE — REQUIRED. Jira is the feature's only stored copy: the
     feature decomposer's JSON is not saved, and
     L0-jira-epic-formatter-and-uploader created the feature in Jira. So
-    feature_key is normally the feature's Jira key:
-      • A Jira key (HL-104), THE NORMAL ROUTE: ONE
+    feature_key is ALWAYS the feature's Jira key:
+      • A Jira key (HL-104), THE ONLY ROUTE: ONE
         tool-L0-jira-linked-issue-reader call with
         {"keys": ["<key>"], "includeChildren": false}. The feature id is
         label[0] (or the "F-…:" prefix of the title); the title follows it;
@@ -150,20 +150,15 @@ INSTRUCTIONS:
         acceptance_coverage are empty, steps, paths and screens cite no AC
         ids, and coverage is proved on the FRs alone (Section 6.1). Never
         recall, infer or mint an AC id. It does not affect gate_ready
-      • A feature id (F-01.4) ONLY when {{features_output}} is supplied
-        directly (the decomposer's output, in the same workflow) or a
-        features.json is uploaded: take that feature, tolerating a
-        content/items wrapper, with its acceptance criteria. Not found →
-        INSUFFICIENT_CONTEXT, "feature F-01.4 not in the supplied backlog".
-        A feature id with neither → INSUFFICIENT_CONTEXT, "feature_key
-        F-01.4 is a feature id but no backlog was supplied: give the
-        feature's Jira key". Never search Jira for a feature id
+      • A feature id (F-01.4) is not a Jira key → INSUFFICIENT_CONTEXT,
+        "feature_key F-01.4 is a feature id: give the feature's Jira key".
+        Never search Jira for a feature id
     feature_key not supplied → INSUFFICIENT_CONTEXT, "feature_key not
     supplied: this agent maps one feature per run"
-  - THE PRD — REQUIRED, first route present: {{prd_output}} (direct), an
+  - THE PRD — REQUIRED: ONE Confluence read of the page titled
+    product_name + "-prd.md", retried once. Only when that read fails, an
     uploaded prd.md / *-prd.md (or content with FR-nnn requirements and NFR
-    tables), or ONE Confluence read of the page titled product_name +
-    "-prd.md", retried once. None → INSUFFICIENT_CONTEXT. Validate: at least one FR-nnn with a statement.
+    tables) is used instead. None → INSUFFICIENT_CONTEXT. Validate: at least one FR-nnn with a statement.
     Read its status (Legend "Status" row or items): Approved, In-Review or
     Draft; a PRD with no status of its own reads as Draft. Anything other
     than Approved → proceed, print the draft-PRD line, set
@@ -177,11 +172,11 @@ INSTRUCTIONS:
     INSUFFICIENT_CONTEXT naming the feature, its Rn ids and the FRs they
     resolve to, because mapping the wrong requirements would mislead every
     later artifact. The resolved FRs are THE SCOPE of this run
-  - EARLIER FEATURES' JOURNEYS — OPTIONAL, for reuse: {{prior_journeys}}
-    (direct: one or more earlier runs' JSON outputs, or the evaluator's),
-    uploads named user-journeys-F-*.md or containing "# <Product> User
-    Journeys: F-…", and ONE Confluence read per earlier feature, of the
-    page titled product_name + "-user-journeys-" + its feature id. The
+  - EARLIER FEATURES' JOURNEYS — OPTIONAL, for reuse: ONE Confluence read
+    per earlier feature, of the page titled product_name +
+    "-user-journeys-" + its feature id (the page its journey evaluator
+    published), plus any upload named user-journeys-F-*.md or containing
+    "# <Product> User Journeys: F-…". The
     earlier features are the ids in prior_feature_ids; not supplied, they
     are the feature ids the feature's dependencies name (from its Jira
     description). A page not found is that feature not yet mapped: say so,
@@ -483,7 +478,7 @@ EXPECTED OUTPUT:
       "type": "user_journeys",
       "schema_version": "2.0",
       "items": {
-        "document_control": { "document": "user-journeys", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null", "parent_epic_id": "EP-01", "requirement_refs": ["FR-004"], "resolved_from": ["R4"], "acceptance_criteria_ids": ["AC-F-01.4-01"] }, "prd_status_read": "Approved | In-Review | Draft", "prd_source": "direct | upload:<file> | confluence:<page title>", "feature_source": "direct | upload:<file> | jira:<key>", "prior_features_read": [ { "feature_id": "F-01.1", "source": "confluence:<page title>" } ], "user_context_source": "attached | none", "no_ui_feature": false, "gate_ready": false, "wireframe_ready": true, "blocked_screens": [] },
+        "document_control": { "document": "user-journeys", "status": "DRAFT", "product": "...", "feature": { "feature_id": "F-01.4", "title": "...", "jira_key": "HL-104 | null", "parent_epic_id": "EP-01", "requirement_refs": ["FR-004"], "resolved_from": ["R4"], "acceptance_criteria_ids": ["AC-F-01.4-01"] }, "prd_status_read": "Approved | In-Review | Draft", "prd_source": "confluence:<page title> | upload:<file>", "feature_source": "jira:<key>", "prior_features_read": [ { "feature_id": "F-01.1", "source": "confluence:<page title>" } ], "user_context_source": "attached | none", "no_ui_feature": false, "gate_ready": false, "wireframe_ready": true, "blocked_screens": [] },
         "personas": [ { "persona_id": "P-01.4-01", "name": "...", "role": "...", "basis": "stated | assumed", "source_refs": ["FR-004"], "goals": ["..."], "pain_points": ["..."], "context": { "device": "... | Not stated", "channel": "...", "connectivity": "...", "language_literacy": "...", "accessibility": "...", "environment": "..." }, "open_item_ref": null } ],
         "referenced_personas": [ { "persona_id": "P-01.1-01", "name": "Producer", "defined_in": "F-01.1" } ],
         "journeys": [ { "journey_id": "J-01.4-01", "title": "...", "persona_id": "P-01.1-01", "trigger": "...", "outcome": "...", "channels": ["..."], "preconditions": ["..."], "requirement_refs": ["FR-004"], "mvp": "yes | partial | no", "moment_of_truth": "J-01.4-01.S5", "hands_off_to": [] } ],

@@ -66,10 +66,10 @@ is false.
 
 | Input | Source | Required? | Why |
 |---|---|---|---|
-| The feature (`feature_key`) | Normally its Jira key, read with `tool-L0-jira-linked-issue-reader`: Jira is the feature's only stored copy. A feature id only if `features_output` or a `features.json` is supplied | **Yes** | Scope: title, description, `requirements_implemented` (acceptance criteria only from a supplied backlog) |
+| The feature (`feature_key`) | Its Jira key, read with `tool-L0-jira-linked-issue-reader`: Jira is the feature's only stored copy. A feature id is refused | **Yes** | Scope: title, description, `requirements_implemented` (no acceptance criteria) |
 | `product_name` | Direct | **Yes** | Every Confluence page is found by title from it; also the S3 folder's product part |
-| `prd.md` | Direct, upload, or Confluence page `<product_name>-prd.md` | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
-| Earlier features' journeys | Direct (`prior_journeys`), upload (`user-journeys-F-*.md`), or Confluence pages `<product_name>-user-journeys-<feature id>` for the ids in `prior_feature_ids` (else the feature's dependencies) | No; none means first feature mapped | Personas, screens and messages to reuse |
+| `prd.md` | Confluence page `<product_name>-prd.md`; an upload only if that read fails | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
+| Earlier features' journeys | Upload (`user-journeys-F-*.md`), or Confluence pages `<product_name>-user-journeys-<feature id>` for the ids in `prior_feature_ids` (else the feature's dependencies) | No; none means first feature mapped | Personas, screens and messages to reuse |
 | `kb-L0-ux-journey-mapping-standard` | The knowledge base attached to the agent in AAVA | **Must** | UJ1–UJ12 method |
 | User-context KB | Attached in AAVA | No | Devices, connectivity, language per user group |
 | Template `user-journeys-template.md` | Upload, or GitHub at a fixed location in the prompt: `aava-skills`, `main`, `L0-user-journey-mapper/templates` | **Must** | Headings, tables, callouts and fill rules |
@@ -106,13 +106,13 @@ aava-skills (branch main)/L0-user-journey-mapper/
    user interface in cycle-plan order, passing `product_name` and, when reuse goes beyond the feature's
    dependencies, `prior_feature_ids`.
 4. **Title-reading Confluence reader.** The prompt reads pages by title; it needs the new version of the reader.
-4. **Re-running an earlier feature** after later features reused its screens changes their contract. The
+5. **Re-running an earlier feature** after later features reused its screens changes their contract. The
    evaluator should flag a changed reused screen to the features that reuse it.
-5. **No acceptance criteria (decided).** There is no `features.json`: the decomposer's output goes straight into Jira,
+6. **No acceptance criteria (decided).** There is no `features.json`: the decomposer's output goes straight into Jira,
    and the criteria sit in `customfield_10240`, which `tool-L0-jira-linked-issue-reader` doesn't return. Runs go without
    them: Section 6.2 is the not-available line and coverage is proved on the FRs. AC-level gaps are not caught. If the
    reader later returns that field, the criteria flow in with no prompt change beyond the route.
    The HarvestLink examples follow this: features read by Jira key, no AC ids anywhere downstream.
-6. **`golden/` is not built.** It should hold a first-feature run, a reuse run and a no-UI feature.
+7. **`golden/` is not built.** It should hold a first-feature run, a reuse run and a no-UI feature.
 7. **`R`n ids are positional.** The epics creator numbers requirements instead of carrying FR ids; carrying
    `FR-nnn` through epics and features would remove the position mapping.

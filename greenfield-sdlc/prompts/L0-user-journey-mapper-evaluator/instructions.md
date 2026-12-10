@@ -94,7 +94,7 @@ INSTRUCTIONS:
     reported as-is, never "fixed"
   - The feature id: the document's title line ("…: F-01.4 …"); it must equal
     the generator items' document_control.feature.feature_id
-  - Source 2 — THE FEATURE, REQUIRED. Normally ONE
+  - Source 2 — THE FEATURE, REQUIRED. ONE
     tool-L0-jira-linked-issue-reader call with {"keys":
     ["<the feature's Jira key>"], "includeChildren": false}, the key taken
     from the generator items' document_control.feature.jira_key: Jira is
@@ -103,13 +103,11 @@ INSTRUCTIONS:
     not return, so they are not available: 6.2's "not available" line is
     then expected, AC check 3 is skipped (missing_acs and extra_acs empty),
     and any AC id the document cites is an invented id: a BLOCKING
-    finding, fixed by removing it. Only when {{features_output}} or an
-    uploaded features.json is supplied, select the feature by id from it
-    instead (with its criteria) and make no Jira call. No Jira key and no
-    backlog → INSUFFICIENT_CONTEXT
-  - Source 3 — THE PRD, REQUIRED: {{prd_output}}, an upload, or ONE
-    Confluence read of the page titled product_name + "-prd.md". None →
+    finding, fixed by removing it. No Jira key in the generator items →
     INSUFFICIENT_CONTEXT
+  - Source 3 — THE PRD, REQUIRED: ONE Confluence read of the page titled
+    product_name + "-prd.md"; only when that read fails, an uploaded
+    prd.md. None → INSUFFICIENT_CONTEXT
   - Source 4 — EARLIER FEATURES' JOURNEYS, required only when the document
     reuses anything (Section 5.3 or a "Reused from" persona). The defining
     features are the ones the document itself names there (F-01.1), so no
