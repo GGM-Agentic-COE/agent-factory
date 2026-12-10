@@ -15,8 +15,9 @@ completeness check as set membership against the original target.
 
 Reads `solution-architecture.md` from the generator's JSON output (or an
 upload), the original `target-architecture.md` it was built from (upload or
-Confluence page id), the three KBs (Confluence page ids, the same pages the
-generator read) and the rubric (GitHub), and produces:
+the Confluence page `<product_name>-target-architecture`), the three KBs
+(attached in AAVA, the same KBs the generator has) and the rubric (GitHub,
+fixed location), and produces:
 - **Six set-membership completeness checks**, each derived independently from
   the target: entities → DAT-1, edges → INT-1, REQ-* → satisfaction index,
   CON-* → constraint realisation table, § 4.2 capability classes → PLT-6,
@@ -45,19 +46,19 @@ generator read) and the rubric (GitHub), and produces:
 
 ```
 generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) ──► Confluence: <product>-solution-architecture
-                     target + KBs from Confluence (page ids) ─┘   rubric from GitHub ─┘
+   target from Confluence (by title), KBs attached ─┘   rubric from GitHub ─┘
 ```
 
 1. Takes `solution-architecture.md` from **S3** with `tool-L0-s3-files-reader`
    (the run folder `<Product>/<workflow_execution_id>`, from the generator
    JSON's `artifacts[0].storage`; never an input), else from the generator JSON's
    `artifacts[0].content`, else from an upload,
-   and `target-architecture.md` / `prd.md` from an upload or by Confluence
-   page id
-2. Reads the three KBs from **Confluence** by page id (the same pages the
-   generator read), and the scoring rubric (`evaluation.md`) from **GitHub**
-   with `tool-L0-github-reader-using-app` — one call, with `rubric_repo`,
-   `rubric_branch` and `solution_architect_rubric_folder` from the request.
+   and `target-architecture.md` / `prd.md` from an upload or the Confluence
+   pages `<product_name>-target-architecture` / `<product_name>-prd.md`
+2. Searches the three KBs attached in AAVA (the same KBs the generator
+   has), and reads the scoring rubric (`evaluation.md`) from **GitHub**
+   with `tool-L0-github-reader-using-app` — one call, at the fixed location
+   `aava-skills`, `main`, `L0-solution-architect/evaluation`.
    An unreadable rubric fails with `REFERENCE_UNAVAILABLE`
 3. Builds six id sets from `target-architecture.md` (entities, edges,
    REQ-*, CON-*, capability classes, SEC-*/TB-*) and checks each by set
@@ -73,7 +74,7 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
    where EA11 was absent). Never invents a technology, entity or constraint
    not grounded in the target
 8. **Publishes** the corrected document to Confluence with
-   `tool-L0-confluence-writer` — `title = <product>-solution-architecture`,
+   `tool-L0-confluence-writer` — `title = <product_name>-solution-architecture`,
    content converted to XHTML, `space_key` from the request — for **every**
    final_decision. Issues that could not be fixed are in findings
 
@@ -83,11 +84,9 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
   generator JSON's `artifacts[0].storage`, the
   same folder the generator saved to), else `L0-solution-architect`'s JSON
   output (`artifacts[0].content`), else an upload
-- **Required:** `rubric_repo`, `rubric_branch`,
-  `solution_architect_rubric_folder`, `confluence_space_key`,
-  `enterprise_architecture_kb_page_id`, `enterprise_security_kb_page_id`,
-  and the target as an upload or `target_architecture_page_id`
-- **Optional:** `prd_page_id`, `domain_api_patterns_kb_page_id`
+- **Required:** `product_name`, `confluence_space_key`
+- **Not inputs:** the three KBs (attached in AAVA) and the rubric location
+  (fixed: `aava-skills`, `main`, `L0-solution-architect/evaluation`)
 
 ## Output
 
@@ -114,6 +113,6 @@ prompts/L0-solution-architect-evaluator/
 ```
 
 The rubric it scores against, L0-solution-architect's `evaluation.md`,
-lives only in `agentic-sdlc-knowledge-bases`, under
-`3. design-and-architecture/solution-architecture/L0-solution-architecture/`.
+lives in `aava-skills` (branch `main`), at
+`L0-solution-architect/evaluation`.
 This evaluator has no rubric of its own.
