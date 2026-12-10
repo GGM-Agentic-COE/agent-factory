@@ -26,9 +26,8 @@ statement:
 
 The document layout is **not embedded in the prompt**. It is
 `vision-template.md`, read from GitHub with `tool-L0-github-reader-using-app`
-(`template_repo` / `template_branch` / `vision_statement_template_folder` —
-in this deployment `agentic-sdlc-knowledge-bases`, `main`,
-`0. planning/vision-statement-generator/template`). Changing the layout
+at a fixed location in the prompt, not an input: repo `aava-skills`, branch
+`main`, folder `L0-vision-statement-generator/template`. Changing the layout
 means editing that file, not the prompt. Since 2026-11-26 the layout follows
 the DairyShield Product Vision (DS-VIS-001): Document Control and Approvals
 tables, twelve numbered sections (vision and summary, problem, users,

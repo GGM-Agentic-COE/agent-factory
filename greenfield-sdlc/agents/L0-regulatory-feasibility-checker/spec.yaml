@@ -19,7 +19,7 @@ purpose:
 prompt:
   ref: "prompts/L0-regulatory-feasibility-checker/instructions.md"
   version: "2.0.0"
-  description: "Walks the coverage-category sweep list held in the regulatory frameworks index KB — both regulatory KBs are read from Confluence (page ids 518422550 and 519012353) with the Confluence reader — against a domain-specific regulatory KB; every constraint is cited, every Amber/Red carries a mitigation or legal-review flag, and the viability score is derived from the regulatory posture plus idea clarity with unresolved blockers applied as hard caps. The sweep list lives in the KB so the evaluator's coverage audit reads the identical list; the scenario-pattern behaviours stay in the prompt."
+  description: "Walks the coverage-category sweep list held in the regulatory frameworks index KB — both regulatory KBs are the knowledge bases attached to the agent in AAVA — against a domain-specific regulatory KB; every constraint is cited, every Amber/Red carries a mitigation or legal-review flag, and the viability score is derived from the regulatory posture plus idea clarity with unresolved blockers applied as hard caps. The sweep list lives in the KB so the evaluator's coverage audit reads the identical list; the scenario-pattern behaviours stay in the prompt."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -34,9 +34,8 @@ contract:
     required_parameters:
       problem_statement: { type: string, description: "From L0-idea-intake's idea-brief.json" }
       target_geography: { type: string, description: "Target geography for the idea — a country, or a country plus sub-national regions. Resolved at runtime against the jurisdiction the attached KBs declare; a country they do not cover fails with JURISDICTION_MISMATCH rather than being translated" }
-      template_repo: { type: string, description: "GitHub repository holding the Document Template, e.g. agentic-sdlc-knowledge-bases" }
-      template_branch: { type: string, description: "Branch of template_repo, e.g. main" }
-      regulatory_feasibility_template_folder: { type: string, description: "Folder holding regulatory-feasibility-template.md, e.g. '0. planning/vision-regulatory-feasibility/templates'. Unreadable -> REFERENCE_UNAVAILABLE" }
+      # The Document Template is NOT a request parameter. It is read from GitHub at a fixed location in the prompt:
+      #   repo aava-skills, branch main, folder L0-regulatory-feasibility-checker/templates (regulatory-feasibility-template.md).
     optional_parameters:
       folder_name: { type: string, default: null, description: "STANDALONE runs only. After L0-idea-intake, the folder and the workflow_execution_id are copied from the intake's output (document_reference.folder, workflow_execution_id) and this is ignored; regulatory-feasibility.md is saved into the intake's folder next to the brief. Standalone: the S3 folder holding idea-brief.json — a bare name ('HarvestLink'), a path ('HarvestLink/wf-<earlier id>'), only a workflow id ('wf-1a2b') or a full location; normalized once into source_folder and never written to. The checker generates a workflow id and saves to a new run folder <product>/<new id>. No folder at all (brief pasted as direct input) -> <product> comes from the brief's product name or idea title, the document is still saved, and source_folder is null" }
       # No date parameter is required. The run date comes from tool-L0-system-current-date,
@@ -55,34 +54,27 @@ context:
   # declares its own coverage in a #jurisdiction section, and the agent resolves
   # that against the brief's target_geography at runtime, failing with
   # JURISDICTION_MISMATCH when they disagree. Re-targeting the deployment to
-  # another country means pointing at that country's two KB pages instead — the prompt
+  # another country means attaching that country's two KBs instead — the prompt
   # is unchanged.
-  # Both knowledge bases are READ FROM CONFLUENCE with tool-L0-confluence-reader,
-  # two calls, page_id 518422550 and 519012353, fixed in the prompt (never from the request).
-  # They are NOT attached at runtime and NOT read from GitHub. The Confluence pages hold
-  # the same content as the two KB folders below, which stay in the repo as the source
-  # those pages are maintained from. The agent tells them apart by their headings
-  # (Jurisdiction / Cross-Domain Index / Coverage Categories), never by page title, and
-  # keeps them separate so their #jurisdiction declarations can be compared; both must
-  # declare the same jurisdiction, or the agent fails with JURISDICTION_MISMATCH.
-  # L0-regulatory-feasibility-checker-evaluator reads the SAME two Confluence pages,
-  # so its coverage audit reads the identical sweep list this agent walked.
-  knowledge_bases: []
-  knowledge_base_sources:
-    confluence_page_ids: ["518422550", "519012353"]   # one reader call per page; which page holds which KB is worked out from content
-    content:
-      - kb-L0-regulatory-frameworks-index-ind   # #jurisdiction, #cross-domain-index, #coverage-categories (sweep list)
-      - kb-L0-domain-regulatory-ind             # #jurisdiction + food production & distribution regulatory facts
+  # Both knowledge bases are ATTACHED to this agent in AAVA and searched as attached
+  # knowledge — no page id, no Confluence read, no GitHub read. The agent tells them apart
+  # by their headings (Jurisdiction / Cross-Domain Index / Coverage Categories), never by
+  # name, and keeps them separate so their #jurisdiction declarations can be compared; both
+  # must declare the same jurisdiction, or the agent fails with JURISDICTION_MISMATCH.
+  # L0-regulatory-feasibility-checker-evaluator has the SAME two KBs attached, so its
+  # coverage audit reads the identical sweep list this agent walked.
+  knowledge_bases:
+    - kb-L0-regulatory-frameworks-index-ind   # #jurisdiction, #cross-domain-index, #coverage-categories (sweep list)
+    - kb-L0-domain-regulatory-ind             # #jurisdiction + food production & distribution regulatory facts
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
     - gr-L0-hallucination-check
     - gr-L0-citation-verifier   # BLOCKER — every constraint must cite a specific regulation/section
   tools:
-    - tool-L0-confluence-reader        # reads BOTH regulatory KBs — page ids 518422550 and 519012353, fixed in the prompt; read-only
     - tool-L0-regulatory-db-lookup   # read-only; invoked directly, per the Core/Utility split
     - tool-L0-system-current-date    # reads the host clock — the only way this agent can date the artifact without guessing
-    - tool-L0-github-reader-using-app  # reads the Document Template (regulatory-feasibility-template.md) ONLY — template_repo / template_branch / regulatory_feasibility_template_folder; one call
+    - tool-L0-github-reader-using-app  # reads the Document Template (regulatory-feasibility-template.md) ONLY — aava-skills, main, L0-regulatory-feasibility-checker/templates, fixed in the prompt; one call
     - tool-L0-s3-files-reader        # reads idea-brief.json from the source folder
     - tool-L0-s3-writer              # writes regulatory-feasibility.md to the run folder <product>/<workflow_execution_id>/ — one call; the evaluator and the vision generator read it from there
 

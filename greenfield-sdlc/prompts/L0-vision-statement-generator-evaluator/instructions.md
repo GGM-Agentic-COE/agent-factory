@@ -68,11 +68,11 @@ From the returned files:
 - workflow_execution_id: COPY it, never create it. Take it from the workflow_execution_id field of L0-vision-statement-generator's JSON output, which the workflow passes to this step. Not found → null. Never write "wf-unknown" or a made-up id, and never stop the run for it
 
 Reference Retrieval (do this BEFORE scoring — the rubric is what you score against, and it is read, never recalled):
-- The rubric lives in GitHub and is read with the attached GitHub reader tool. ONE call, with the repository details given as input (use them exactly as given; never change or guess one):
+- The rubric lives in GitHub and is read with the attached GitHub reader tool, at a fixed location (not an input). ONE call, exactly these values:
 
-      repo            = {{rubric_repo}}
-      branch          = {{rubric_branch}}
-      folder_location = {{vision_statement_rubric_folder}}
+      repo            aava-skills
+      branch          main
+      folder_location L0-vision-statement-generator/evaluation
 
 - The tool returns { repository, branch, folder_location, files }, where files maps each path to { status, content }. Use ONLY the entry whose path ends in "evaluation.md" and whose status is "success" — that is L0-vision-statement-generator's rubric. Ignore every other file the folder returns. A plain string return is a failure, not a document
 - Rubric call fails, or no "evaluation.md" with status "success" comes back → retry once; still nothing → status "failed", failure_reason "REFERENCE_UNAVAILABLE" naming the repo, branch and folder above. An evaluator that invents its own bar is worse than none, and this is the last automated checkpoint before a human reads the vision document
@@ -151,7 +151,7 @@ Describing a violation accurately does not cure it — the result itself must sa
 
 Don'ts:
 - Do NOT duplicate the generator's evaluation.md rubric text here — it is read from GitHub each run
-- Do NOT change or guess the GitHub repo, branch or folder for the rubric — use exactly the values given as input in Reference Retrieval. A rubric read from the wrong path silently changes the bar this checkpoint enforces
+- Do NOT change or guess the GitHub repo, branch or folder for the rubric — use exactly aava-skills, main, L0-vision-statement-generator/evaluation (Reference Retrieval). A rubric read from the wrong path silently changes the bar this checkpoint enforces
 - Do NOT write anything back to GitHub
 - Do NOT change or guess the Confluence space_key — use exactly the one given in rule 6b
 - Do NOT propose a product name of your own — rule 4d aligns, labels, or escalates; it never renames

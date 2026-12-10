@@ -39,9 +39,8 @@ contract:
       #   source_folder (idea-brief.json and any market-analysis.md). The run folder's first segment is the product name.
       # Run on its own, the agent takes the folders from the request text. No run folder -> the document is
       # returned in artifacts[0].content instead (write_mode not_saved).
-      template_repo: { type: string, description: "GitHub repository holding the Document Template, e.g. agentic-sdlc-knowledge-bases" }
-      template_branch: { type: string, description: "Branch of template_repo, e.g. main" }
-      vision_statement_template_folder: { type: string, description: "Folder holding vision-template.md, e.g. '0. planning/vision-statement-generator/template'. Unreadable -> REFERENCE_UNAVAILABLE" }
+      # The Document Template is NOT a request parameter. It is read from GitHub at a fixed location in the prompt:
+      #   repo aava-skills, branch main, folder L0-vision-statement-generator/template (vision-template.md).
     optional_parameters:
       market_analysis_items: { type: object, description: "Full items object from L0-vision-market-analyzer. OPTIONAL — the market analyzer may not have run. When absent, vision.md's Market Context reads 'Not assessed', items.market_context is emitted with confidence 0 and traced_to 'none', and no market-sourced open risks are carried. The viability score is unaffected: it carries no market component" }
 
@@ -56,7 +55,7 @@ context:
     - gr-L0-hallucination-check
     - gr-L0-consistency-check   # checks reconciliation: no upstream Amber/Red item silently dropped
   tools:
-    - tool-L0-github-reader-using-app  # reads the Document Template (vision-template.md) ONLY — template_repo / template_branch / vision_statement_template_folder; one call
+    - tool-L0-github-reader-using-app  # reads the Document Template (vision-template.md) ONLY — aava-skills, main, L0-vision-statement-generator/template, fixed in the prompt; one call
     - tool-L0-s3-files-reader        # reads regulatory-feasibility.md from the run folder, idea-brief.json/market-analysis.md from the source folder (the brief only when not given directly as idea-brief.json) — both folders from the checker evaluator's artifacts[0].storage
     - tool-L0-s3-writer              # writes vision.md to the S3 run folder — the evaluator reads it from there
 

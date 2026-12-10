@@ -12,11 +12,9 @@ mandatory, structured, and impossible to silently drop a serious finding.
 ## Jurisdiction
 
 **The agent is jurisdiction-neutral. The KBs are not.** Nothing in the prompt
-names a country. Both KBs are **read from Confluence** with
-`tool-L0-confluence-reader`, two calls, `page_id = 518422550` and `page_id = 519012353`, fixed in the
-prompt. The pages hold the content of `kb-L0-regulatory-frameworks-index-ind`
-and `kb-L0-domain-regulatory-ind`. They are not attached at runtime and not read
-from GitHub. This agent reads nothing from GitHub. The two KBs are told apart
+names a country. Both KBs, `kb-L0-regulatory-frameworks-index-ind` and
+`kb-L0-domain-regulatory-ind`, are **attached to the agent in AAVA** and searched
+as attached knowledge: no page id, no Confluence read. The two KBs are told apart
 by their anchors, never by name, and are kept separate so their jurisdiction
 declarations can be compared. Each regulatory KB declares the jurisdiction it
 covers in its own `#jurisdiction` section, and the agent resolves that at
@@ -120,16 +118,14 @@ be the agent that sets it.
    Either way it reads and parses `idea-brief.json` from source_folder
    (`tool-L0-s3-files-reader`) — by key path, never scanned as markdown
 1b. Reads the Document Template, `regulatory-feasibility-template.md`, from
-   GitHub with `tool-L0-github-reader-using-app` — `template_repo` /
-   `template_branch` / `regulatory_feasibility_template_folder`, in this
-   deployment `agentic-sdlc-knowledge-bases`, `main`,
-   `0. planning/vision-regulatory-feasibility/templates`. The template is not
+   GitHub with `tool-L0-github-reader-using-app` at a fixed location in the
+   prompt (not an input): repo `aava-skills`, branch `main`, folder
+   `L0-regulatory-feasibility-checker/templates`. The template is not
    embedded in the prompt; changing the document layout means editing that
    file. Unreadable → `REFERENCE_UNAVAILABLE`
 1a. Reads the two knowledge bases (the frameworks index and the domain
-   regulatory facts) from **Confluence** — `tool-L0-confluence-reader`,
-   `page_id = 518422550` and `page_id = 519012353`, one call per page, each retried once on failure. The return is
-   Confluence XHTML, so anchors are matched as headings. They are identified by their anchors —
+   regulatory facts), the knowledge bases **attached in AAVA**, by searching the
+   attached knowledge; anchors are matched as headings. They are identified by their anchors —
    `#coverage-categories` / `#cross-domain-index` for the index, domain facts
    for the other — never by name, and are never merged, since each declares its
    own `#jurisdiction`. The sweep list must be retrieved in full; a fragment is
@@ -137,7 +133,7 @@ be the agent that sets it.
    or `#jurisdiction` fails the run with `REFERENCE_UNAVAILABLE` rather than
    falling back on remembered categories; the index KB alone is a degraded run,
    with `requires_legal_review: true` on every affected constraint.
-   Confluence is read-only here: `regulatory-feasibility.md` goes to S3
+   The only output is `regulatory-feasibility.md` in S3
 2. Uses the regulatory frameworks index KB to identify which regulator
    categories apply at all
 3. Walks the **sweep list** in that KB's `#coverage-categories` section —

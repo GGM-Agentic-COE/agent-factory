@@ -50,15 +50,15 @@ Accepts the original input and draft output from
    two calls, or one when the folders match. There is no folder input — the
    brief is **JSON**, parsed by key path, not scanned as markdown. A correction is written back to the same S3 key with
    `tool-L0-s3-writer`
-3. Reads both regulatory KBs from **Confluence** with `tool-L0-confluence-reader`
-   — `page_id = 518422550` and `page_id = 519012353`, fixed in the prompt, the same pages the
-   generator reads — to sanity-check citations and re-run the category sweep.
-   Because both agents read the same location, the audit and the sweep cannot
-   diverge. Anchors are matched as headings in the returned XHTML
+3. Searches both regulatory KBs, `kb-L0-regulatory-frameworks-index-ind` and
+   `kb-L0-domain-regulatory-ind`, **attached in AAVA**, the same two the
+   generator has attached, to sanity-check citations and re-run the category sweep.
+   Because both agents use the same KBs, the audit and the sweep cannot
+   diverge. Anchors are matched as headings
 4. Reads the scoring rubric (`evaluation.md`) from GitHub with
    `tool-L0-github-reader-using-app` — one call, fixed in the prompt: repo
-   `agentic-sdlc-knowledge-bases`, branch `main`, folder
-   `planning/vision-regulatory-feasiblity/L0-regulatory-feasibility-checker`.
+   `aava-skills`, branch `main`, folder
+   `L0-regulatory-feasibility-checker/evaluation`.
    No examples are read. An unreadable rubric, or no KB carrying `#coverage-categories`, fails with
    `REFERENCE_UNAVAILABLE`. Corrections still go back to S3, never
    to the repository or Confluence

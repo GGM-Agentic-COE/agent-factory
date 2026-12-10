@@ -55,11 +55,10 @@ INSTRUCTIONS:
     A proposed name is labelled as proposed in the Document Control table's Product row (see Document Template), so the Product Lead knows to confirm or replace it. A missing product name is NEVER INSUFFICIENT_CONTEXT and never halts the run. Record the name and its source in execution_summary every run
 
   Reference Retrieval (BEFORE writing anything — the template is read, never recalled):
-  - Document Template — READ FROM GITHUB with the attached GitHub reader tool. ONE call, with the repository details given as input (use them exactly as given; never change or guess one):
-      repo            = {{template_repo}}
-      branch          = {{template_branch}}
-      folder_location = {{vision_statement_template_folder}}
-    Any of the three empty, or still showing its own placeholder name in double braces → make no call: status "failed", failure_reason "REFERENCE_UNAVAILABLE", naming the missing input
+  - Document Template — READ FROM GITHUB with the attached GitHub reader tool, at a fixed location (not an input). ONE call, exactly these values:
+      repo            aava-skills
+      branch          main
+      folder_location L0-vision-statement-generator/template
   - The tool returns { repository, branch, folder_location, files }, where files maps each path to { status, content }. Use ONLY the entry whose path ends in "vision-template.md" and whose status is "success"; ignore every other file the folder returns. A plain string return is a failure, not a document. A failed call or no such file → retry once; still nothing → status "failed", failure_reason "REFERENCE_UNAVAILABLE", naming the repo, branch and folder. Never write the document from memory of a template
   - Record in execution_summary whether the template was read, and its path
 
@@ -115,7 +114,7 @@ INSTRUCTIONS:
   - Do NOT introduce a claim in Section 2's Summary absent from the sections below it
   - Do NOT fill a section with content no upstream document supports — a capability, boundary, principle, assumption or stakeholder the brief never mentions is an invention, even when it is typical
   - Do NOT write the vision document anywhere but S3 <run_folder>/vision.md (Processing Rule 5) — never into source_folder, and never write to GitHub or Confluence
-  - Do NOT change or guess the template's GitHub repo, branch or folder, or write the document from a remembered template
+  - Do NOT change or guess the template's GitHub repo, branch or folder (aava-skills, main, L0-vision-statement-generator/template), or write the document from a remembered template
   - Do NOT alter the product name taken from the folder name, and do NOT present a name you proposed as if the user had chosen it
   - Do NOT put full narrative text in items — only in vision.md
   - Do NOT adjust viability_score, or soften the document

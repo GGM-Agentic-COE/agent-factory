@@ -34,36 +34,30 @@ contract:
       original_input: { type: object, description: "The input L0-regulatory-feasibility-checker received" }
       generator_output: { type: object, description: "L0-regulatory-feasibility-checker's draft items output, including constraints, overall_status, categories_not_applicable, viability and open_items" }
       # The rubric is NOT a request parameter. It is read from GitHub with fixed values in the prompt:
-      #   repo agentic-sdlc-knowledge-bases, branch main,
-      #   folder planning/vision-regulatory-feasiblity/L0-regulatory-feasibility-checker (file evaluation.md).
-      # The KBs are NOT a request parameter either — they come from Confluence (context.knowledge_base_sources).
+      #   repo aava-skills, branch main, folder L0-regulatory-feasibility-checker/evaluation (file evaluation.md).
+      # The KBs are NOT a request parameter either — they are the knowledge bases attached in AAVA (context.knowledge_bases).
 
   output:
     $ref: "output_schema.json"
 
 context:
-  # No KB is attached at runtime. Both regulatory KBs are READ FROM CONFLUENCE with
-  # tool-L0-confluence-reader, page ids 518422550 and 519012353 fixed in the prompt — the SAME two pages
-  # L0-regulatory-feasibility-checker reads, so the coverage audit and the generator's
-  # sweep cannot diverge. The rubric (evaluation.md) is READ FROM GITHUB at a fixed location (see contract.input).
+  # Both regulatory KBs are ATTACHED to this agent in AAVA — the SAME two KBs
+  # L0-regulatory-feasibility-checker has attached, so the coverage audit and the generator's
+  # sweep cannot diverge. No page id and no Confluence read. The rubric (evaluation.md) is READ FROM GITHUB at a fixed location (see contract.input).
   # Jurisdiction is read from each KB's own #jurisdiction section at runtime, never assumed here.
-  knowledge_bases: []
-  knowledge_base_sources:
-    confluence_page_ids: ["518422550", "519012353"]   # one reader call per page; which page holds which KB is worked out from content
-    content:
-      - kb-L0-regulatory-frameworks-index-ind   # #jurisdiction, #cross-domain-index, #coverage-categories (sweep list)
-      - kb-L0-domain-regulatory-ind             # #jurisdiction + domain regulatory facts
+  knowledge_bases:
+    - kb-L0-regulatory-frameworks-index-ind   # #jurisdiction, #cross-domain-index, #coverage-categories (sweep list)
+    - kb-L0-domain-regulatory-ind             # #jurisdiction + domain regulatory facts
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
     - gr-L0-citation-verifier
     - gr-L0-regulatory-feasibility-quality-gate   # fires when THIS evaluator concludes; validates L0-regulatory-feasibility-checker's RESULTANT output against its own schema+evaluation.md, zero-tolerance mitigation rule re-checked directly (guardrails/gr-L0-regulatory-feasibility-quality-gate)
   tools:
-    - tool-L0-confluence-reader        # reads BOTH regulatory KBs — page ids 518422550 and 519012353, fixed in the prompt, same as the generator; read-only
-    - tool-L0-github-reader-using-app  # reads the rubric (evaluation.md) ONLY — repo agentic-sdlc-knowledge-bases, branch main, fixed folder; one call
+    - tool-L0-github-reader-using-app  # reads the rubric (evaluation.md) ONLY — aava-skills, main, L0-regulatory-feasibility-checker/evaluation, fixed in the prompt; one call
     - tool-L0-s3-files-reader        # reads regulatory-feasibility.md (written by the generator) from the run folder (generator's artifacts[0].storage.folder) and idea-brief.json from the source folder (storage.source_folder) unless the brief is given directly as idea-brief.json — two calls, one when the folders match or the brief is direct; no folder input
     - tool-L0-s3-writer              # re-saves regulatory-feasibility.md to the same S3 key when a fix changes its content
-    - tool-L0-confluence-writer      # ONLY for rule 6a: every escalate_to_hitl run → "<idea title> - Regulatory Feasibility - Need Review" page, space_key 514162689
+    - tool-L0-confluence-writer      # ONLY for rule 6a: every escalate_to_hitl run → "<idea title> - Regulatory Feasibility - Need Review" page, in the confluence_space_key input
 
 quality:
   evaluation_ref: "evaluation.md"

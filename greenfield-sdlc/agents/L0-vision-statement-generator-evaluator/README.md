@@ -46,8 +46,8 @@ generator ──► S3: <product>/<wf id>/vision.md ──► this evaluator (ev
    **JSON**, parsed by key path
 2. Reads the scoring rubric (`evaluation.md`) from GitHub with
    `tool-L0-github-reader-using-app` — one call, fixed in the prompt: repo
-   `agentic-sdlc-knowledge-bases`, branch `main`, folder
-   `planning/vision-statement-generator/L0-vision-statement-generator`. No
+   `aava-skills`, branch `main`, folder
+   `L0-vision-statement-generator/evaluation`. No
    examples are read. An unreadable rubric fails with `REFERENCE_UNAVAILABLE`
    rather than scoring against a remembered bar
 3. Computes the coverage-gap set (Amber/Red constraint_ids minus covered ids)
