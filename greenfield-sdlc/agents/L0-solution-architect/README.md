@@ -120,7 +120,7 @@ seed a split-by-viewpoint mode if the file outgrows a single read.
 | Input | Source | Required? | Why |
 |---|---|---|---|
 | `target-architecture.md` | Direct input, upload, or the Confluence page `<product_name>-target-architecture` | **Yes**, approved (status **Approved**, Enterprise Architect row signed) | Every entity, interaction (R-nn), registered read model, demand, QA, constraint, control and open item (OI-nn), and the resolved principles (Section 3). The older layout (front matter, APP-2.3 E-nn edges, § 4.2 bands) is still read |
-| `prd.md` | Direct input, upload, or the Confluence page `<product_name>-prd.md` | No | NFRs the target didn't carry (recovery objectives, per-entity retention); never overrides a target budget |
+| `prd.md` | Direct input, upload, or the Confluence page `<product_name>-prd` | No | NFRs the target didn't carry (recovery objectives, per-entity retention); never overrides a target budget |
 | `kb-L0-enterprise-architecture` v1.2.0+ | Knowledge base attached in AAVA | Must (not attached → `REFERENCE_UNAVAILABLE`) | **EA11 approved platform catalogue and regions**; BP8 lifecycle rule; PRIN-08; EA2/EA3/EA4/EA6/EA9/EA10 estate rules and mandates |
 | `kb-L0-enterprise-security` | Knowledge base attached in AAVA | Must (not attached → `REFERENCE_UNAVAILABLE`) | ES1, ES3, ES4, ES5, ES9, ES10 |
 | `kb-L0-food-domain-api-patterns` | Knowledge base attached in AAVA | Should; swap per domain (not attached → degraded run) | FD4 sync table and degraded modes, FD5 versioning, FD7 consumer declarations, FD8 signals |
@@ -143,7 +143,7 @@ an upstream JSON output or pasted text); (2) **uploaded file** (`.md`,
 `.json`, or a Confluence `.html`/`.xml` export), identified by file name or,
 if renamed, by its content; (3) **Confluence page**, fetched only when the
 input did not arrive by 1 or 2, by title: `<product_name>-target-architecture`
-and `<product_name>-prd.md`. `items.document_control` records the route
+and `<product_name>-prd`. `items.document_control` records the route
 (`target_source`, `prd_source`); the document itself carries no front
 matter.
 

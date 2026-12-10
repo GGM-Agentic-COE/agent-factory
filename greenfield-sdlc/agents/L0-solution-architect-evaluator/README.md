@@ -54,7 +54,7 @@ generator JSON (artifacts[0].content) ──► this evaluator (evaluate + fix) 
    JSON's `artifacts[0].storage`; never an input), else from the generator JSON's
    `artifacts[0].content`, else from an upload,
    and `target-architecture.md` / `prd.md` from an upload or the Confluence
-   pages `<product_name>-target-architecture` / `<product_name>-prd.md`
+   pages `<product_name>-target-architecture` / `<product_name>-prd`
 2. Searches the three KBs attached in AAVA (the same KBs the generator
    has), and reads the scoring rubric (`evaluation.md`) from **GitHub**
    with `tool-L0-github-reader-using-app` — one call, at the fixed location

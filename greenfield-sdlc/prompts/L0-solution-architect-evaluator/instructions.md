@@ -108,7 +108,7 @@ INSTRUCTIONS:
     followed directly by a fixed suffix, with no space and nothing
     changed:
         the target architecture    product_name + "-target-architecture"
-        the PRD                    product_name + "-prd.md"
+        the PRD                    product_name + "-prd"
     One Confluence reader call per page, with that exact title and the
     space_key input; never a page id. A reply with no page, or "Error
     reading Confluence page", is a failed read, retried once
@@ -170,7 +170,7 @@ INSTRUCTIONS:
        Neither, or the read fails after one retry → status "failed",
        failure_reason "INSUFFICIENT_CONTEXT", naming the target
     3. prd.md, OPTIONAL, the same way: an uploaded file, else the page
-       titled product_name + "-prd.md"
+       titled product_name + "-prd"
        Absent is normal: skip prd-dependent checks and record the skip
     The Confluence reader returns either "Title: …" and "Content: …" text,
     or a JSON page object (title, and the body in body.storage.value,

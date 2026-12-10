@@ -69,7 +69,7 @@ is false.
 | The feature (`feature_key`) | Its Jira key, read with `tool-L0-jira-linked-issue-reader`: Jira is the feature's only stored copy. A feature id is refused | **Yes** | Scope: title, description, `requirements_implemented` (no acceptance criteria) |
 | `product_name` | Direct | **Yes** | Every Confluence page is found by title from it; also the S3 folder's product part |
 | `confluence_space_key` | Direct | **Yes** | The Confluence space the pages are read from, passed with each title |
-| `prd.md` | Confluence page `<product_name>-prd.md`; an upload only if that read fails | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
+| `prd.md` | Confluence page `<product_name>-prd`; an upload only if that read fails | **Yes** | The feature's FR statements, Usability conditions, MVP flags, glossary |
 | Earlier features' journeys | Upload (`user-journeys-F-*.md`), or Confluence pages `<product_name>-user-journeys-<feature id>` for the ids in `prior_feature_ids` (else the feature's dependencies) | No; none means first feature mapped | Personas, screens and messages to reuse |
 | `kb-L0-ux-journey-mapping-standard` | The knowledge base attached to the agent in AAVA | **Must** | UJ1–UJ12 method |
 | User-context KB | Attached in AAVA | No | Devices, connectivity, language per user group |

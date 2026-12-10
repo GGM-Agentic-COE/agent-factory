@@ -14,7 +14,7 @@ Runs immediately after `L0-user-journey-mapper`, **once per feature**. It re-che
 reuse its screens, read by title.
 
 **Inputs:** `product_name` and `confluence_space_key` (the space pages are read from and published to), plus the generator's output. The PRD is read from the page
-`<product_name>-prd.md`; earlier features' journeys from `<product_name>-user-journeys-<feature id>` for each feature the
+`<product_name>-prd`; earlier features' journeys from `<product_name>-user-journeys-<feature id>` for each feature the
 document reuses from. The method KB is the knowledge attached in AAVA. The rubric is read from GitHub at a fixed location
 in the prompt: `aava-skills`, `main`, `L0-user-journey-mapper/evaluation`. The generator never publishes; this agent always does, including on escalation.
 

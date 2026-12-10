@@ -43,7 +43,7 @@ contract:
     required_parameters:
       feature_key: { type: string, description: "The ONE feature this run draws: a feature id (F-01.4) or the feature's Jira key (HL-104). Not supplied → INSUFFICIENT_CONTEXT" }
       product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. The journeys are read from the page <product_name>-user-journeys-<feature id>; spaces removed, it is the S3 folder's product part" }
-      confluence_space_key: { type: string, description: "Confluence space key the journeys page is read from, e.g. GGMDEMOS. Passed with each title to the title-reading Confluence reader. Never a page id. Not supplied → no Confluence read" }
+      confluence_space_key: { type: string, description: "Confluence space key the journeys page is read from. Passed with each title to the title-reading Confluence reader. Never a page id. Not supplied → no Confluence read" }
       # The feature's journeys are also required: the page <product_name>-user-journeys-<feature id> (an upload only if that read fails).
       # Another feature's journeys, or none → INSUFFICIENT_CONTEXT.
       # Not inputs: design-system.md is read from aava-skills / main / L0-ux-wireframe/design-system/generic, and both templates from aava-skills / main / L0-ux-wireframe/templates.

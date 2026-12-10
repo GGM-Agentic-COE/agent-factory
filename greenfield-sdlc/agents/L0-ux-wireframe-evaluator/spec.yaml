@@ -33,7 +33,7 @@ contract:
       formats: [".html", ".md", ".json", ".css", ".xml"]
     required_parameters:
       product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. Reads <product_name>-user-journeys-<feature id>; publishes <product_name>-wireframes-<feature id>. Not supplied → INSUFFICIENT_CONTEXT" }
-      confluence_space_key: { type: string, description: "Confluence space key, e.g. GGMDEMOS: the journeys page is read from it (with its title) and the summary is published to it. Never a page id. Empty → no read, and ARTIFACT_WRITE_FAILED" }
+      confluence_space_key: { type: string, description: "Confluence space key: the journeys page is read from it (with its title) and the summary is published to it. Never a page id. Empty → no read, and ARTIFACT_WRITE_FAILED" }
       # The generator's JSON (generator_output) names the S3 folder; the feature's journeys are required by any route.
       # Not inputs: the rubric is read from aava-skills / main / L0-ux-wireframe/evaluation, design-system.md from aava-skills / main / L0-ux-wireframe/design-system/generic.
     optional_parameters:

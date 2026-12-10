@@ -116,7 +116,7 @@ INSTRUCTIONS:
     product_name. Every Confluence page this agent reads is found by its
     TITLE, product_name followed directly by a fixed suffix, with no space
     and nothing changed:
-        the PRD                    product_name + "-prd.md"
+        the PRD                    product_name + "-prd"
         an earlier feature         product_name + "-user-journeys-" + its
                                    feature id
     No other page is read: never the vision or the target architecture
@@ -163,7 +163,7 @@ INSTRUCTIONS:
     feature_key not supplied → INSUFFICIENT_CONTEXT, "feature_key not
     supplied: this agent maps one feature per run"
   - THE PRD — REQUIRED: ONE Confluence read of the page titled
-    product_name + "-prd.md", retried once. Only when that read fails, an
+    product_name + "-prd", retried once. Only when that read fails, an
     uploaded prd.md / *-prd.md (or content with FR-nnn requirements and NFR
     tables) is used instead. None → INSUFFICIENT_CONTEXT. Validate: at least one FR-nnn with a statement.
     Read its status (Legend "Status" row or items): Approved, In-Review or

@@ -66,7 +66,7 @@ INSTRUCTIONS:
     used it in their Confluence page titles. Everywhere else it is called
     product_name. Every Confluence page this agent reads is found by its
     TITLE, product_name followed directly by a fixed suffix, with no space
-    and nothing changed: the PRD is product_name + "-prd.md"; an earlier
+    and nothing changed: the PRD is product_name + "-prd"; an earlier
     feature's journeys are product_name + "-user-journeys-" + its feature
     id. One Confluence reader call per page, with that exact title and
     space_key; never a page id. A reply with no page, or "Error reading Confluence page", is
@@ -115,7 +115,7 @@ INSTRUCTIONS:
     finding, fixed by removing it. No Jira key in the generator items →
     INSUFFICIENT_CONTEXT
   - Source 3 — THE PRD, REQUIRED: ONE Confluence read of the page titled
-    product_name + "-prd.md"; only when that read fails, an uploaded
+    product_name + "-prd"; only when that read fails, an uploaded
     prd.md. None → INSUFFICIENT_CONTEXT
   - Source 4 — EARLIER FEATURES' JOURNEYS, required only when the document
     reuses anything (Section 5.3 or a "Reused from" persona). The defining

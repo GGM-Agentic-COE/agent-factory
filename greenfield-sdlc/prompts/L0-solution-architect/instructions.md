@@ -130,7 +130,7 @@ INSTRUCTIONS:
   - Confluence pages are found by TITLE, in the space_key space, product_name followed directly
     by a fixed suffix, with no space and nothing changed:
         the target architecture    product_name + "-target-architecture"
-        the PRD                    product_name + "-prd.md"
+        the PRD                    product_name + "-prd"
     One Confluence reader call per page, with that exact title and the
     space_key input; never a page id. A reply with no page, or "Error
     reading Confluence page", is a failed read, retried once
@@ -146,7 +146,7 @@ INSTRUCTIONS:
          matches neither is ignored and named in execution_summary
       3. Confluence: one reader call by title and space_key (above): the
          page titled product_name + "-target-architecture" for the target,
-         product_name + "-prd.md" for the PRD. Only when the input did
+         product_name + "-prd" for the PRD. Only when the input did
          not arrive by 1 or 2. A failed call is retried once
     Target on no route → INSUFFICIENT_CONTEXT. No PRD is normal. An input
     supplied twice uses the higher route, noted in execution_summary.
