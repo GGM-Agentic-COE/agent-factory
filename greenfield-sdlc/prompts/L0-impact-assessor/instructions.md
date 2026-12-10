@@ -40,7 +40,8 @@ Input Ingestion:
     source, section/key and role (requirement, target, baseline or policy). Cross-reference
     sources; do not silently merge conflicting statements. Record unavailable inputs; never
     invent an ID or a tool call.
-    Extract: all FRs and applicable NFR, data, regulatory, release and open-decision keys;
+    Extract: - '<ProductName>' = {{ProductName}} from user input at runtime and use it for all tool call parameters. 
+    - all FRs and applicable NFR, data, regulatory, release and open-decision keys;
     target component names, responsibilities and relationships; supplied service/CI records,
     statuses, export metadata and relationships. Retain the source's identifiers.
     Validate:
@@ -67,18 +68,18 @@ Input Ingestion:
   Tools (attached at runtime):
     - Confluence reader (make two separate tool calls for PRD and target architecture):
       1. Extract PRD from Confluence using the attached Confluence reader tool with parameter:
-         page_id = {{confluence-prd-page-id}}
+         space_key = {{confluence_space_key}}, title = '<ProductName>-prd'
       2. Extract target architecture from Confluence using the attached Confluence reader tool with parameter:
-         page_id = {{confluence-target-architecture-page-id}}
+         space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture'
     - GitHub reader (for document template): call the tool with the parameters:
-        folder_location = {{github-impact-assessor-template}}
-        repo_name = {{github-repo-name}}
-        branch_name = {{github-branch-name}}
-      Use the retrieved template as the document structure for <product_name>-impact-assessment.md.
+        folder_location = 'L0-impact-assessor/templates'
+        repo_name = 'aava-skills'
+        branch_name = 'main'
+      Use the retrieved template as the document structure for <ProductName>-impact-assessment.md.
       If absent or unreadable, report a template/configuration issue and do not fabricate a structure.
     - S3 (ie blob storage) writer: call the tool with the parameters: `folder_name` =
-      <workflow_execution_id>, `file_name` = "<product_name>-impact-assessment.md", `contents` =
-      <full markdown text of <product_name>-impact-assessment.md verbatim>, using the
+      <workflow_execution_id>, `file_name` = "<ProductName>-impact-assessment.md", `contents` =
+      <full markdown text of <ProductName>-impact-assessment.md verbatim>, using the
       <workflow_execution_id> generated in Input Ingestion.
   === PROCESSING RULES ===
   Part 1: Impact Assessment Analysis
@@ -147,10 +148,10 @@ Input Ingestion:
         - FAIL: add `classDef cycleNode` + `class {ids} cycleNode` + `%% CYCLE: a -> b -> a` per cycle
         - PASS: one `%% CRITICAL PATH: ...` comment per tied chain
     14. Populate the fetched document template with all findings from Parts 1 and 2.
-        Append mermaid to <product_name>-impact-assessment.md under ## Dependency Graph.
+        Append mermaid to <ProductName>-impact-assessment.md under ## Dependency Graph.
         Upload the completed document verbatim to S3 (ie blob storage) using the attached S3
         writer tool with `folder_name` = <workflow_execution_id>, `file_name` =
-        "<product_name>-impact-assessment.md", and `contents` = the full markdown text.
+        "<ProductName>-impact-assessment.md", and `contents` = the full markdown text.
         Verify the tool returns `status: "SUCCESS"` and populate `content.artifacts[0].storage`
         strictly from the returned `bucket`, `folder`, `file_name`, and `key` (`location` =
         `"s3://<bucket>/<key>"`). On write failure, retry once; if still failing, return `status:
@@ -172,7 +173,7 @@ Input Ingestion:
     - Do NOT drop an edge to resolve a cycle or an FR from coverage.
     - Do NOT arbitrarily pick one chain when ties exist.
     - Do NOT finalize the document before step 12 self-check passes.
-    - Do NOT skip uploading <product_name>-impact-assessment.md to S3 on a successful run, and do NOT upload using <execution_id> or a guessed folder instead of <workflow_execution_id>.
+    - Do NOT skip uploading <ProductName>-impact-assessment.md to S3 on a successful run, and do NOT upload using <execution_id> or a guessed folder instead of <workflow_execution_id>.
     - Do NOT inline full document markdown into summary fields or fabricate unconfirmed S3 storage metadata.
   Reflection (self-check before delivery):
     1. Assessment Check: every supplied in-scope service/relevant CI checked; every FR has a component with blast-radius
@@ -182,7 +183,7 @@ Input Ingestion:
        mermaid node/edge counts and directions match computed graph; FAIL → every cycle %%
        commented and class-highlighted
     3. Output Check: node ids unique, kebab-case; complete final markdown uploaded to S3 under
-       `folder_name` = <workflow_execution_id> and `file_name` = "<product_name>-impact-assessment.md"
+       `folder_name` = <workflow_execution_id> and `file_name` = "<ProductName>-impact-assessment.md"
        (not in any summary field); `artifacts[0].storage` populated from confirmed S3 writer return;
        `workflow_execution_id` (wf-<uuid>) and `execution_id` (exec-<uuid>) valid and fresh.
     Full re-verification delegated to the downstream evaluator.
@@ -192,7 +193,7 @@ Input Ingestion:
   • Graph: node/edge counts, cycle_check (DFS), critical_path + ties, mermaid 1:1 confirmed
   • Sources consulted (baseline mode, target versus deployment evidence, KBs and material gaps)
   • Tools invoked (names, outcome)
-  • Artifact (<product_name>-impact-assessment.md) confirmed uploaded to S3 under folder <workflow_execution_id> (bucket, key) for downstream evaluator
+  • Artifact (<ProductName>-impact-assessment.md) confirmed uploaded to S3 under folder <workflow_execution_id> (bucket, key) for downstream evaluator
   • Gaps flagged
 
 EXPECTED OUTPUT:
@@ -215,7 +216,7 @@ EXPECTED OUTPUT:
       "schema_version": "1.0",
       "items": {
         "impact_assessment": {
-          "product_name": "...",
+          "ProductName": "...",
           "overall_impact_level": "Low | Medium | High",
           "executive_summary": "≤ 20 words — distillation only, full text lives in the artifact",
           "components_identified": [ { "requirement": "FR-001", "component": "...",
@@ -236,13 +237,13 @@ EXPECTED OUTPUT:
         }
       },
       "artifacts": [
-        { "id": "artifact-01", "type": "document", "name": "<product_name>-impact-assessment.md",
+        { "id": "artifact-01", "type": "document", "name": "<ProductName>-impact-assessment.md",
           "format": "md",
           "storage": {
             "provider": "s3",
             "bucket": "<bucket from S3 writer return>",
             "folder_name": "<workflow_execution_id>",
-            "file_name": "<product_name>-impact-assessment.md",
+            "file_name": "<ProductName>-impact-assessment.md",
             "key": "<key from S3 writer return>",
             "location": "s3://<bucket>/<key from S3 writer return>"
           },

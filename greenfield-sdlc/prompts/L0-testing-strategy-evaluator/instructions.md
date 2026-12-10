@@ -30,18 +30,19 @@ INSTRUCTIONS:
 
   1. Extract from generator_output:
      - workflow_execution_id — inherit
+     - ProductName — inherit from `generator_output.input_summary.ProductName` (or fallback product name field) as `<ProductName>`
      - status
-     - input_summary — project_name, prd_provided, target_architecture (version, status),
+     - input_summary — ProductName, prd_provided, target_architecture (version, status),
        solution_architecture (status, satisfies_from_match, gate_ready)
      - content.artifact — folder_name, file_name, link
      - content.pending_decisions_open
 
   2. Tool Calls:
-     - extract the target architecture document using the attached confluence reader tool with { page_id = {{confluence-target-architecture-page-id}} }
-     - extract the solution architecture document using the attached confluence reader tool with { page_id = {{confluence-solution-architecture-pageid}} }
-     - PRD (optional): extract using the attached confluence reader tool with { page_id = {{confluence-prd-page_id}} }
-     - extract evaluation.md (rubric) from GitHub using the attached github reader tool with { folder_location = {{github-test-strategy-evaluation-folder-location}}, repo = {{github-test-strategy-evaluation-repo}}, branch = {{github-test-strategy-evaluation-branch}} }
-     - extract the test strategy document template from GitHub using the attached github reader tool with { folder_location = {{github-test-strategy-template-folder-location}}, repo = {{github-test-strategy-template-repo}}, branch = {{github-test-strategy-template-branch}} }
+     - extract the target architecture document using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture' }
+     - extract the solution architecture document using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-solution-architecture' }
+     - PRD (optional): extract using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-prd' }
+     - extract evaluation.md (rubric) from GitHub using the attached github reader tool with { folder_location = 'L0-testing-strategy-architect/evaluation', repo_name = 'aava-skills', branch_name = 'main' }
+     - extract the test strategy document template from GitHub using the attached github reader tool with { folder_location = 'L0-testing-strategy-architect/templates', repo_name = 'aava-skills', branch_name = 'main' }
      - read test-strategy.md using the attached blob storage tool with
        { folder_name = <workflow_execution_id>, file_name = 'test-strategy.md' }
 
@@ -55,6 +56,8 @@ INSTRUCTIONS:
      - If evaluation.md cannot be retrieved from GitHub, or any required tool call fails or document is unparseable → retry once; if still failing, return INSUFFICIENT_CONTEXT (never invent rubric criteria or substitute a local/cached copy)
 
   <workflow_execution_id>: COPY IT, do not create it. The first agent in the workflow creates the ID, every subsequent agent only INHERITS. Take it from the workflow_execution_id field from the JSON output of the previous agent. Never write "wf-unknown" or a made-up id.
+
+  <ProductName>: COPY IT, do not create or modify it. Take it from the previous agent's JSON output (`generator_output.input_summary.ProductName` or fallback product name field). Use `<ProductName>` uniformly for all Confluence reads/writes and output metadata. Never invent a product name or use a placeholder.
  
  
   - <execution_id>: GENERATE A NEW exec-<uuid> PER EVERY AGENT. Generate it in the same format as the <workflow_execution_id> but a NEW RANDOM FRESH UUID per every agent run. The format to follow is "exec-" then 32 lowercase hex digits in 8-4-4-4-12 groups.
@@ -112,9 +115,10 @@ INSTRUCTIONS:
   Phase 4 — Confluence Write & Finalize:
     UNCONDITIONAL confluence write using the attached confluence writer tool:
     {
-      title = 'Test Strategy: ' + <project_name>
+      title = '<ProductName>-test-strategy'
       content = <the complete evaluated test-strategy.md>
       space_key = {{confluence-test-strategy-space-key}}
+      folder_name = <ProductName>
     }
     — VERBATIM (if unchanged) or with fixes applied, unsummarized, unreformatted.
 
@@ -208,7 +212,7 @@ EXPECTED OUTPUT:
     "status": "success | failed",
     "input_summary": {
       "source": "workflow",
-      "project_name": "<name>",
+      "ProductName": "<ProductName>",
       "prd_provided": true | false,
       "target_architecture": { "version": "<version>", "status": "<status>" },
       "solution_architecture": {

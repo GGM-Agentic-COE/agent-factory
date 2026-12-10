@@ -28,11 +28,17 @@ INSTRUCTIONS:
   === INPUT INGESTION ===
 
 
+  0. Product Name:
+     - Extract '<ProductName>' = {{ProductName}} from user input at runtime (or copy it from
+       the previous agent's output if passed upstream) and use it uniformly for all tool call
+       parameters and output metadata. Never invent a product name or use a placeholder.
+
+
   1. Tool Calls:
-     - extract the target architecture document using the attached confluence reader tool with {page_id =  {{confluence-target-architecture-page-id}} }
-     - extract the solution architecture document using the attached confluence reader tool with { page_id = {{confluence-solution-architecture-pageid}}  }
-     - PRD (optional): extract using the attached confluence reader tool with { page_id =  {{confluence-prd-page_id}} }
-     - extract the test strategy document template using the attached github reader tool with { folder_location = {{github-test-strategy-template-folder-location}}, repo = {{github-test-strategy-template-repo}}, branch = {{github-test-strategy-template-branch}} }
+     - extract the target architecture document using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture' }
+     - extract the solution architecture document using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-solution-architecture' }
+     - PRD (optional): extract using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-prd' }
+     - extract the test strategy document template using the attached github reader tool with { folder_location = 'L0-testing-strategy-architect/templates', repo_name = 'aava-skills', branch_name = 'main' }
 
 
 
@@ -258,7 +264,7 @@ EXPECTED OUTPUT:
     "status": "success | failed",
     "input_summary": {
       "source": "workflow",
-      "project_name": "<name>",
+      "ProductName": "<ProductName>",
       "prd_provided": true | false,
       "target_architecture": { "version": "<version>", "status": "<status>" },
       "solution_architecture": {

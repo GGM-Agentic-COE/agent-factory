@@ -110,6 +110,10 @@ INSTRUCTIONS:
   COPY IT from evaluator_output. Never create normalise or regenerate it. Resolve it exactly
   once and use it unchanged as the S3 folder_name and publisher workflow_execution_id.
 
+  <ProductName>:
+  COPY IT from evaluator_output (`evaluator_output.input_summary.ProductName` or fallback product
+  name field) when present. Never invent or modify it.
+
   <execution_id>:
   Generate exactly one fresh random UUID as exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx in
   lowercase hex. Never copy it from another agent and never equal workflow_execution_id.
@@ -383,6 +387,7 @@ EXPECTED OUTPUT:
     "input_summary": {
       "source": "workflow",
       "upstream_agent_id": "L0-testing-case-writer-evaluator",
+      "ProductName": "<ProductName>",
       "project_key": "<project key>",
       "scenario_issue_keys": ["<key>", "<key>"]
     },

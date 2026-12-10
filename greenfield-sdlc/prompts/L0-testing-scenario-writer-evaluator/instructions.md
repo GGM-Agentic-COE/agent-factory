@@ -41,12 +41,15 @@ Use input verbatim. Never infer, guess, or fabricate input. Never combine conten
 
 - `<workflow_execution_id>`: COPY IT, do not create it. Take it from the `workflow_execution_id` field from the JSON output of the previous agent. Never write `wf-unknown` or a made-up ID.
 
+- `<ProductName>`: COPY IT, do not create or modify it. Take it from the previous agent's JSON output (`input_summary.ProductName` or product name field in the writer's output). Use `<ProductName>` uniformly for Confluence tool parameters and output metadata. Never invent a product name or use a placeholder.
+
 - `<execution_id>`: GENERATE A NEW `exec-<uuid>` PER EVERY AGENT. Generate a NEW RANDOM FRESH UUID for every evaluator run.
 
 Format: `exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` using lowercase hexadecimal characters.
 
 1. From the writer's JSON output, extract:
    - `workflow_execution_id`
+   - `ProductName` (`input_summary.ProductName`)
    - `status`
    - `input_summary.sources.jira.epic_read`
 
@@ -62,14 +65,14 @@ Format: `exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` using lowercase hexadecimal 
 
 5. Independently rebuild the Acceptance Criteria inventory from those valid Features.
 
-6. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameter:
-   { page_id = {{confluence-test-strategy-page-id}} }
+6. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameters:
+   { space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
 
 7. Extract the Test Scenario Writer Best Practices KB (`kb-L0-testing-scenario-best-practices.md`) from GitHub using the attached GitHub Reader tool with parameters:
-   { folder_location = {{github-test-scenario-best-practices-folder-location}}, repo = {{github-test-scenario-best-practices-repo}}, branch = {{github-test-scenario-best-practices-branch}} }
+   { folder_location = 'L0-testing-scenario-writer/standards', repo_name = 'aava-skills', branch_name = 'main' }
 
 8. Extract the evaluation rubric (`evaluation.md` / `kb-L0-test-scenario-eval`) from GitHub using the attached GitHub Reader tool with parameters:
-   { folder_location = {{github-test-scenario-eval-folder-location}}, repo = {{github-test-scenario-eval-repo}}, branch = {{github-test-scenario-eval-branch}} }
+   { folder_location = 'L0-testing-scenario-writer/evaluation', repo_name = 'aava-skills', branch_name = 'main' }
 
 ---
 
@@ -421,6 +424,7 @@ Do NOT include scenario contents.
   "workflow_execution_id": "wf-<uuid>",
   "status": "success | failed",
   "input_summary": {
+    "ProductName": "<ProductName>",
     "sources": {
       "s3": {
         "location": "<s3 URL of wf-<uuid>/test_scenarios.json>"
@@ -436,7 +440,7 @@ Do NOT include scenario contents.
       },
       "confluence": {
         "pages_read": [
-          "<test_strategy_page_id>"
+          "<ProductName>-test-strategy"
         ]
       }
     },

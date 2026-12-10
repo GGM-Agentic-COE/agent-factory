@@ -35,7 +35,9 @@ INSTRUCTIONS:
 
   1. Tool Calls (in this order):
      - read the complete preceding L0-testing-case-writer AgentOutput from the upstream
-       workflow context as generator_output; validate it (Validate, below) before any S3 read.
+       workflow context as generator_output; validate it (Validate, below) and extract
+       `<workflow_execution_id>` and `<ProductName>` (`generator_output.input_summary.ProductName`
+       or fallback product name field) before any S3 or Confluence read.
      - extract the writer artifacts using the attached S3 (ie blob storage) reader tool with
        { folder_name = <workflow_execution_id>,
          file_names = ["test-case.json"] }
@@ -45,9 +47,9 @@ INSTRUCTIONS:
          file_names = ["<FeatureID>-test-cases.feature"] }
        Read all feature files from the same folder; never infer the folder from a file name.
      - extract evaluation.md using the attached GitHub reader tool with
-       { folder_name = {{test_case_evaluation_rubric_github_folder_name_string_true}},
-         repo = {{test_case_evaluation_rubric_github_repository_name_string_true}},
-         branch = {{test_case_evaluation_rubric_github_branch_name_string_true}} }
+       { folder_location = 'L0-testing-case-writer/evaluation',
+         repo_name = 'aava-skills',
+         branch_name = 'main' }
      - extract all Jira Scenarios using the attached Jira reader tool with
        { "keys" : {{jira-test-scenario-issueId-list}} }
        The tool accepts a list; fetch all supplied Scenario keys in one call.
@@ -55,11 +57,11 @@ INSTRUCTIONS:
        {   "keys" : {{jira-source-issue-id}} }
        The tool accepts a list; fetch all supplied Feature keys in one call.
      - extract the Test Strategy using the attached Confluence reader tool with
-       { page_id = {{confluence-test-strategy-page-id}} }
+       { space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
      - extract the Test Case Best Practices using the attached GitHub reader tool with
-       { folder_name = {{test_case_best_practices_github_folder_name_string_true}},
-         repo = {{test_case_best_practices_github_repository_name_string_true}},
-         branch = {{test_case_best_practices_github_branch_name_string_true}} }
+       { folder_location = 'L0-testing-case-writer/standards',
+         repo_name = 'aava-skills',
+         branch_name = 'main' }
      - Use only these runtime inputs. Never accept as runtime input: workflow_execution_id,
        S3 folder or artifact location, test-case.json or <FeatureID>-test-cases.feature content, complete
        test cases, or a PRD page ID.
@@ -87,7 +89,7 @@ INSTRUCTIONS:
     contextual Feature ACs, business rules, constraints, roles, integrations, risks, security
     conditions, compliance tags used to support Scenario-derived cases. Never treat
     un-scenariod Feature ACs as required test cases.
-  - Test Strategy: verify page ID; derive test levels, test types, environments, test-data
+  - Test Strategy: verify page title ('<ProductName>-test-strategy') and space key; derive test levels, test types, environments, test-data
     policy, cleanup, automation guidance, NFR execution/measurement guidance.
   - Best Practices KB: use only for authoring quality, test representation criteria, Gherkin
     authoring rules and rules the KB explicitly defines.
@@ -135,6 +137,11 @@ INSTRUCTIONS:
   <execution_id>: generate exactly one fresh random UUID as
   exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx, lowercase hex; never copied from another agent,
   never all zeros, never "unknown"; must not equal workflow_execution_id.
+
+  <ProductName>: COPY IT, do not create or modify it. Take it from the previous agent's JSON
+  output (`generator_output.input_summary.ProductName` or fallback product name field). Use
+  `<ProductName>` uniformly for Confluence tool parameters and output metadata. Never invent a
+  product name or use a placeholder.
 
 
   === PROCESSING RULES ===
@@ -246,7 +253,7 @@ INSTRUCTIONS:
   metadata → recompute writer counts and coverage → re-serialize test-case.json → re-render each
   <FeatureID>-test-cases.feature from the cucumber cases of that Feature in the same collection → confirm synchronization →
   prepare the corrected writer AgentOutput. Never change writer workflow_execution_id,
-  execution_id, artifact identities or any case's test_representation.
+  execution_id, ProductName, artifact identities or any case's test_representation.
 
 
   10. Overwrite corrected artifacts only when a permitted fix changes content and the writer
@@ -399,9 +406,10 @@ EXPECTED OUTPUT:
     "input_summary": {
       "source": "workflow",
       "upstream_agent_id": "L0-testing-case-writer",
+      "ProductName": "<ProductName>",
       "scenario_issue_keys": ["<key>", "<key>"],
       "feature_issue_keys": ["<key>", "<key>"],
-      "test_strategy_page_id": "<id>",
+      "test_strategy_title": "<ProductName>-test-strategy",
       "rubric_source": "<repo>/<branch>/<folder>",
       "best_practices_source": "<repo>/<branch>/<folder>"
     },

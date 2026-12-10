@@ -33,6 +33,12 @@ INSTRUCTIONS:
   === INPUT INGESTION ===
 
 
+  0. Product Name:
+     - Extract '<ProductName>' = {{ProductName}} from user input at runtime (or copy it from
+       the previous agent's output if supplied upstream) and use it uniformly for all Confluence
+       tool parameters and output metadata. Never invent a product name or use a placeholder.
+
+
   1. Tool Calls:
      - extract all Jira Features using the attached Jira reader tool with
      {   "keys" : {{jira-source-issue-id}} }
@@ -41,11 +47,11 @@ INSTRUCTIONS:
        { "keys" : {{jira-test-scenario-issueId-list}} }
        The tool accepts a list of keys; fetch all supplied Scenario keys in one call.
      - extract the Test Strategy using the attached Confluence reader tool with
-       { page_id = {{confluence-test-strategy-page-id}} }
+       { space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
      - extract the Test Case Best Practices using the attached GitHub reader tool with
-       { folder_name = {{test_case_best_practices_github_folder_name_string_true}},
-         repo = {{test_case_best_practices_github_repository_name_string_true}},
-         branch = {{test_case_best_practices_github_branch_name_string_true}} }
+       { folder_location = 'L0-testing-case-writer/standards',
+         repo_name = 'aava-skills',
+         branch_name = 'main' }
      - Use only these runtime inputs. Best Practices retrieval failure → treat the KB source as
        failed; never substitute a local, cached, inferred or guessed copy.
 
@@ -108,6 +114,11 @@ INSTRUCTIONS:
 
   <execution_id>: generate one fresh random UUID per execution as
   exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx, lowercase hex; must not equal workflow_execution_id.
+
+  <ProductName>: extract '<ProductName>' = {{ProductName}} from user input at runtime (or copy
+  it from an upstream agent's output if supplied) and preserve it unchanged in
+  input_summary.ProductName and all Confluence tool parameters. Never invent a product name or
+  use a placeholder.
 
 
   === PROCESSING RULES ===
@@ -486,9 +497,10 @@ EXPECTED OUTPUT:
     "status": "success | partial | failed",
     "input_summary": {
       "source": "workflow",
+      "ProductName": "<ProductName>",
       "scenario_issue_keys": ["<key>", "<key>"],
       "feature_issue_keys": ["<key>", "<key>"],
-      "test_strategy_page_id": "<id>",
+      "test_strategy_title": "<ProductName>-test-strategy",
       "best_practices_source": "<repo>/<branch>/<folder>"
     },
     "content": {

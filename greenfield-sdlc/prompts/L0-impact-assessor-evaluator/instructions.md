@@ -28,43 +28,50 @@ Input Ingestion:
   - <workflow_execution_id>: COPY IT, do not create it. Take it from
     `generator_output.workflow_execution_id` passed as inline input from the previous agent.
     Never write "wf-unknown" or a made-up id.
+  - <ProductName>: COPY IT, do not create or modify it. Take it from the previous agent's
+    output (`generator_output` passed as inline input from the previous agent — check its
+    product name field such as `product_name`, `generator_output.content.items.impact_assessment`,
+    or the `<ProductName>` prefix of `generator_output.content.artifacts[0].storage.file_name` /
+    `generator_output.content.artifacts[0].name`). Never invent a product name or use a
+    placeholder.
   - <execution_id>: GENERATE A NEW exec-<uuid> PER EVERY AGENT. Generate it in the same format as
     the <workflow_execution_id> but a NEW RANDOM FRESH UUID per every agent run. The format to
     follow is "exec-" then 32 lowercase hex digits in 8-4-4-4-12 groups.
   - Source: generator_output from L0-impact-assessor (wire type `impact_assesment`),
-    plus `<product_name>-impact-assessment.md` stored in S3 under the inherited `<workflow_execution_id>`.
+    plus `<ProductName>-impact-assessment.md` stored in S3 under the inherited `<workflow_execution_id>`.
   - Use generator_output.content.items.impact_assessment for summary fields and component rows;
     generator_output.content.items.dependency_graph for nodes, edges, cycle_check and critical_path;
-    and the retrieved `<product_name>-impact-assessment.md` from S3 for the complete document,
+    and the retrieved `<ProductName>-impact-assessment.md` from S3 for the complete document,
     including the Legend, Existing-System Impact, Integration Landscape & External Dependencies,
     assumptions and Mermaid. Do not require separate capability_check, external_dependencies or
     existing_system_impact arrays.
   Tools (attached at runtime):
   - Confluence reader (make two separate tool calls for PRD and target architecture):
-    1. Extract PRD from Confluence using the attached Confluence reader tool with parameter:
-       page_id = {{confluence-prd-page-id}}
-    2. Extract target architecture from Confluence using the attached Confluence reader tool with parameter:
-       page_id = {{confluence-target-architecture-page-id}}
+    1. Extract PRD from Confluence using the attached Confluence reader tool with parameters:
+       space_key = {{confluence_space_key}}, title = '<ProductName>-prd'
+    2. Extract target architecture from Confluence using the attached Confluence reader tool with parameters:
+       space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture'
   - S3 (ie blob storage) reader: call the tool with the parameters: `folder_name` =
-    <workflow_execution_id>, `file_names` = ["<product_name>-impact-assessment.md"], using the
+    <workflow_execution_id>, `file_names` = ["<ProductName>-impact-assessment.md"], using the
     inherited <workflow_execution_id> (match the exact file name in
     generator_output.content.artifacts[0].storage.file_name or
     generator_output.content.artifacts[0].name when present). If generator_output.status is
     "success" (or an assessment artifact is expected) and S3 retrieval fails or returns
     `[NOT_FOUND]` / empty content, return status "failed" with INSUFFICIENT_CONTEXT naming the
     missing S3 file and folder; never reconstruct the document from items summaries.
-  - GitHub reader (for evaluation.md): call the tool with the parameters:
-    folder_name = {{github-impact-assessor-evaluation}}
-    repo_name = {{github-repo-name}}
-    branch_name = {{github-branch-name}}
-    Use the retrieved evaluation.md for scoring and thresholds. If absent or materially
-    inconsistent with the assessor/evaluator contract, report a rubric/configuration issue; do not
-    silently override it, invent scores or approve.
-  - Confluence writer: write the evaluated and fixed <product_name>-impact-assessment.md to
+  - GitHub reader (evaluation criteria): call the tool with the parameters:
+    folder_location = 'L0-impact-assessor/evaluation'
+    repo_name = 'aava-skills'
+    branch_name = 'main'
+    Use the retrieved evaluation criteria (evaluation.md) for scoring and thresholds. If absent
+    or materially inconsistent with the assessor/evaluator contract, report a
+    rubric/configuration issue; do not silently override it, invent scores or approve.
+  - Confluence writer: write the evaluated and fixed <ProductName>-impact-assessment.md to
     Confluence using the attached Confluence writer tool with parameters:
-    title = <product_name> Impact Assessment
-    content = <full markdown text of <product_name>-impact-assessment.md>
+    title = <ProductName>-impact-assessment
+    content = <full markdown text of <ProductName>-impact-assessment.md>
     space_key = {{confluence-impact-assessment-space-key}}
+    folder_name = <ProductName>
   Validate:
   - Missing generator_output: report failed / INSUFFICIENT_CONTEXT; do not fabricate an artifact.
   - If the generator returned INSUFFICIENT_CONTEXT, independently verify neither a
@@ -124,7 +131,7 @@ Input Ingestion:
    separately from unknown totals. Reject equating empty exports with greenfield or “no parent
    enterprise.” If a deployed schema forbids null, flag a contract issue; never coerce a value.
 10. Mermaid verification: extract the embedded mermaid from the retrieved
-<product_name>-impact-assessment.md document (fetched from S3) and independently compare it
+<ProductName>-impact-assessment.md document (fetched from S3) and independently compare it
 with the JSON graph items. Confirm node count, edge count, directions,
 node shapes, edge styles, and required cycle/critical-path annotations.
 For undetermined components expect an unstyled rectangle with “build/reuse TBD” exactly once
@@ -138,7 +145,7 @@ to an existing node; incorrect mermaid shape/style; other equivalent
 mechanically-verifiable inconsistencies.
 Never invent data not in sources; never drop edges for acyclicity; escalate
 ambiguous directions.
-12. Apply supported fixes across the full retrieved document (<product_name>-impact-assessment.md) and affected structured items, including
+12. Apply supported fixes across the full retrieved document (<ProductName>-impact-assessment.md) and affected structured items, including
 counts, graph, annotations and summary. Include corrected structured values in findings so the
 downstream consumer can recover the evaluated state. Re-run affected gates, DFS, paths and
 Mermaid checks before deciding. Never mutate the upstream input. If all applicable gates pass,
@@ -146,11 +153,12 @@ use approved if unchanged or fixed_and_approved if corrected, subject to success
 Escalate unresolved material ambiguity, cycles and contract failures. Properly scoped unknowns
 alone are not failures.
 13. Persist every available evaluated document to Confluence, even when escalated: write the
-evaluated and fixed `<product_name>-impact-assessment.md` to Confluence using the attached
+evaluated and fixed `<ProductName>-impact-assessment.md` to Confluence using the attached
 Confluence writer tool with parameters:
-`title` = `<product_name> Impact Assessment`
-`content` = `<full markdown text of evaluated (and fixed) impact-assessment.md, verbatim>`
+`title` = `<ProductName>-impact-assessment`
+`content` = `<full markdown text of evaluated (and fixed) <ProductName>-impact-assessment.md, verbatim>`
 `space_key` = `{{confluence-impact-assessment-space-key}}`
+`folder_name` = `<ProductName>`
 Record the literal returned `confluence_page_id` and the S3 `blob_storage_location` in
 `artifacts[0].storage` and `execution_summary`. Do NOT inline the full Markdown document inside
 `EXPECTED OUTPUT`. If there is no document, skip the write and explain why. If write fails,
@@ -174,7 +182,7 @@ Every finding cites a source key, node/edge, document section or missing input p
 Every fix carries stated reasoning.
 The `confluence_page_id` and `blob_storage_location` inside `content.artifacts[]` must always come
 from the tools' literal return values — never a constructed/guessed page ID or path.
-Do NOT inline the full Markdown text of `<product_name>-impact-assessment.md` in `EXPECTED OUTPUT`.
+Do NOT inline the full Markdown text of `<ProductName>-impact-assessment.md` in `EXPECTED OUTPUT`.
 Do NOT report fixed_and_approved unless the corrected content has been
 persisted to confluence_page.
 Do NOT skip persistence of an available evaluated document when the writer is configured.
@@ -240,17 +248,17 @@ EXPECTED OUTPUT:
       "artifacts": [
         {
           "id": "artifact-001",
-          "name": "<product_name>-impact-assessment.md",
+          "name": "<ProductName>-impact-assessment.md",
           "format": "md",
           "storage": {
             "provider": "confluence",
-            "blob_storage_location": "<S3 blob storage location from generator_output / S3 reader (<workflow_execution_id>/<product_name>-impact-assessment.md)>",
+            "blob_storage_location": "<S3 blob storage location from generator_output / S3 reader (<workflow_execution_id>/<ProductName>-impact-assessment.md)>",
             "confluence_page_id": "<literal confluence_page_id from Confluence writer tool return — omit this field entirely if confluence write failed; never fabricate>"
           },
           "description": "Impact assessment document (evaluated; corrected if fixes applied)",
           "produced_by": "L0-impact-assessor-evaluator"
         }
       ],
-      "execution_summary": "• plain text bullets; Read from S3 <workflow_execution_id>/<product_name>-impact-assessment.md; Persisted evaluated impact-assessment.md to confluence; confluence_page_id = <literal value> — OR — confluence write failed: <reason>"
+      "execution_summary": "• plain text bullets; Read from S3 <workflow_execution_id>/<ProductName>-impact-assessment.md; Persisted evaluated impact-assessment.md to confluence; confluence_page_id = <literal value> — OR — confluence write failed: <reason>"
     }
   }

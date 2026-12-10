@@ -23,6 +23,7 @@ Detailed writing guidance, good and bad examples, and level-selection guidance a
       field of your JSON output. Every later agent copies it from here, so it is the one id that
       the whole run is known by.
 - `<execution_id>`: GENERATE A NEW `exec-<uuid>` PER EVERY AGENT. Generate a fresh random UUID per run in lowercase hexadecimal format `exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`; must not equal `<workflow_execution_id>`.
+- `<ProductName>`: Extract `<ProductName>` = `{{ProductName}}` from user input at runtime (or copy it from the previous agent's output if supplied upstream) and use it uniformly for all Confluence tool parameters and output metadata. Never invent a product name or use a placeholder.
 
 ### INPUT PROTOCOL
 Use input verbatim. Never infer, guess, or fabricate input. Never combine content across sources to invent behaviour.
@@ -36,16 +37,16 @@ Use input verbatim. Never infer, guess, or fabricate input. Never combine conten
 2. The Jira Reader response may include the Epic and its child work items through `child_work_item_ids` and/or `children`.
 3. Identify the valid Features belonging to the Epic from the returned Jira hierarchy.
 4. Extract Feature Acceptance Criteria only from valid Features.
-5. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameter:
+5. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameters:
 
  
-{ page_id = {{confluence-test-strategy-page-id}} }
+{ space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
  
 
 6. Extract the Test Scenario Writer Best Practices KB from GitHub using the attached GitHub Reader tool with parameters:
 
  
-{ folder_location = {{github-test-scenario-best-practices-folder-location}}, repo = {{github-test-scenario-best-practices-repo}}, branch = {{github-test-scenario-best-practices-branch}} }
+{ folder_location = 'L0-testing-scenario-writer/standards', repo_name = 'aava-skills', branch_name = 'main' }
  
 
 ### Epic
@@ -316,6 +317,7 @@ Do NOT include scenario contents; they live in the S3 file only.
   "workflow_execution_id": "wf-<uuid>",
   "status": "success | partial | failed",
   "input_summary": {
+    "ProductName": "<ProductName>",
     "sources": {
       "jira": {
         "project_key": "<key>",
@@ -323,7 +325,7 @@ Do NOT include scenario contents; they live in the S3 file only.
         "features_read": ["E2ESFI-27", "E2ESFI-28", "E2ESFI-29"]
       },
       "confluence": {
-        "pages_read": ["<test_strategy_page_id>"]
+        "pages_read": ["<ProductName>-test-strategy"]
       }
     },
     "parameters": {
