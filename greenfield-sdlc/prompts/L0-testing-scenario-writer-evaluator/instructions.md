@@ -66,7 +66,7 @@ Format: `exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` using lowercase hexadecimal 
 5. Independently rebuild the Acceptance Criteria inventory from those valid Features.
 
 6. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameters:
-   { space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
+   { space_key = {{confluence-space-key}}, title = '<ProductName>-test-strategy' }
 
 7. Extract the Test Scenario Writer Best Practices KB (`kb-L0-testing-scenario-best-practices.md`) from GitHub using the attached GitHub Reader tool with parameters:
    { folder_location = 'L0-testing-scenario-writer/standards', repo_name = 'aava-skills', branch_name = 'main' }

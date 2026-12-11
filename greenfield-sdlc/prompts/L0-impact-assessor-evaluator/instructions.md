@@ -48,9 +48,9 @@ Input Ingestion:
   Tools (attached at runtime):
   - Confluence reader (make two separate tool calls for PRD and target architecture):
     1. Extract PRD from Confluence using the attached Confluence reader tool with parameters:
-       space_key = {{confluence_space_key}}, title = '<ProductName>-prd'
+       space_key = {{confluence-space-key}}, title = '<ProductName>-prd'
     2. Extract target architecture from Confluence using the attached Confluence reader tool with parameters:
-       space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture'
+       space_key = {{confluence-space-key}}, title = '<ProductName>-target-architecture'
   - S3 (ie blob storage) reader: call the tool with the parameters: `folder_name` =
     <workflow_execution_id>, `file_names` = ["<ProductName>-impact-assessment.md"], using the
     inherited <workflow_execution_id> (match the exact file name in

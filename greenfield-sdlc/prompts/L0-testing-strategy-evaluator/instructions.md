@@ -38,9 +38,9 @@ INSTRUCTIONS:
      - content.pending_decisions_open
 
   2. Tool Calls:
-     - extract the target architecture document using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture' }
-     - extract the solution architecture document using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-solution-architecture' }
-     - PRD (optional): extract using the attached confluence reader tool with { space_key = {{confluence_space_key}}, title = '<ProductName>-prd' }
+     - extract the target architecture document using the attached confluence reader tool with { space_key = {{confluence-space-key}}, title = '<ProductName>-target-architecture' }
+     - extract the solution architecture document using the attached confluence reader tool with { space_key = {{confluence-space-key}}, title = '<ProductName>-solution-architecture' }
+     - PRD (optional): extract using the attached confluence reader tool with { space_key = {{confluence-space-key}}, title = '<ProductName>-prd' }
      - extract evaluation.md (rubric) from GitHub using the attached github reader tool with { folder_location = 'L0-testing-strategy-architect/evaluation', repo_name = 'aava-skills', branch_name = 'main' }
      - extract the test strategy document template from GitHub using the attached github reader tool with { folder_location = 'L0-testing-strategy-architect/templates', repo_name = 'aava-skills', branch_name = 'main' }
      - read test-strategy.md using the attached blob storage tool with

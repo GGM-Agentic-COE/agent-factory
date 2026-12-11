@@ -40,7 +40,7 @@ Use input verbatim. Never infer, guess, or fabricate input. Never combine conten
 5. Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameters:
 
  
-{ space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
+{ space_key = {{confluence-space-key}}, title = '<ProductName>-test-strategy' }
  
 
 6. Extract the Test Scenario Writer Best Practices KB from GitHub using the attached GitHub Reader tool with parameters:

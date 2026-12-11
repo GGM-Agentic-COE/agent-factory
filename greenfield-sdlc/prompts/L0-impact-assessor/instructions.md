@@ -68,9 +68,9 @@ Input Ingestion:
   Tools (attached at runtime):
     - Confluence reader (make two separate tool calls for PRD and target architecture):
       1. Extract PRD from Confluence using the attached Confluence reader tool with parameter:
-         space_key = {{confluence_space_key}}, title = '<ProductName>-prd'
+         space_key = {{confluence-space-key}}, title = '<ProductName>-prd'
       2. Extract target architecture from Confluence using the attached Confluence reader tool with parameter:
-         space_key = {{confluence_space_key}}, title = '<ProductName>-target-architecture'
+         space_key = {{confluence-space-key}}, title = '<ProductName>-target-architecture'
     - GitHub reader (for document template): call the tool with the parameters:
         folder_location = 'L0-impact-assessor/templates'
         repo_name = 'aava-skills'

@@ -47,7 +47,7 @@ INSTRUCTIONS:
        { "keys" : {{jira-test-scenario-issueId-list}} }
        The tool accepts a list of keys; fetch all supplied Scenario keys in one call.
      - extract the Test Strategy using the attached Confluence reader tool with
-       { space_key = {{confluence_space_key}}, title = '<ProductName>-test-strategy' }
+       { space_key = {{confluence-space-key}}, title = '<ProductName>-test-strategy' }
      - extract the Test Case Best Practices using the attached GitHub reader tool with
        { folder_location = 'L0-testing-case-writer/standards',
          repo_name = 'aava-skills',
