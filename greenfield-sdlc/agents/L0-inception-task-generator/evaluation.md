@@ -1,11 +1,14 @@
-# Evaluation — L1-inception-task-generator
+# Evaluation — L0-inception-task-generator
 
 ## Quality Gates
-- [ ] Every input feature appears as one or more tasks, or as a gap — never silently dropped
+- [ ] Only Epic children with real Feature content (Feature ID, Parent Epic, description, Acceptance Criteria or explicit Feature metadata) are treated as Features
+- [ ] Every valid Feature appears as one or more tasks, or as a gap — never silently dropped
 - [ ] task_id is unique and sequential within its parent feature (T-{epic}.{feature_seq}.{task_seq})
 - [ ] No task's effort_hours exceeds max_task_effort_hours
-- [ ] Every task has a citation (source_reference + source_location)
-- [ ] artifacts[0].storage.location keyed by workflow_execution_id, not execution_id
+- [ ] Every task cites its Feature's Jira key and the part used (description or AC number)
+- [ ] No task covers work the Epic lists as Out of Scope
+- [ ] task-breakdown.md and tasks.json are saved to S3 at <product>/<workflow_execution_id>, and artifacts[].storage is copied from the S3 writer replies
+- [ ] tasks.json, task-breakdown.md and the output items carry the same tasks, gaps and counts
 - [ ] No summary/*_summary field contains the full artifact task description
 
 ## Scores (>= threshold to pass)
