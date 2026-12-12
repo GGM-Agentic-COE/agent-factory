@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-You give the tool a Jira issue key (or a list of keys). It fetches the full issue fields for each key, recursively walks all child work items up to a configurable depth, and returns a clean JSON tree per issue containing the title, status, description (converted from ADF to plain text), labels, assignee, due date, reporter, populated **custom fields**, **linked issues** (blocks, is blocked by, relates to, clones, etc.), and the full nested child hierarchy. It makes no writes to Jira.
+You give the tool a Jira issue key (or a list of keys). It fetches the full issue fields for each key, recursively walks all child work items up to a configurable depth, and returns a clean JSON tree per issue containing the `issueType`, title, status, description (converted from ADF to plain text), labels, assignee, due date, reporter, populated **custom fields**, **linked issues** (blocks, is blocked by, relates to, clones, etc.), and the full nested child hierarchy. It makes no writes to Jira.
 
 **Key points** (details in Section 6):
 
@@ -178,6 +178,7 @@ Each issue node in the returned JSON follows this fixed schema:
 ```json
 {
   "issue_id": "PROJ-101",
+  "issueType": "Feature",
   "title": "My Feature",
   "status": "In Progress",
   "description": "Plain text description...",

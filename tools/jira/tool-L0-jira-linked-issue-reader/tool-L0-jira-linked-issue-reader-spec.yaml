@@ -8,9 +8,9 @@ metadata:
 purpose:
   description: >
     Fetches one or more Jira issues by key and returns a clean JSON tree per issue containing
-    title, status, plain-text description (converted from ADF), labels, assignee, due date,
-    reporter, populated custom fields (custom_fields with Jira field ID, display name, and
-    normalized value), all issue links (linked_issues — blocks, is blocked by, relates to,
+    issueType, title, status, plain-text description (converted from ADF), labels, assignee, due
+    date, reporter, populated custom fields (custom_fields with Jira field ID, display name,
+    and normalized value), all issue links (linked_issues — blocks, is blocked by, relates to,
     clones, etc.), and the full recursive child hierarchy up to a configurable depth. Makes no
     writes to Jira.
   platform: jira
@@ -38,6 +38,7 @@ interface:
       a JSON array when 'keys' is used (including a coerced list or comma-separated string).
       Each issue node follows this fixed schema:
         issue_id            (string)  - Jira key, e.g. 'PROJ-101'
+        issueType           (string|null) - Jira issue type name (from fields.issuetype.name; null if unavailable)
         title               (string)  - issue summary
         status              (string)  - status name, e.g. 'In Progress'
         description         (string)  - plain text, ADF converted; marks stripped
