@@ -21,9 +21,9 @@ It copies the generator's `workflow_execution_id`; it never makes a new one.
 | Input | Placeholder | Required | Description |
 |-------|-------------|----------|-------------|
 | Generator output | none (passed by the workflow) | ✓ | The task generator's AgentOutput. Run on its own, paste the JSON or just the S3 folder, e.g. `HarvestLink/wf-…`, in the request. |
-| Rubric repo | `{{rubric_repo}}` | ✓ | GitHub repository holding the rubric, e.g. `agentic-sdlc-knowledge-bases`. |
+| Rubric repo | `{{rubric_repo}}` | ✓ | GitHub repository holding the rubric, e.g. `Schreiber-Foods/aava-skills`. |
 | Rubric branch | `{{rubric_branch}}` | ✓ | Branch to read, e.g. `main`. |
-| Rubric folder | `{{rubric_folder}}` | ✓ | Folder holding `agent-evaluation.md`, e.g. `2. backlog-planning/tasks/agent-specific-evaluation-criteria`. |
+| Rubric folder | `{{rubric_folder}}` | ✓ | Folder holding the rubric file (name ending in `evaluation.md`), e.g. `L0-inception-task-generator/evaluation`. |
 
 Everything else is derived: the run folder from the generator's `artifacts[].storage.folder`, the Epic key and effort ceiling from `tasks.json`. If any rubric input is empty or the file can't be read, the run fails with `REFERENCE_UNAVAILABLE`.
 
@@ -32,13 +32,13 @@ Everything else is derived: the run folder from the generator's `artifacts[].sto
 | AAVA tool | Calls | Purpose |
 |-----------|-------|---------|
 | `tool-L0-s3-files-reader` | 1 (retry 1) | Reads `tasks.json` and `task-breakdown.md` from the run folder |
-| `tool-L0-github-reader-using-app` | 1 (retry 1) | Reads `agent-evaluation.md` from the rubric repo, branch and folder |
+| `tool-L0-github-reader-using-app` | 1 (retry 1) | Reads the rubric (`evaluation.md`) from the rubric repo, branch and folder |
 | `tool-L0-jira-reader` | 1 (retry 1) | Re-reads the Epic and its children, `{"keys": ["<epic_key>"], "maxDepth": 2}` |
 | `tool-L0-s3-writer` | 1 to 3 (retry 1 each) | Saves `task-evaluation.md`; saves corrected `tasks.json` and `task-breakdown.md` only when fixed |
 
 ## Rubric
 
-Nothing is attached on AAVA. The rubric is read from GitHub: `agent-evaluation.md` in the given repo, branch and folder. It is a copy of this folder's `evaluation.md`; edit both together.
+Nothing is attached on AAVA. The rubric is read from GitHub: the file ending in `evaluation.md` in the given repo, branch and folder. It is a copy of this folder's `evaluation.md`; edit both together.
 
 ## Output
 
@@ -53,7 +53,7 @@ Nothing is attached on AAVA. The rubric is read from GitHub: `agent-evaluation.m
 ```
 agents/L0-inception-task-generator-evaluator/
 ├── spec.yaml
-├── evaluation.md      # this agent's own quality bar; copied to GitHub as agent-evaluation.md
+├── evaluation.md      # this agent's own quality bar; copied to the rubric folder on GitHub
 └── README.md
 
 prompts/L0-inception-task-generator-evaluator/

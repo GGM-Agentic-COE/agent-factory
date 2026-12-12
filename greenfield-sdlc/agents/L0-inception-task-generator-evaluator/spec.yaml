@@ -31,9 +31,9 @@ contract:
       enabled: false
     required_parameters:
       generator_output: {type: object, description: "The generator's AgentOutput, passed by the workflow. Run on its own, the request text gives the JSON or just the S3 folder (<product>/<wf-id>)."}
-      rubric_repo: {type: string, description: "GitHub repository holding agent-evaluation.md ({{rubric_repo}})."}
+      rubric_repo: {type: string, description: "GitHub repository holding the rubric (evaluation.md) ({{rubric_repo}})."}
       rubric_branch: {type: string, description: "Branch to read ({{rubric_branch}})."}
-      rubric_folder: {type: string, description: "Folder holding agent-evaluation.md ({{rubric_folder}})."}
+      rubric_folder: {type: string, description: "Folder holding the rubric (evaluation.md) ({{rubric_folder}})."}
     derived:
       run_folder: "storage.folder of the generator's artifacts"
       workflow_execution_id: "copied from the generator"
@@ -44,7 +44,7 @@ contract:
     $ref: "output_schema.json"
 
 context:
-  knowledge_bases: []   # the rubric (agent-evaluation.md) is read from GitHub: {{rubric_repo}} / {{rubric_branch}} / {{rubric_folder}}
+  knowledge_bases: []   # the rubric (evaluation.md) is read from GitHub: {{rubric_repo}} / {{rubric_branch}} / {{rubric_folder}}
   guardrails:
     - gr-L1-output-schema-validator
     - gr-L1-pii-detection
@@ -53,12 +53,12 @@ context:
     - gr-L3-consistency-checker
   tools:
     - tool-L0-s3-files-reader   # reads tasks.json and task-breakdown.md from the run folder
-    - tool-L0-github-reader-using-app   # reads agent-evaluation.md from the rubric repo, branch and folder
+    - tool-L0-github-reader-using-app   # reads the rubric (evaluation.md) from the rubric repo, branch and folder
     - tool-L0-jira-reader       # re-reads the Epic and its children, maxDepth 2
     - tool-L0-s3-writer         # saves task-evaluation.md, and corrected tasks.json / task-breakdown.md over the originals
 
 quality:
-  evaluation_ref: "evaluation.md"   # this agent's own quality bar; the GitHub copy (agent-evaluation.md) is what the agent reads
+  evaluation_ref: "evaluation.md"   # this agent's own quality bar; the GitHub copy is what the agent reads
   min_score: 8.0
   hallucination_check: true
   consistency_check: true
