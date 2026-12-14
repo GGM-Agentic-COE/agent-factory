@@ -280,17 +280,17 @@ def _explain(status):
 
 class ConfluencePageWriterByFolderNameSchema(BaseModel):
     """Input schema for ConfluencePageWriterByFolderName."""
-    title: str = Field(..., description="The title of the Confluence page. If a page with this title exists in the space, content is appended; otherwise a new page is created.")
+    title: str = Field(..., description="The title of the Confluence page. If a page with this title exists in the space, its entire content is replaced with the given content; otherwise a new page is created.")
     content: str = Field(..., description="The body content to add, in Markdown (headings, tables, lists, code fences, links). It is converted to Confluence format automatically. Confluence storage-format XHTML is also accepted and passed through unchanged.")
     space_key: str = Field(..., description="The key of the Confluence space to write to, e.g. 'ENG'.")
     folder_name: str = Field("", description="Optional. The exact title of the folder (or subfolder, at any depth) to create the page in, e.g. 'Release Notes'. Leave empty to create the page at the root of the space.")
 
 
 class ConfluencePageWriterByFolderName(BaseTool):
-    """Creates or appends to a Confluence page in a folder found by name, using v1 endpoints."""
+    """Creates or overwrites a Confluence page in a folder found by name, using v1 endpoints."""
     name: str = "Confluence Page Writer By Folder Name"
     description: str = (
-        "Creates a new Confluence page from Markdown content, or appends it to the bottom of an "
+        "Creates a new Confluence page from Markdown content, or replaces the entire content of an "
         "existing page with the same title. Give a space key to write at the root of the space, "
         "and optionally a folder name to write inside that folder or subfolder."
     )
@@ -327,18 +327,17 @@ class ConfluencePageWriterByFolderName(BaseTool):
                 f"{api}/rest/api/content",
                 headers=headers,
                 auth=auth,
-                params={"spaceKey": space_key, "title": title, "type": "page", "expand": "body.storage,version"},
+                params={"spaceKey": space_key, "title": title, "type": "page", "expand": "version"},
                 timeout=_TIMEOUT,
             )
             search.raise_for_status()
             results = search.json().get("results", [])
 
             if results:
-                # Page titles are unique per space, so the existing page is appended to
+                # Page titles are unique per space, so the existing page is overwritten
                 # wherever it lives; it is not moved into folder_name.
                 page = results[0]
                 page_id = page["id"]
-                existing_body = page.get("body", {}).get("storage", {}).get("value", "")
                 current_version = page.get("version", {}).get("number", 1)
 
                 update = requests.put(
@@ -350,7 +349,7 @@ class ConfluencePageWriterByFolderName(BaseTool):
                         "title": title,
                         "space": {"key": space_key},
                         "version": {"number": current_version + 1},
-                        "body": {"storage": {"value": existing_body + "<p></p>" + content, "representation": "storage"}},
+                        "body": {"storage": {"value": content, "representation": "storage"}},
                     },
                     timeout=_TIMEOUT,
                 )
@@ -358,11 +357,11 @@ class ConfluencePageWriterByFolderName(BaseTool):
                 data = update.json()
                 full_link = _page_link(data, api, data.get("_links", {}).get("webui", ""))
                 return (
-                    f"Content appended to existing page.\n"
+                    f"Existing page content replaced.\n"
                     f"confluence_page_id: {page_id}\nspace_key: {space_key}\n"
                     f"{folder_line}"
                     f"\nPage Title: {title}\nVersion: {current_version + 1}\nLink: {full_link}\n"
-                    + ("Note: the existing page was appended to in its current location; it was not moved into the folder.\n"
+                    + ("Note: the existing page was overwritten in its current location; it was not moved into the folder.\n"
                        if folder_id else "")
                 )
 
