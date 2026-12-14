@@ -12,17 +12,18 @@ purpose:
   description: >
     Independently re-derives L0-impact-assessor's impact findings, cycle_check, critical_path
     and mermaid from freshly-fetched source data; fixes mechanically-recoverable gaps, escalates
-    ambiguity, and persists the evaluated impact-assessment.md to Confluence.
+    ambiguity, and persists the evaluated <ProductName>-impact-assessment.md to Confluence.
   input: >
-    generator_output (inline JSON from L0-impact-assessor);
-    <product_name>-impact-assessment.md from S3 (folder=<workflow_execution_id>);
-    PRD from Confluence ({{confluence-prd-page-id}});
-    target architecture from Confluence ({{confluence-target-architecture-page-id}});
-    evaluation rubric from GitHub ({{github-impact-assessor-evaluation}}, {{github-repo-name}}, {{github-branch-name}}).
+    generator_output (inline JSON from L0-impact-assessor, carrying workflow_execution_id and ProductName);
+    <ProductName>-impact-assessment.md from S3 (folder=<workflow_execution_id>);
+    PRD from Confluence (space_key={{confluence-space-key}}, title='<ProductName>-prd');
+    target architecture from Confluence (space_key={{confluence-space-key}}, title='<ProductName>-target-architecture');
+    evaluation rubric from GitHub (repo=aava-skills, branch=main, folder=L0-impact-assessor/evaluation).
   output: >
     AgentOutput (content.type: evaluation_result) with scores, findings, fixes_applied,
-    final_decision, and evaluated <product_name>-impact-assessment.md as artifact-001
-    with storage.confluence_page_id (literal return from Confluence writer) and blob_storage_location.
+    final_decision, and evaluated <ProductName>-impact-assessment.md as artifact-001
+    with storage.confluence_page_id (literal return from Confluence writer; omitted if write fails)
+    and blob_storage_location.
   business_value: >
     Sole quality gate before L0-backlog-prioritizer — a wrong impact finding or unproven graph
     becomes a wrong build sequence; this agent proves or corrects it before anything is
@@ -33,7 +34,7 @@ prompt:
   version: "1.0.0"
   description: >
     Re-derives capability/technical-impact checks, DFS cycle_check, longest-path critical_path
-    and mermaid 1:1; fixes or escalates; unconditional Confluence write of the evaluated document.
+    and mermaid 1:1; fixes or escalates; persists the evaluated document to Confluence by folder name.
 
 contract:
   input:
@@ -42,45 +43,33 @@ contract:
     required_parameters:
       generator_output:
         type: object
-        description: "AgentOutput from L0-impact-assessor; workflow_execution_id is inherited from this field."
+        description: "AgentOutput from L0-impact-assessor; workflow_execution_id and ProductName are inherited from this field."
     runtime_variables:
-      confluence-prd-page-id:
+      confluence-space-key:
         type: string
-        description: "Confluence page ID of the PRD (fetched independently)"
-      confluence-target-architecture-page-id:
-        type: string
-        description: "Confluence page ID of the target architecture (fetched independently)"
+        description: "Confluence space key containing the PRD (<ProductName>-prd) and target architecture (<ProductName>-target-architecture) pages (fetched independently)"
       confluence-impact-assessment-space-key:
         type: string
         description: "Confluence space key for writing the evaluated impact assessment"
-      github-impact-assessor-evaluation:
-        type: string
-        description: "GitHub folder location of the evaluation rubric (evaluation.md)"
-      github-repo-name:
-        type: string
-        description: "GitHub repository name"
-      github-branch-name:
-        type: string
-        description: "GitHub branch name"
   output:
     type: evaluation_result
     schema_ref: "output_schema.json"
     artifacts:
-      - name: "<product_name>-impact-assessment.md"
+      - name: "<ProductName>-impact-assessment.md"
         storage:
-          blob_storage_location: "s3://<bucket>/<workflow_execution_id>/<product_name>-impact-assessment.md"
-          confluence_page_id: "<literal return from Confluence writer>"
+          blob_storage_location: "s3://<bucket>/<workflow_execution_id>/<ProductName>-impact-assessment.md"
+          confluence_page_id: "<literal return from Confluence writer; omitted if write fails>"
 
 context:
   tools:
-    - name: confluence-reader
-      usage: "Read-only. Two calls: PRD ({{confluence-prd-page-id}}) and target architecture ({{confluence-target-architecture-page-id}})."
+    - name: tool-L0-confluence-reader-using-page-title
+      usage: "Read-only. Two calls: PRD (space_key={{confluence-space-key}}, title='<ProductName>-prd') and target architecture (space_key={{confluence-space-key}}, title='<ProductName>-target-architecture')."
     - name: s3-reader
-      usage: "Read <product_name>-impact-assessment.md from folder_name=<workflow_execution_id>."
+      usage: "Read <ProductName>-impact-assessment.md from folder_name=<workflow_execution_id>."
     - name: github-reader
-      usage: "Read evaluation rubric from {{github-impact-assessor-evaluation}} on {{github-repo-name}}@{{github-branch-name}}."
-    - name: confluence-writer
-      usage: "Write evaluated impact-assessment.md. title=<product_name> Impact Assessment, space_key={{confluence-impact-assessment-space-key}}."
+      usage: "Read evaluation rubric (evaluation.md) from folder_location='L0-impact-assessor/evaluation' on repo_name='aava-skills', branch_name='main'."
+    - name: tool-L0-confluence-writer-by-folder-name
+      usage: "Write evaluated <ProductName>-impact-assessment.md. title=<ProductName>-impact-assessment, space_key={{confluence-impact-assessment-space-key}}, folder_name=<ProductName>."
 
 quality:
   evaluation_ref: "evaluation.md"
