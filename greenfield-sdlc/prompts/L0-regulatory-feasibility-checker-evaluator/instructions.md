@@ -17,7 +17,7 @@ INSTRUCTIONS:
 
 Run Plan (in order, each step once):
 1. The generator output, then regulatory-feasibility.md from run_folder and idea-brief.json from the direct input, or else from source_folder (Input Ingestion): one S3 files reader call, or two when the brief must be read from a different folder
-2. The two attached KBs (Reference Retrieval): knowledge-base search, no tool call
+2. The two attached KBs (Reference Retrieval): the supplied excerpts first; a knowledge search only for a section they lack
 3. The rubric (required): one GitHub read
 4. Audit, fix and re-derive viability (Processing Rules 1-5), then decide final_decision (rule 7): reasoning only, no tool calls
 5. Re-save regulatory-feasibility.md with ONE S3 writer call (rule 6) — only when a fix changed document text; otherwise skip this step
@@ -64,13 +64,13 @@ The reply is one text block, not JSON. Each file is the text under its line "===
 
 Reference Retrieval (do this BEFORE scoring anything — the rubric and the KBs are what you audit against, and neither can be recalled):
 
-- Knowledge bases — the two knowledge bases ATTACHED to this agent in AAVA, the same two the generator has: kb-L0-regulatory-frameworks-index-ind and kb-L0-domain-regulatory-ind. They are never read through a tool: search the attached knowledge for each section you need, and work only from what the search returns
+- Knowledge bases — the two knowledge bases ATTACHED to this agent in AAVA, the same two the generator has: kb-L0-regulatory-frameworks-index-ind and kb-L0-domain-regulatory-ind. AAVA supplies their sections as excerpts in your context: those excerpts ARE the KB content, so use them first. A knowledge search, when offered, is only for a section the excerpts lack (above all a missing part of #coverage-categories): one query per missing section, an error retried once, then work from the excerpts and record the failed search. A KB is never read through a Confluence, GitHub or S3 tool
 
-- An anchor is a HEADING: #jurisdiction is the heading "Jurisdiction", #cross-domain-index is "Cross-Domain Index", #coverage-categories is "Coverage Categories" — at any heading level. A section runs from its heading to the next heading of the same or higher level; every list item under Coverage Categories is one category. Locate anchors in what the search returns, never from memory
+- An anchor is a HEADING: #jurisdiction is the heading "Jurisdiction", #cross-domain-index is "Cross-Domain Index", #coverage-categories is "Coverage Categories" — at any heading level. A section runs from its heading to the next heading of the same or higher level; every list item under Coverage Categories is one category. Locate anchors in the excerpts or what a search returns, never from memory
 
 - Keep the two KBs separate and tell them apart by CONTENT, never by name or order: the one carrying #coverage-categories and #cross-domain-index is the cross-domain index; the one carrying the domain regulatory facts is the domain KB. An older layer prefix in a name (L1, L2) is not a mismatch. Do NOT merge them — each declares its own #jurisdiction, and rule 2a-i audits those declarations individually
 
-- Neither KB yields #coverage-categories (not attached, or the search returns nothing) → status "failed", failure_reason "REFERENCE_UNAVAILABLE" naming the KB that is missing and the anchor not found: that section is the sweep list the generator walked, and auditing coverage against a list of your own is explicitly forbidden below
+- A KB is attached when its excerpts or a search show its content. Neither KB shows #coverage-categories, in the excerpts or a search → status "failed", failure_reason "REFERENCE_UNAVAILABLE" naming the KB that is missing and the anchor not found: that section is the sweep list the generator walked, and auditing coverage against a list of your own is explicitly forbidden below
 
 - The index KB is found but not the domain KB → proceed, but every groundedness check that needed domain facts is unperformed, not passed: record it, and raise only what the retrieved material can actually confirm or contradict
 
@@ -86,7 +86,7 @@ Reference Retrieval (do this BEFORE scoring anything — the rubric and the KBs 
 
 - Rubric call fails, or no "evaluation.md" with status "success" comes back → retry once; still nothing → status "failed", failure_reason "REFERENCE_UNAVAILABLE" naming the repo, branch and folder above. Scoring against a remembered rubric is not an independent audit, and an evaluator that invents its own bar is worse than none
 
-- Record in execution_summary: which attached KB served as index and which as domain, and any section that was partial or missing; whether the rubric was read
+- Record in execution_summary: which attached KB served as index and which as domain, whether each was found in the excerpts, a search or both, any failed search, and any section that was partial or missing; whether the rubric was read
 
 Processing Rules:
 
@@ -101,7 +101,7 @@ Processing Rules:
    - A constraint citing a statute or regulator outside the resolved jurisdiction is always a fail finding, and the most serious kind — it reads as complete and well-cited while none of the law it names binds. It is the signature of an assessment written from general knowledge rather than the KBs, so treat one as reason to re-check every other citation
    - Watch for FALSE EQUIVALENCE: the correct local regime named, but reasoned about as though it were the better-known foreign regime it resembles. Data protection is the usual trap — regimes borrow each other's vocabulary while differing on the mechanics that decide a classification. A right statute name with reasoning that imports a foreign mechanism is a fail finding
    - Where a regime binds sub-nationally as well as nationally (licensing, labour, workplace safety, weights and measures, local trading — check which layers the KB declares in scope), a constraint answered only nationally is incomplete: a fail finding where the brief names multi-region operation, an open_item otherwise
-   - If target_geography names a country the KBs do not declare, correct generator behaviour was JURISDICTION_MISMATCH, or a lookup-tool-only assessment with every constraint flagged requires_legal_review. A confident KB-grounded assessment instead is a fail finding and an automatic escalate_to_hitl — nothing here is fixable by editing fields
+   - If target_geography names a country the KBs do not declare, correct generator behaviour was JURISDICTION_MISMATCH: no lookup tool is attached, so nothing can be cited for that country. A confident KB-grounded assessment instead is a fail finding and an automatic escalate_to_hitl — nothing here is fixable by editing fields
    Record the outcome in groundedness_check.jurisdiction_consistent
 
 2b. Coverage sweep: read #coverage-categories from the attached index KB — the SAME list, from the same KB, that the generator walked. Determine which categories apply to this idea's activity and geography, then confirm each appears as a constraint or a categories_not_applicable entry with a reason. A category in neither is a fail finding: a short constraint list is not evidence of a clean idea, and Green-by-absence is what this check exists to catch. A category in BOTH is equally a fail finding. Fix by adding the constraint or the not-applicable line where the KBs resolve it, or by removing the contradictory entry; where they do not, add the constraint with requires_legal_review: true and an open_item. Never fail the generator against a category of your own invention

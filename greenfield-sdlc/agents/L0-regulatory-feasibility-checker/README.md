@@ -13,8 +13,9 @@ mandatory, structured, and impossible to silently drop a serious finding.
 
 **The agent is jurisdiction-neutral. The KBs are not.** Nothing in the prompt
 names a country. Both KBs, `kb-L0-regulatory-frameworks-index-ind` and
-`kb-L0-domain-regulatory-ind`, are **attached to the agent in AAVA** and searched
-as attached knowledge: no page id, no Confluence read. The two KBs are told apart
+`kb-L0-domain-regulatory-ind`, are **attached to the agent in AAVA**. Their sections arrive as excerpts in the
+agent's context, and a knowledge search is used only for a section the excerpts lack:
+no page id, no Confluence read, and no regulatory lookup tool. The two KBs are told apart
 by their anchors, never by name, and are kept separate so their jurisdiction
 declarations can be compared. Each regulatory KB declares the jurisdiction it
 covers in its own `#jurisdiction` section, and the agent resolves that at
@@ -25,7 +26,7 @@ runtime against the brief's `target_geography` **before assessing anything**.
 | Brief's country = KB's declared country | Proceed |
 | Brief names a state/province/city within the KB's country | Proceed — assess national law, raise the sub-national layer separately |
 | Brief names a country the KBs don't declare | **Fail**: `JURISDICTION_MISMATCH`, naming both |
-| Brief names several countries, some covered | Assess the covered ones; the rest go to the lookup tool with `requires_legal_review`, or become open items |
+| Brief names several countries, some covered | Assess the covered ones; the rest become open items, with nothing cited for them |
 | Brief is vague ("global") | The KBs' jurisdiction is the assessable scope; state it as the basis, open item for the rest |
 | The two KBs declare different countries | **Fail**: `JURISDICTION_MISMATCH` |
 | A KB declares no jurisdiction | Don't guess — lower confidence and flag the limitation |
@@ -124,8 +125,8 @@ be the agent that sets it.
    embedded in the prompt; changing the document layout means editing that
    file. Unreadable → `REFERENCE_UNAVAILABLE`
 1a. Reads the two knowledge bases (the frameworks index and the domain
-   regulatory facts), the knowledge bases **attached in AAVA**, by searching the
-   attached knowledge; anchors are matched as headings. They are identified by their anchors —
+   regulatory facts), the knowledge bases **attached in AAVA**, from the excerpts AAVA supplies, with a
+   search only for a missing section; anchors are matched as headings. They are identified by their anchors —
    `#coverage-categories` / `#cross-domain-index` for the index, domain facts
    for the other — never by name, and are never merged, since each declares its
    own `#jurisdiction`. The sweep list must be retrieved in full; a fragment is
@@ -145,8 +146,9 @@ be the agent that sets it.
    recorded as assessed-and-not-applicable, never silently dropped.
    The list lives in the KB, not this prompt, so the evaluator's coverage
    audit reads the identical list — see below
-4. Reads the domain regulatory KB (and `tool-L0-regulatory-db-lookup`
-   for anything beyond the KBs) for the specific applicable rules
+4. Reads the domain regulatory KB for the specific applicable rules. A category the
+   KBs say nothing about becomes `requires_legal_review` plus an open item: there is
+   no lookup tool, and nothing is cited from memory
 5. Classifies each constraint Green/Amber/Red with a citation, applying the
    scenario patterns in the prompt's Edge Cases Section D — rules not yet in
    force, transition and grandfathering, unresolved thresholds, de minimis
@@ -180,7 +182,7 @@ be the agent that sets it.
   parsed and read by key path
 - **Required:** `problem_statement`, `target_geography`
 - **Optional:** `product_category`, `target_users`, `value_proposition` —
-  narrow the regulator lookup and feed the `idea_clarity` component
+  narrow the regulator categories and feed the `idea_clarity` component
 
 ## Output
 

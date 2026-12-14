@@ -50,8 +50,8 @@ Accepts the original input and draft output from
    two calls, or one when the folders match. There is no folder input — the
    brief is **JSON**, parsed by key path, not scanned as markdown. A correction is written back to the same S3 key with
    `tool-L0-s3-writer`
-3. Searches both regulatory KBs, `kb-L0-regulatory-frameworks-index-ind` and
-   `kb-L0-domain-regulatory-ind`, **attached in AAVA**, the same two the
+3. Reads both regulatory KBs, from the excerpts AAVA supplies (a search only for a missing section), `kb-L0-regulatory-frameworks-index-ind` and
+   `kb-L0-domain-regulatory-ind`, **attached in AAVA**: the same two the
    generator has attached, to sanity-check citations and re-run the category sweep.
    Because both agents use the same KBs, the audit and the sweep cannot
    diverge. Anchors are matched as headings
