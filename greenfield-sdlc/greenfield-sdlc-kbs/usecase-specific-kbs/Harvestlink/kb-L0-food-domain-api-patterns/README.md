@@ -3,14 +3,14 @@
 **Domain covered:** integration patterns specific to the food supply chain /
 producer marketplace domain that HarvestLink operates in.
 
-**Why it exists:** `L0-solution-architect` is domain-agnostic. This KB is
+**Why it exists:** `L0-solution-architecture-generator` is domain-agnostic. This KB is
 what makes its integration decisions domain-aware: which flows genuinely
 cannot be asynchronous, what an evidence event is, and what regulatory
 change does to contract versioning. Deploying against a different domain
 replaces this KB and leaves the agent unchanged.
 
-**Who uses it?** `L0-solution-architect` and
-`L0-solution-architect-evaluator`, read from Confluence by page id
+**Who uses it?** `L0-solution-architecture-generator` and
+`L0-solution-architecture-generator-evaluator`, read from Confluence by page id
 (`domain_api_patterns_kb_page_id`).
 
 **What does it cover?**

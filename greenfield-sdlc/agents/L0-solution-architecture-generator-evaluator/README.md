@@ -1,8 +1,8 @@
-# L0-solution-architect-evaluator
+# L0-solution-architecture-generator-evaluator
 
 ## Purpose
 
-`L0-solution-architect`'s own Reflection block covers what the
+`L0-solution-architecture-generator`'s own Reflection block covers what the
 generator thought it did. This evaluator checks whether it actually did it.
 A schema-valid solution-architecture.md can drop an entity from DAT-1, omit
 an APP-2.3 edge from INT-1, leave a REQ-* out of the satisfaction index, or
@@ -119,15 +119,15 @@ Attached KBs: `kb-L0-enterprise-architecture`, `kb-L0-enterprise-security` and `
 ## Composition
 
 ```
-agents/L0-solution-architect-evaluator/
+agents/L0-solution-architecture-generator-evaluator/
 ├── spec.yaml
 └── README.md
 
-prompts/L0-solution-architect-evaluator/
+prompts/L0-solution-architecture-generator-evaluator/
 └── instructions.md        # the prompt; EXPECTED OUTPUT defines the output
 ```
 
-The rubric it scores against, L0-solution-architect's `evaluation.md`,
+The rubric it scores against, L0-solution-architecture-generator's `evaluation.md`,
 lives in `aava-skills` (branch `main`), at
 `L0-solution-architect/evaluation`.
 This evaluator has no rubric of its own.

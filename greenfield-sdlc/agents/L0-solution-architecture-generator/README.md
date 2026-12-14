@@ -1,8 +1,8 @@
-# L0-solution-architect
+# L0-solution-architecture-generator
 
 > **Status: built (Cycle 0 invocation).** This folder holds only
 > `spec.yaml` and this README; the prompt is
-> `prompts/L0-solution-architect/instructions.md`, and its EXPECTED OUTPUT
+> `prompts/L0-solution-architecture-generator/instructions.md`, and its EXPECTED OUTPUT
 > section defines the output (there is no separate `output_schema.json`).
 > The Document Template and the rubric (`evaluation.md`) are read from
 > GitHub at fixed locations in `aava-skills` (branch `main`):
@@ -193,18 +193,18 @@ output is split over two model turns (document ~20k tokens, then items
 attached, or the save fails after one
 retry, the full document is returned in `artifacts[0].content` instead
 (`write_mode: not_saved | failed`), never as a file path.
-`L0-solution-architect-evaluator` reads it from S3 (or from the JSON),
+`L0-solution-architecture-generator-evaluator` reads it from S3 (or from the JSON),
 evaluates it, corrects it and publishes it to Confluence as
 `<product>-solution-architecture`.
 
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-solution-architect/
+greenfield-sdlc/agents/L0-solution-architecture-generator/
 ├── spec.yaml
 └── README.md                                   # this file
 
-greenfield-sdlc/prompts/L0-solution-architect/
+greenfield-sdlc/prompts/L0-solution-architecture-generator/
 └── instructions.md                             # the prompt; EXPECTED OUTPUT defines the output
 
 aava-skills (branch main)
@@ -226,7 +226,7 @@ aava-skills (branch main)
    edits named sections; it is a separate build.
 4. **Not wired into `L1-WF-greenfield-idea-to-pr.yaml`.** It belongs at
    Cycle 0, after roadmap planning: this agent, then
-   `L0-solution-architect-evaluator` (which publishes to Confluence),
+   `L0-solution-architecture-generator-evaluator` (which publishes to Confluence),
    then the Solution Architect and Platform Lead HITL gates, then
    `L0-arch-baseline-generator`. The workflow passes only `product_name`
    and `confluence_space_key` (the same values to both agents); the KBs are attached in AAVA,

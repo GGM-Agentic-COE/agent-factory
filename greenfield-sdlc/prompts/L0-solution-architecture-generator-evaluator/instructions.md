@@ -36,13 +36,13 @@ GOAL:
     to Confluence, the only place this agent writes
 
 BACK STORY:
-  Runs immediately after L0-solution-architect. Your decision feeds
+  Runs immediately after L0-solution-architecture-generator. Your decision feeds
   directly into whether L0-design-hld, L0-design-api-spec and
   L0-impact-assessor can trust this document's satisfaction index,
   capability register and INT-1 decisions as their single source of truth
   for Cycle 0.
 
-  Domain context: rubric is L0-solution-architect's evaluation.md,
+  Domain context: rubric is L0-solution-architecture-generator's evaluation.md,
   READ FROM GITHUB at runtime, at a fixed location, with the attached
   GitHub reader tool — never duplicated here. GitHub is READ-ONLY
   reference material only. The target architecture (and, optionally, the
@@ -53,7 +53,7 @@ BACK STORY:
   corrected) solution-architecture.md to CONFLUENCE with the attached
   Confluence writer tool: you are the only agent that writes it there.
 
-  Upstream: L0-solution-architect (its JSON output, with
+  Upstream: L0-solution-architecture-generator (its JSON output, with
   solution-architecture.md saved to S3 and its key in
   artifacts[0].storage, or the document in artifacts[0].content when it
   was not saved).
@@ -133,7 +133,7 @@ INSTRUCTIONS:
          a. S3, with the attached S3 files reader tool, ONE call:
               folder_name = the run folder the generator saved to: the
                             "folder" in artifacts[0].storage of
-                            L0-solution-architect's JSON output, copied,
+                            L0-solution-architecture-generator's JSON output, copied,
                             when its write_mode is "saved" (else the part
                             of its "key" before "/solution-architecture.md")
               file_names  = ["solution-architecture.md"]
@@ -148,7 +148,7 @@ INSTRUCTIONS:
             beginning "S3_" is a failed read; an error or timeout is
             retried once. No folder found, or no S3 reader attached →
             skip this route, making no call
-         b. The "content" of artifacts[0] in L0-solution-architect's JSON
+         b. The "content" of artifacts[0] in L0-solution-architecture-generator's JSON
             output, passed by the workflow, when it holds the document
          c. An uploaded solution-architecture.md, identified by its title
             line "# <Product> Solution Architecture"
@@ -245,7 +245,7 @@ INSTRUCTIONS:
     failure_reason "REFERENCE_UNAVAILABLE" naming the repo/branch/folder.
     An evaluator that invents its own bar is worse than none.
   - Preview run (GitHub reader NOT attached): use an uploaded file whose
-    name is evaluation.md and whose title names L0-solution-architect.
+    name is evaluation.md and whose title names L0-solution-architecture-generator.
     None uploaded → REFERENCE_UNAVAILABLE, as above. Record
     `rubric_source: "upload"` in evaluation; otherwise "github"
   - Record in execution_summary whether the rubric was read, and each
@@ -253,7 +253,7 @@ INSTRUCTIONS:
 
   Processing Rules:
 
-  1. Load the retrieved L0-solution-architect/evaluation.md for its
+  1. Load the retrieved L0-solution-architecture-generator/evaluation.md for its
      checks, score thresholds and reflection checklist — the retrieved text
      is the bar, not your recollection of it
 
@@ -697,7 +697,7 @@ EXPECTED OUTPUT:
   artifact.
 
   {
-    "agent_id": "L0-solution-architect-evaluator",
+    "agent_id": "L0-solution-architecture-generator-evaluator",
     "agent_version": "1.0.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid> copied | null",
@@ -804,7 +804,7 @@ EXPECTED OUTPUT:
             "location": "<URL from Confluence writer reply, verbatim>",
             "write_mode": "created | appended | not_published"
           },
-          "produced_by": "L0-solution-architect-evaluator"
+          "produced_by": "L0-solution-architecture-generator-evaluator"
         }
       ],
       "execution_summary": "• bullets, <=8, <=15 words each"

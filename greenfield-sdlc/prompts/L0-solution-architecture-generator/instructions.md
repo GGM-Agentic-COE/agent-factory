@@ -55,7 +55,7 @@ BACK STORY:
   target gives a dry run) and,
   optionally, L0-prd-composer (prd.md). The target carries the resolved
   principles (§ 3) and deviations, so no principles file is read.
-  Downstream: L0-solution-architect-evaluator reads the document from S3
+  Downstream: L0-solution-architecture-generator-evaluator reads the document from S3
   (or this agent's JSON when it was not saved), evaluates and corrects
   it, and is the only agent that publishes it to Confluence. Then L0-design-hld and L0-design-api-spec
   (DAT-1, INT-1, INT-2), L0-impact-assessor (PLT-6 and every PENDING
@@ -606,7 +606,7 @@ EXPECTED OUTPUT:
   content.type: "solution_architecture"
 
   {
-    "agent_id": "L0-solution-architect",
+    "agent_id": "L0-solution-architecture-generator",
     "agent_version": "1.0.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid>",
@@ -664,7 +664,7 @@ EXPECTED OUTPUT:
             "reason": "<null when saved; the failure or why not saved>"
           },
           "description": "...",
-          "produced_by": "L0-solution-architect"
+          "produced_by": "L0-solution-architecture-generator"
         }
       ],
       "execution_summary": "• plain text bullets"

@@ -8,20 +8,20 @@ Architect and Platform Lead to review.
 
 | Step | Agent | Does | Reads | Writes |
 |---|---|---|---|---|
-| 1 | [`L0-solution-architect`](../../agents/L0-solution-architect/README.md) | Writes `solution-architecture.md` from the target, the PRD, the three KBs and the Document Template | Confluence: `<product_name>-target-architecture`, `<product_name>-prd` · GitHub: the template · attached KBs | S3: `<product_name>/<workflow_execution_id>/solution-architecture.md` |
-| 2 | [`L0-solution-architect-evaluator`](../../agents/L0-solution-architect-evaluator/README.md) | Checks the document against the target by set membership, fixes what it can, and escalates the rest | S3: the generator's file · Confluence: the target and PRD · GitHub: the rubric · attached KBs | Confluence: `<product_name>-solution-architecture` |
+| 1 | [`L0-solution-architecture-generator`](../../agents/L0-solution-architecture-generator/README.md) | Writes `solution-architecture.md` from the target, the PRD, the three KBs and the Document Template | Confluence: `<product_name>-target-architecture`, `<product_name>-prd` · GitHub: the template · attached KBs | S3: `<product_name>/<workflow_execution_id>/solution-architecture.md` |
+| 2 | [`L0-solution-architecture-generator-evaluator`](../../agents/L0-solution-architecture-generator-evaluator/README.md) | Checks the document against the target by set membership, fixes what it can, and escalates the rest | S3: the generator's file · Confluence: the target and PRD · GitHub: the rubric · attached KBs | Confluence: `<product_name>-solution-architecture` |
 | 3 | `L0-workflow-summariser` | Summarises both agents' outputs for stakeholders | The two agents' outputs only | Nothing |
 
 ```
 target + PRD (Confluence), template (GitHub), KBs
         │
         ▼
-L0-solution-architect ──► S3: <product_name>/<wf-id>/solution-architecture.md
+L0-solution-architecture-generator ──► S3: <product_name>/<wf-id>/solution-architecture.md
                                    │
         target + PRD (Confluence), rubric (GitHub), KBs
                                    │
                                    ▼
-                   L0-solution-architect-evaluator ──► Confluence: <product_name>-solution-architecture
+                   L0-solution-architecture-generator-evaluator ──► Confluence: <product_name>-solution-architecture
                                    │
                                    ▼
                          L0-workflow-summariser

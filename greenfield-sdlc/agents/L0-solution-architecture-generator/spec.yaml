@@ -2,7 +2,7 @@
 spec_version: "1.0"
 artifact_type: agent
 metadata:
-  name: L0-solution-architect
+  name: L0-solution-architecture-generator
   version: "1.0.0"
   layer: L0
   phase: design
@@ -15,11 +15,11 @@ metadata:
 purpose:
   description: "Writes solution-architecture.md: DAT-1..4 (entity model, event envelope, classification policy, planes), INT-1..4 (protocol decisions per edge, contract rules, event topology, flows), PLT-1..6 (runtime, environments, pipeline and Cycle 0 exit proof, observability, resilience, capability register) and the implemented security controls. Each section carries satisfies/realises links back to the target."
   input: "target-architecture.md (required, APPROVED) and prd.md (optional). Each arrives as direct input, an uploaded file (.md, .json or a Confluence .html/.xml export), or a Confluence page read by title with tool-L0-confluence-reader (<product_name>-target-architecture, <product_name>-prd), in that order of precedence. The three KBs are the knowledge bases attached in AAVA. The Document Template is read from GitHub at a fixed location (aava-skills, main, L0-solution-architect/templates). Technology approval comes from the enterprise architecture KB's approved platform catalogue; principles come from the target's Section 3."
-  output: "solution-architecture.md saved to S3 at <Product>/<workflow_execution_id>/solution-architecture.md (the run folder, never an input), with the S3 key in artifacts[0].storage (returned in artifacts[0].content only when it could not be saved; not published — L0-solution-architect-evaluator reads it from S3, evaluates it and publishes it to Confluence) as a DRAFT for the Solution Architect and Platform Lead gates, plus structured items: entity ownership, classification, events, per-edge protocol decisions, contracts, topics, technology selections, capability register, satisfaction index, pending decisions and the Cycle 0 exit proof."
+  output: "solution-architecture.md saved to S3 at <Product>/<workflow_execution_id>/solution-architecture.md (the run folder, never an input), with the S3 key in artifacts[0].storage (returned in artifacts[0].content only when it could not be saved; not published — L0-solution-architecture-generator-evaluator reads it from S3, evaluates it and publishes it to Confluence) as a DRAFT for the Solution Architect and Platform Lead gates, plus structured items: entity ownership, classification, events, per-edge protocol decisions, contracts, topics, technology selections, capability register, satisfaction index, pending decisions and the Cycle 0 exit proof."
   business_value: "Turns 'did we think about platform?' into a lookup. The capability register is what every later impact assessment checks, and each NOT PRESENT row it hits raises the change to Tier 2 before work is committed rather than mid-build. The satisfaction index is what lets conformance report a target demand as NOT-YET-BUILT instead of silently unmet. Deciding only what Cycle 0 needs, and recording a trigger for the rest, keeps platform decisions from being made under delivery pressure or guessed against requirements that do not exist yet."
 
 prompt:
-  ref: "prompts/L0-solution-architect/instructions.md"
+  ref: "prompts/L0-solution-architecture-generator/instructions.md"
   version: "1.0.0"
   description: >
     Validates that the target is APPROVED, decides only the capabilities
@@ -55,12 +55,12 @@ contract:
       workflow_execution_id: { type: string, description: "Inherited from the upstream output (or generated). Names the S3 run folder <Product>/<workflow_execution_id>; the evaluator finds it in artifacts[0].storage" }
 
   output:
-    defined_in: "prompts/L0-solution-architect/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
+    defined_in: "prompts/L0-solution-architecture-generator/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
 
 context:
   # The three KBs are the knowledge bases attached to this agent in AAVA, never page ids. The agent
   # tells them apart by content (catalogue / security standards / sync-async table).
-  # L0-solution-architect-evaluator has the SAME three attached.
+  # L0-solution-architecture-generator-evaluator has the SAME three attached.
   knowledge_bases:
       - kb-L0-enterprise-architecture    # EA11 approved platform catalogue (STD-TECH-01) + approved regions; BP8 PRIN-07 lifecycle rule, PRIN-08 operability; EA2 estate, EA3/EA4 integration routes, EA6 SLA tiers, EA9 mandates (API gateway), EA10 governance triggers
       - kb-L0-enterprise-security        # ES1 external identity, ES3 retention, ES4 availability tiers, ES5 secure SDLC, ES9 residency regions, ES10 encryption and keys
@@ -76,7 +76,7 @@ context:
     - tool-L0-github-reader-using-app  # the Document Template only, at its fixed location (aava-skills, main, L0-solution-architect/templates). In Copilot Studio: the GitHub connector's MCP server with only get_file_contents on
     - tool-L0-s3-writer                # ONE call: saves solution-architecture.md to <Product>/<workflow_execution_id>/solution-architecture.md (bucket fixed in the tool, 1 MB max, overwrites). The final JSON then carries only the S3 key, not a second copy of the document
   # The only write is the S3 save. The final JSON carries the S3 location in artifacts[0].storage
-  # (the document itself only when it was not saved). L0-solution-architect-evaluator reads it
+  # (the document itself only when it was not saved). L0-solution-architecture-generator-evaluator reads it
   # from S3, evaluates it and publishes it to Confluence.
 
 quality:
