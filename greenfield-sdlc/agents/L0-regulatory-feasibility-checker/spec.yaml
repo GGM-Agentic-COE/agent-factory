@@ -30,14 +30,15 @@ contract:
     accepts_direct_input: false
     accepts_file_upload:
       enabled: true
-      formats: [".json"]   # idea-brief.json — parsed as JSON by key path, never scanned as markdown
+      formats: [".json"]   # idea-brief.json — counts the same as the idea-brief-optional input; parsed as JSON by key path, never scanned as markdown
     required_parameters:
       problem_statement: { type: string, description: "From L0-idea-intake's idea-brief.json" }
       target_geography: { type: string, description: "Target geography for the idea — a country, or a country plus sub-national regions. Resolved at runtime against the jurisdiction the attached KBs declare; a country they do not cover fails with JURISDICTION_MISMATCH rather than being translated" }
       # The Document Template is NOT a request parameter. It is read from GitHub at a fixed location in the prompt:
       #   repo aava-skills, branch main, folder L0-regulatory-feasibility-checker/templates (regulatory-feasibility-template.md).
     optional_parameters:
-      folder_name: { type: string, default: null, description: "STANDALONE runs only. After L0-idea-intake, the folder and the workflow_execution_id are copied from the intake's output (document_reference.folder, workflow_execution_id) and this is ignored; regulatory-feasibility.md is saved into the intake's folder next to the brief. Standalone: the S3 folder holding idea-brief.json — a bare name ('HarvestLink'), a path ('HarvestLink/wf-<earlier id>'), only a workflow id ('wf-1a2b') or a full location; normalized once into source_folder and never written to. The checker generates a workflow id and saves to a new run folder <product>/<new id>. No folder at all (brief pasted as direct input) -> <product> comes from the brief's product name or idea title, the document is still saved, and source_folder is null" }
+      idea-brief-optional: { type: string, default: null, description: "The idea brief JSON, pasted. An uploaded idea-brief.json counts the same. Given → no S3 read for the brief" }
+      idea-brief-s3-folder-name: { type: string, default: null, description: "STANDALONE runs only. After L0-idea-intake, the folder and the workflow_execution_id are copied from the intake's output (document_reference.folder, workflow_execution_id) and this is ignored; regulatory-feasibility.md is saved into the intake's folder next to the brief. Standalone: the S3 folder holding idea-brief.json — a bare name ('HarvestLink'), a path ('HarvestLink/wf-<earlier id>'), only a workflow id ('wf-1a2b') or a full location; normalized once into source_folder and never written to. The checker generates a workflow id and saves to a new run folder <product>/<new id>. No folder at all (brief pasted as direct input) -> <product> comes from the brief's product name or idea title, the document is still saved, and source_folder is null" }
       # No date parameter is required. The run date comes from tool-L0-system-current-date,
       # because the agent has no clock and an unaided model fills a date slot with a
       # confident guess. generated_date below is only the fallback for a tool failure.

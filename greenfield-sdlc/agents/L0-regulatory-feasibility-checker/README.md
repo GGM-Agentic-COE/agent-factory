@@ -107,7 +107,7 @@ be the agent that sets it.
      `regulatory-feasibility.md` in that same folder, next to the brief. A
      brief that reaches the checker is already approved, so its status is
      not checked.
-   - **Standalone** (no intake output): normalizes the optional `folder_name`
+   - **Standalone** (no intake output): normalizes the optional `idea-brief-s3-folder-name`
      input into **source_folder** — a bare name (`HarvestLink`), a path
      (`HarvestLink/wf-<earlier id>`), only a workflow id (`wf-1a2b`) or a full
      location (`s3://<bucket>/…/idea-brief.json`). It generates a workflow id
@@ -115,7 +115,8 @@ be the agent that sets it.
      earlier folder. With the brief pasted as direct input and **no folder**,
      `<product>` comes from the brief's product name or idea title, so the
      document is still saved; source_folder is then null, and the later
-     agents take the same brief from their own `idea-brief.json` input.
+     agents take the same brief from the `idea-brief-optional` input, or the same uploaded
+     `idea-brief.json`: a paste and an upload count the same.
    Either way it reads and parses `idea-brief.json` from source_folder
    (`tool-L0-s3-files-reader`) — by key path, never scanned as markdown
 1b. Reads the Document Template, `regulatory-feasibility-template.md`, from

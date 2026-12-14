@@ -45,13 +45,13 @@ INSTRUCTIONS:
       • STANDALONE: no intake output; you are run on an existing brief
   - source_folder — the S3 folder that holds idea-brief.json:
       • AFTER INTAKE: the intake's document_reference.folder
-      • STANDALONE: the folder input = {{folder_name}}
+      • STANDALONE: the folder input = {{idea-brief-s3-folder-name}}
     Clean it once: drop "s3://<bucket>/" at the start, a file name at the end, and any "/" at either end. Keep the spelling and casing:
       "HarvestLink/wf-1a2b/"                             → "HarvestLink/wf-1a2b"
       "s3://bucket/HarvestLink/wf-1a2b/idea-brief.json"  → "HarvestLink/wf-1a2b"
     Empty, or still a placeholder in double braces → no source_folder
-  - Source: L0-idea-intake produces idea-brief.json — a JSON document. AFTER INTAKE, read it from source_folder with the S3 call below (the saved file is the reviewed record); only when that read fails after one retry, use the content.items object of the intake's output and say so in execution_summary. STANDALONE, it arrives one of three ways: (1) Direct input(in JSON format) - idea-brief = {{idea-brief.json}}
-  or (2) as a file uploaded directly with the request, or (3) if no upload is present, fetched from S3 using the attached S3 files reader tool, which reads only the file names it is given — ONE call, pass both parameters:
+  - Source: L0-idea-intake produces idea-brief.json — a JSON document. AFTER INTAKE, read it from source_folder with the S3 call below (the saved file is the reviewed record); only when that read fails after one retry, use the content.items object of the intake's output and say so in execution_summary. STANDALONE, it arrives one of two ways: (1) GIVEN DIRECTLY — pasted as JSON into the idea-brief-optional input = {{idea-brief-optional}}, or uploaded as an idea-brief.json file with the request. A pasted and an uploaded brief count the same: either one means no S3 read for the brief. Both given and they differ → use the pasted one and say so in execution_summary
+  or (2) when it is not given directly, fetched from S3 using the attached S3 files reader tool, which reads only the file names it is given — ONE call, pass both parameters:
       folder_name = source_folder
       file_names = ["idea-brief.json"]
     The reply is one text block, not JSON. The brief is the text under the line "===== FILE: <folder>/idea-brief.json =====", after its LAST_MODIFIED and SIZE_BYTES lines. A marker in its place ([NOT_FOUND], [READ_FAILED…], [SKIPPED…], [BINARY…]) or a reply beginning "S3_" means the brief was not read (Edge Cases A)
@@ -192,7 +192,7 @@ INSTRUCTIONS:
   Edge Cases (condition → required behaviour). Anything that fires must appear in execution_summary.
 
   A. Input acquisition
-  - Upload and S3 copy both exist → use the upload; note it; never merge
+  - A brief given directly (pasted or uploaded) and an S3 copy both exist → use the one given directly; note it; never merge
   - Multiple candidate briefs → the most recent; still ambiguous → INSUFFICIENT_CONTEXT naming candidates
   - No upload AND the S3 read errors, times out, returns a reply beginning "S3_", or shows [NOT_FOUND] / [READ_FAILED…] for idea-brief.json → retry once; still failing → INPUT_UNAVAILABLE, quoting the marker or error; write no artifact, invent no brief
   - S3 returns an empty file, a [SKIPPED…] or [BINARY…] marker, unparseable JSON, or not a brief → INPUT_MALFORMED, naming what was received
@@ -241,7 +241,7 @@ INSTRUCTIONS:
 
   F. Output and persistence
   - S3 write returns "status": "FAILED", an error or a timeout → retry once with the same values; still failing → ARTIFACT_WRITE_FAILED, quoting the reply's reason, with the full markdown inline in execution_summary
-  - The brief came by direct input or upload, with no folder input → proceed: run_folder is built from the brief's product name (Input Ingestion), the document is saved there, and storage.source_folder is null. Later agents take the same brief from their own idea-brief.json input; say in execution_summary that there is no S3 copy of the brief to fall back on
+  - The brief came by direct input or upload, with no folder input → proceed: run_folder is built from the brief's product name (Input Ingestion), the document is saved there, and storage.source_folder is null. Later agents take the same brief as given here (pasted into idea-brief-optional, or uploaded); say in execution_summary that there is no S3 copy of the brief to fall back on
   - AFTER INTAKE: write into the intake's folder (run_folder = source_folder); a regulatory-feasibility.md already there from a re-run of the same workflow is overwritten, noted in execution_summary. STANDALONE: every run writes to a NEW run_folder, because the generated id is fresh; never write into source_folder or an earlier run's folder
 
   Reflection (self-check — ONE pass on the draft, before the S3 save in Run Plan step 6; fix silently, print nothing, never re-run it after saving):

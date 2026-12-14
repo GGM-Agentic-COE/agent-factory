@@ -46,7 +46,7 @@ Input Ingestion:
       call 2: folder_name = source_folder   file_names = ["idea-brief.json", "market-analysis.md"]
 
   When run_folder and source_folder are the same, make ONE call naming all four files. Never look for idea-brief.json in run_folder: nothing writes it there
-  idea-brief.json — direct input = {{idea-brief.json}}. Filled (not empty, not still a placeholder in double braces) → use it and drop it from call 2. source_folder null → make no call 2; market analysis is then absent. Brief not given directly and source_folder null → INSUFFICIENT_CONTEXT naming idea-brief.json
+  idea-brief.json — GIVEN DIRECTLY when pasted into the idea-brief-optional input = {{idea-brief-optional}} (filled: not empty, not still a placeholder in double braces), or uploaded as an idea-brief.json file with the request; the two count the same. Given directly → use it and drop it from call 2 (both given and they differ → use the pasted one and say so). source_folder null → make no call 2; market analysis is then absent. Brief not given directly and source_folder null → INSUFFICIENT_CONTEXT naming idea-brief.json
 
   The reply is one text block, not JSON. Each file is the text under its line "===== FILE: <folder>/<name> =====", after its LAST_MODIFIED and SIZE_BYTES lines. A marker in its place ([NOT_FOUND], [READ_FAILED…], [SKIPPED…], [BINARY…]) means that file was not read; a reply beginning "S3_", an error or a timeout means none was — retry once
 - vision.md — the document under evaluation (markdown). Take it verbatim, from the first of:
@@ -126,7 +126,7 @@ Processing Rules:
    6b. Publish to Confluence — ALWAYS, for every final_decision: "approved", "fixed_and_approved" AND "escalate_to_hitl". The human reviewer works in Confluence, so an escalated document must reach them there too. With "escalate_to_hitl", the published document carries the fixes you could make, and the issues you could not fix are listed in findings and execution_summary for the reviewer. Publish the final document (vision.md with the 6a corrections applied, or as read if nothing changed) with the attached Confluence writer tool, ONE call, exactly these three parameters:
          title     = <product name from the Document Control table's Product row, without any "(proposed by agent …)" label> + "-vision"   (e.g. "HarvestLink-vision" — no space before the hyphen, and NO ".md" or any other file extension)
          content   = the full document converted to Confluence storage format (XHTML), VERBATIM in its words
-         space_key = the space key input = {{confluence_space_key}}   (this is the only place it is named; everywhere else this prompt calls it space_key)
+         space_key = the space key input = {{confluence-space-key}}   (this is the only place it is named; everywhere else this prompt calls it space_key)
       Location is NEVER inferred. Before the call:
        - space_key is used exactly as given, character for character — never changed or guessed. Empty, or not filled in → do NOT call the writer: status "failed", failure_reason "ARTIFACT_WRITE_FAILED", naming the missing space key. Never substitute a space key, a page id or a URL from memory, an example, the request text or an upstream document
        - title is built only from the Product row, which rule 4d has already matched to the first segment of run_folder. Never alter the title to steer which page is written

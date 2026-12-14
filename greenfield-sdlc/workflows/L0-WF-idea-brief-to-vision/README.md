@@ -39,7 +39,7 @@ Two S3 folders travel through the run, each agent taking them from the previous 
   `<Product>/wf-<id>`, next to the brief. Without the intake, step 1 creates a new workflow id and uses
   `<Product>/<new wf id>`; it never writes into an earlier run's folder.
 - **Source folder**, where `idea-brief.json` sits. The brief is never copied: every agent reads it from there,
-  unless it was pasted in. With a pasted brief and no folder, the source folder is null.
+  unless it was pasted or uploaded. With a brief given that way and no folder, the source folder is null.
 
 ## Inputs
 
@@ -47,15 +47,17 @@ These are all the inputs the workflow asks for. AAVA shows an input once when se
 
 | Input | Agents | Required | Value | Used for |
 |---|---|---|---|---|
-| `idea-brief.json` | 1, 2, 3, 4 | No | The idea brief JSON, pasted. Empty after `L0-idea-intake`, or when the brief is in S3 | The brief, when it is not read from S3. Empty → every agent reads `idea-brief.json` from the source folder |
-| `folder_name` | 1 | No | The S3 folder holding `idea-brief.json`, e.g. `HarvestLink`, `HarvestLink/wf-1a2b`, `wf-001` or `s3://<bucket>/HarvestLink/wf-1a2b/idea-brief.json` | Standalone runs only: where to read the brief, and the product part of the new run folder. Ignored after `L0-idea-intake`. Empty with a pasted brief → the product name comes from the brief |
-| `regulatory-feasibility.md` | 3 | No | Leave empty in the workflow | Only when step 3 runs on its own; in the workflow it reads the file from the run folder |
-| `market-analysis.md` | 3 | No | A market analysis, pasted, or empty | Section 7 Market Context. Empty, and no `market-analysis.md` in the source folder → Market Context is "Not assessed" and no market risks are added |
-| `confluence_space_key` | 2, 4 | Yes | The space key itself, e.g. `AAVAKB`; never a page or folder id | Step 4 publishes `<Product>-vision` there on every run; step 2 publishes its review page there only when it escalates |
+| `idea-brief-optional` | 1, 2, 3, 4 | No | The idea brief JSON, pasted, or `idea-brief.json` uploaded instead (a paste and an upload count the same). Empty after `L0-idea-intake`, or when the brief is in S3 | The brief, when it is not read from S3. Neither pasted nor uploaded → every agent reads `idea-brief.json` from the source folder |
+| `idea-brief-s3-folder-name` | 1 | No | The S3 folder holding `idea-brief.json`, e.g. `HarvestLink`, `HarvestLink/wf-1a2b`, `wf-001` or `s3://<bucket>/HarvestLink/wf-1a2b/idea-brief.json` | Standalone runs only: where to read the brief, and the product part of the new run folder. Ignored after `L0-idea-intake`. Empty with a pasted brief → the product name comes from the brief |
+| `regulatory-feasibility-optional.md` | 3 | No | Leave empty in the workflow (or upload `regulatory-feasibility.md` when step 3 runs alone) | Only when step 3 runs on its own; in the workflow it reads the file from the run folder |
+| `market-analysis-optional.md` | 3 | No | A market analysis, pasted or uploaded as `market-analysis.md`, or empty | Section 7 Market Context. Empty, and no `market-analysis.md` in the source folder → Market Context is "Not assessed" and no market risks are added |
+| `confluence-space-key` | 2, 4 | Yes | The space key itself, e.g. `AAVAKB`; never a page or folder id | Step 4 publishes `<Product>-vision` there on every run; step 2 publishes its review page there only when it escalates |
 
-Give the brief one way: from `L0-idea-intake` (leave `idea-brief.json` and `folder_name` empty), pasted into
-`idea-brief.json`, or as `folder_name`. The input names in AAVA must match the names above, which are the
-placeholders in the prompts; renaming one in AAVA means renaming it in the prompts too.
+Give the brief one way: from `L0-idea-intake` (leave `idea-brief-optional` and `idea-brief-s3-folder-name`
+empty), pasted into `idea-brief-optional` or uploaded as `idea-brief.json`, or as `idea-brief-s3-folder-name`.
+Every input uses hyphens, and every direct input (a document you can paste) ends in `-optional`. The input names in
+AAVA must match the names above, which are the placeholders in the prompts; renaming one in AAVA means renaming it in
+the prompts too.
 
 Passed by the workflow, not typed in:
 
@@ -124,7 +126,7 @@ so each section, above all the sweep list, stays in one chunk.
 
 ## Before a run
 
-1. **Brief:** decide how it arrives (intake, pasted, or `folder_name`). It must have a problem statement and a
+1. **Brief:** decide how it arrives (intake, pasted or uploaded, or `idea-brief-s3-folder-name`). It must have a problem statement and a
    `target_geography`.
 2. **KBs:** check that both regulatory KBs are attached to steps 1 and 2, their ingestion is complete, and both declare
    India.
@@ -135,9 +137,9 @@ so each section, above all the sweep list, stays in one chunk.
    - `L0-vision-statement-generator/evaluation/evaluation.md`
 
    Each folder must hold only its own file, because the GitHub reader returns every file in the folder.
-4. **Confluence:** set `confluence_space_key` to the space key, and clear or delete an old `<Product>-vision` page. The
+4. **Confluence:** set `confluence-space-key` to the space key, and clear or delete an old `<Product>-vision` page. The
    writer appends to an existing page with the same title, so earlier runs stay on the page.
-5. **Market analysis (optional):** paste it into `market-analysis.md`, or place `market-analysis.md` next to the brief
+5. **Market analysis (optional):** paste it into `market-analysis-optional.md`, upload it, or place `market-analysis.md` next to the brief
    in the source folder.
 
 ## Known limits
@@ -148,8 +150,8 @@ so each section, above all the sweep list, stays in one chunk.
   of the sweep list and the search fails too, step 1 records the gap and runs degraded rather than inventing categories.
 - **No lookup tool:** anything the two KBs do not cover is flagged for legal review, never cited from memory. A country
   the KBs do not declare stops the run with `JURISDICTION_MISMATCH`.
-- **Pasted brief, no folder:** there is no S3 copy of the brief, so every step depends on the shared `idea-brief.json`
-  input, and a market analysis is used only if it is pasted too.
+- **Pasted brief, no folder:** there is no S3 copy of the brief, so every step depends on the shared `idea-brief-optional`
+  input or the uploaded file, and a market analysis is used only if it is pasted or uploaded too.
 - **Guardrail on GitHub reads:** AAVA's system guardrail blocks a template or rubric containing SQL-like text, such as
   `) or (`, pairs of apostrophes or `; delete`. Keep the four files in plain wording.
 - **Tool names:** each agent's `spec.yaml` lists repo tool names; the names above are the ones attached in AAVA.
