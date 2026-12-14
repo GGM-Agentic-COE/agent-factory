@@ -50,11 +50,11 @@ GitHub: vision-template.md ──► generator ──► S3: <product>/<new wf i
 The document is a Draft: the Status row reads "Draft — pending Product Lead
 sign-off".
 
-**Product Name.** The user fills the `{{product_name}}` placeholder; that value
-is used verbatim in the H1 and the Document Control Product row, and becomes the
-Confluence title when the evaluator publishes. If no
-name is supplied, the agent proposes one from the idea brief and labels it
-"(proposed by agent — … confirm or replace)" in the Document Control table's Product row.
+**Product Name.** There is no product name input: the name is the first segment of
+the run folder (`HarvestLink` from `HarvestLink/wf-…`), used verbatim in the H1 and the
+Document Control Product row, and it becomes the Confluence title when the evaluator
+publishes. When that segment is a workflow id, the agent proposes a name from the idea
+brief and labels it "(proposed by agent — … to be confirmed or replaced)" in the Product row.
 
 ## How does it work?
 
@@ -95,16 +95,33 @@ There is no `viability-assessment.md` and no `L0-vision-viability-scorer`.
 If either turns up in the folder, it is a stale artifact of an earlier
 pipeline version and is ignored.
 
-## Input
+## Inputs
 
-- **Source:** agent_output from the upstream Phase 0 generators
-- **Required:** `idea_brief_items` (from `idea-brief.json`),
-  `regulatory_feasibility_items`, `viability_score`
-- **Optional:** `market_analysis_items` — the market analyzer may not have
-  run. Its absence is never a failure: Market Context reads "Not assessed",
-  `market_context` is emitted with confidence 0 and `traced_to` "none", and
-  no market-sourced open risks are carried
-- **Optional:** `product_name` — proposed by the agent when absent
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `idea-brief-optional` | No | Same as the checker's: the brief pasted, or `idea-brief.json` uploaded (counts the same) | The brief, when it is not read from S3. Ignored when `brief_source` is `intake` |
+| `regulatory-feasibility-optional.md` | No | Leave empty in the workflow. Paste it, or upload `regulatory-feasibility.md`, only when this agent runs on its own | The regulatory assessment; in the workflow it is read from the run folder |
+| `market-analysis-optional.md` | No | A market analysis, pasted or uploaded as `market-analysis.md`, or empty | Section 7 Market Context. Absent, and no `market-analysis.md` in the source folder → "Not assessed", and no market risks are carried |
+
+Passed by the workflow: the checker evaluator's JSON output: the regulatory items, `viability_score` (reported exactly
+as received), `workflow_execution_id`, and `artifacts[0].storage` (`folder`, `source_folder`, `brief_source`).
+
+Not inputs:
+- **Product name:** the first segment of the run folder, verbatim. When that segment is a workflow id, the agent
+  proposes a name and labels it as proposed.
+- **Template:** read from a fixed location, `aava-skills`, branch `main`, `L0-vision-statement-generator/template`.
+- **Run and source folders:** from the checker evaluator's `artifacts[0].storage`.
+- **Viability score:** owned by the checker; this agent never computes or adjusts it.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L1-s3-files-reader` | At most 4 | Reads `regulatory-feasibility.md` from the run folder, and `idea-brief.json` and `market-analysis.md` from the source folder, each only when not given directly. One call when the two folders are the same |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads `vision-template.md` from `aava-skills` / `main` / `L0-vision-statement-generator/template` |
+| `tool-L1-s3-writer` | At most 2 | Saves `vision.md` to the run folder. Failing that, the whole document goes in `artifacts[0].content` |
+
+No KB is attached: the vision is synthesised from the upstream documents only.
 
 ## Output
 

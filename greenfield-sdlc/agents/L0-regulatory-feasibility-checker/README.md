@@ -178,14 +178,46 @@ be the agent that sets it.
    there, reading the document from the run folder and the brief from its
    original folder
 
-## Input
+## Inputs
 
-- **Source:** `idea-brief.json` from `L0-idea-intake` — uploaded with
-  the request, or read from S3. **JSON, not markdown:** it is
-  parsed and read by key path
-- **Required:** `problem_statement`, `target_geography`
-- **Optional:** `product_category`, `target_users`, `value_proposition` —
-  narrow the regulator categories and feed the `idea_clarity` component
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `idea-brief-optional` | No | The idea brief JSON, pasted, or `idea-brief.json` uploaded instead (an upload counts the same). Leave empty after `L0-idea-intake` | The brief, when it is not read from S3. Ignored after the intake: the intake's brief is used |
+| `idea-brief-s3-folder-name` | No | The S3 folder holding `idea-brief.json`, e.g. `HarvestLink`, `HarvestLink/wf-1a2b` or `wf-001` | Standalone runs only: where the brief is read from, and the product part of the new run folder `<product>/<new wf id>`. Ignored after the intake |
+
+Give the brief one way: from `L0-idea-intake`, pasted or uploaded, or as a folder. The brief must carry
+`problem_statement` and `target_geography`. `product_category`, `target_users` and `value_proposition` are optional:
+they narrow the regulator categories and feed the `idea_clarity` component.
+
+Passed by the workflow: `L0-idea-intake`'s output (`workflow_execution_id`, `document_reference.folder`), when the
+intake runs first.
+
+Not inputs:
+- **KBs:** `kb-L0-regulatory-frameworks-index-ind` and `kb-L0-domain-regulatory-ind`, attached in AAVA.
+- **Template:** read from a fixed location, `aava-skills`, branch `main`, `L0-regulatory-feasibility-checker/templates`.
+- **Run folder:** the intake's folder after the intake, otherwise `<product>/<new wf id>`.
+- **Workflow id:** copied from the intake, or created by this agent when it runs without one.
+- **Run date:** from the current date tool.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L1-s3-files-reader` | At most 2 | Reads `idea-brief.json` from the source folder, only when it was not pasted or uploaded |
+| `tool-L1-current-date` | 1 | The run date for the document's Generated row |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads `regulatory-feasibility-template.md` from `aava-skills` / `main` / `L0-regulatory-feasibility-checker/templates` |
+| `tool-L1-s3-writer` | At most 2 | Saves `regulatory-feasibility.md` to the run folder |
+| `KnowledgeRAGTool` | Only for a section the excerpts lack; one retry | Searches the attached KBs. The excerpts AAVA supplies count as KB content |
+
+There is no regulatory lookup tool: an obligation the two KBs do not cover becomes `requires_legal_review` plus an
+open item, never a citation from memory.
+
+Attached KBs, both also attached to the evaluator:
+
+| KB | Must contain |
+|---|---|
+| `kb-L0-regulatory-frameworks-index-ind` | "Jurisdiction" (India, IN), "Cross-Domain Index" and "Coverage Categories" (the sweep list) |
+| `kb-L0-domain-regulatory-ind` | "Jurisdiction", then Registration and Licensing, Food Hygiene and Safety, Labelling, Distribution and Cold Chain, Cross-Cutting |
 
 ## Output
 
