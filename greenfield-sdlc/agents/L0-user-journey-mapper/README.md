@@ -102,7 +102,10 @@ aava-skills (branch main)/L0-user-journey-mapper/
 1. **Evaluator built.** `L0-user-journey-mapper-evaluator` re-checks each feature's document, fixes what is
    mechanical and publishes it as `<Product>-user-journeys-<feature id>`.
 2. **Attach the method KB in AAVA.** `kb-L0-ux-journey-mapping-standard` must be attached to the agent as a
-   knowledge source; there is no page id input. Not attached → `REFERENCE_UNAVAILABLE`.
+   knowledge source; there is no page id input. AAVA puts its sections into the agent's context as excerpts, and the
+   agent uses those first; it searches (`KnowledgeRAGTool`) only for a UJ section the excerpts lack, retries once,
+   and a failed search does not stop the run. Attached means the excerpts or a search show "UJ1 Persona Form" or
+   "UJ9 Screen and Message Inventory"; neither → `REFERENCE_UNAVAILABLE`.
 3. **Workflow wiring.** `L1-WF-greenfield-idea-to-pr.yaml` Phase 4 step 1 must loop over the features with a
    user interface in cycle-plan order, passing `product_name` and, when reuse goes beyond the feature's
    dependencies, `prior_feature_ids`.
