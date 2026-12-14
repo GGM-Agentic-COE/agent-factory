@@ -106,7 +106,9 @@ be the agent that sets it.
      intake's output — one id for the whole run, never a second — and saves
      `regulatory-feasibility.md` in that same folder, next to the brief. A
      brief that reaches the checker is already approved, so its status is
-     not checked.
+     not checked. After the intake, a brief pasted or uploaded as well is
+     ignored: the checker records `brief_source: intake` in its storage, and
+     the three later agents read the same intake brief.
    - **Standalone** (no intake output): normalizes the optional `idea-brief-s3-folder-name`
      input into **source_folder** — a bare name (`HarvestLink`), a path
      (`HarvestLink/wf-<earlier id>`), only a workflow id (`wf-1a2b`) or a full

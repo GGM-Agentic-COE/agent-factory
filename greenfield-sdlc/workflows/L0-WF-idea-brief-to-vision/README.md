@@ -55,6 +55,9 @@ These are all the inputs the workflow asks for. AAVA shows an input once when se
 
 Give the brief one way: from `L0-idea-intake` (leave `idea-brief-optional` and `idea-brief-s3-folder-name`
 empty), pasted into `idea-brief-optional` or uploaded as `idea-brief.json`, or as `idea-brief-s3-folder-name`.
+After `L0-idea-intake` all four agents use the intake's brief: a brief pasted or uploaded as well is ignored, and each
+agent says so in its summary. Step 1 records where the brief came from in `artifacts[0].storage.brief_source`
+(`intake`, `direct` or `s3`), and every later step reads it from there.
 Every input uses hyphens, and every direct input (a document you can paste) ends in `-optional`. The input names in
 AAVA must match the names above, which are the placeholders in the prompts; renaming one in AAVA means renaming it in
 the prompts too.
