@@ -14,7 +14,7 @@ Accepts:
 - Optional `{{approver}}`
 
 Produces:
-- Structured `AgentOutput` (`content.type = prioritized_backlog`, `schema_version = 1.1`) containing `prioritized_features[]`, `gaps[]`, and `input_summary.parameters.product_name`
+- Structured `AgentOutput` (`content.type = prioritized_backlog`, `schema_version = 1.1`) containing `prioritized_features[]`, `gaps[]`, and `input_summary.parameters.ProductName`
 - A rendered `prioritized-backlog.md` document (from `template.md`) stored in S3 under `folder_name = "<workflow_execution_id>"`
 - Transparent gaps (`PR-05`) and Section 7 decisions (`BD-01`…) for missing numeric inputs, malformed `FR-\d{3}` IDs, proposed scores, pending job sizes, out-of-scope blockers, or advisory IA-suggested dependencies
 

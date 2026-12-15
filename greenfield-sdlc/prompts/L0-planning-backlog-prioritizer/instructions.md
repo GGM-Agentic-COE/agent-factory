@@ -50,21 +50,17 @@ INSTRUCTIONS:
 
  1. Tool Calls & Inputs:
  - Required user input:
- - `product_name = {{ProductName}}` (required; used for document identity, metadata, and the Confluence impact-assessment title).
- - Read the features from Jira using the attached jira issue reader tool. Use exactly one of:
- - Epic mode (preferred): `{ "keys": [{{jira-epic-key}}] }`. The in-scope features are the issues in the Epic's `children[]`. The Epic itself is never ranked.
- - Feature mode: `{ "keys": {{jira-feature-keys}} }`. The in-scope features are the returned issues.
+ - `ProductName = {{ProductName}}` (required; used for document identity, metadata, and the Confluence impact-assessment title).
+ - Extract the Jira features using the attached jira issue reader tool. Use exactly one of:
+ - Epic mode (preferred): extract the Epic and its child features using the attached jira issue reader tool using parameters `{ keys = [{{jira-epic-key}}] }`. The in-scope features are the issues in the Epic's `children[]`. The Epic itself is never ranked.
+ - Feature mode: extract the feature issues using the attached jira issue reader tool using parameters `{ keys = {{jira-feature-keys}} }`. The in-scope features are the returned issues.
  If both are supplied, use Epic mode and report `{{jira-feature-keys}}` as ignored in `execution_summary`.
- - Read the best practices (standards) and output document template from GitHub using the attached GitHub Reader tool:
- - Standards / best practices: `{ "repo_name": "aava-skills", "branch": "main", "github_folder": "L0-planning-backlog-prioritizer/standards" }`
- - Document template (`template.md`): `{ "repo_name": "aava-skills", "branch": "main", "github_folder": "L0-planning-backlog-prioritizer/templates" }`
- - Optional: read the impact assessment from Confluence using the attached confluence reader tool:
- `{ "title": "{{ProductName}}-impact-assessment", "space_key": "AAVAKB" }`
- If the page does not exist or cannot be read, continue without it; it is not a fatal error.
+ - Extract the best practices (standards) using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/standards" }`.
+ - Extract `template.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/templates" }`.
+ - extract `{{ProductName}}-impact-assessment` using the attached confluence reader tool using parameters `{ title = "{{ProductName}}-impact-assessment", space_key = "AAVAKB" }`. If the page does not exist or cannot be read, continue without it; it is not a fatal error.
  - Fixed scoring configuration:
- - `scoring_method = "COD"` (hardcoded to Cost of Delay while `Job Size` in Jira is pending; do not take `{{scoring-method}}` as an input, and apply COD regardless of the `Model:` label in Jira).
- - Optional supplied parameters (use only when explicitly provided; never fabricate):
- - `approver = {{approver}}` (if not supplied, mark `[TO BE CONFIRMED]`).
+ - `scoring_method = "COD"` 
+ 
 
 
  2. Extraction (per in-scope feature, verbatim):
@@ -170,10 +166,10 @@ INSTRUCTIONS:
  `{scoring_method_full}`: `WSJF` → "Weighted Shortest Job First"; `COD` → "Cost of Delay"; `RICE` → "RICE (Reach, Impact, Confidence, Effort)".
 
 
- 8. Compose `prioritized-backlog.md` by filling `template.md` (read from GitHub `repo_name = "aava-skills"`, `branch = "main"`, `github_folder = "L0-planning-backlog-prioritizer/templates"`) verbatim — do not alter its section structure, callouts, or table columns; mark absent optional fields `[TO BE CONFIRMED]`. Lines or hints in `[brackets]` are template instructions, not literal output text. `{status_label}` is always `Draft`. `{approval_signature}`, `{approval_comments}` and `{date}` are left blank (the human approver fills them). `{doc_id}` = `{product_name}-PB`. `{feature_prefix}` = the common prefix of the feature ids (e.g. `F-01.`).
+ 8. Compose `prioritized-backlog.md` by filling `template.md` (extracted from GitHub via the attached GitHub Reader tool using `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/templates" }`) verbatim — do not alter its section structure, callouts, or table columns; mark absent optional fields `[TO BE CONFIRMED]`. Lines or hints in `[brackets]` are template instructions, not literal output text. Replace every `{product_name}` field in `template.md` with `<ProductName>`, set `{doc_id}` = `<ProductName>-PB`, `{status_label}` = `Draft`, and leave `{approval_signature}`, `{approval_comments}` and `{date}` blank (the human approver fills them). `{feature_prefix}` = the common prefix of the feature ids (e.g. `F-01.`).
 
 
- 9. Save `prioritized-backlog.md` to S3 (success runs only): call the attached S3 writer tool once with parameters:
+ 9. Save `prioritized-backlog.md` to S3 (success runs only): write `prioritized-backlog.md` using the attached S3 writer tool once using parameters:
  ```
  {
  folder_name = "<workflow_execution_id>",
@@ -281,7 +277,7 @@ EXPECTED OUTPUT:
  }
  },
  "parameters": {
- "product_name": "<ProductName>",
+ "ProductName": "<ProductName>",
  "scoring_method": "COD",
  "features_processed": 2,
  "features_ranked": 2,

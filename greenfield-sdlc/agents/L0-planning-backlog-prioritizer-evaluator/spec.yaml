@@ -11,15 +11,15 @@ metadata:
   updated: "2026-12-15"
 
 purpose:
-  description: "Independently verifies L0-planning-backlog-prioritizer's prioritized-backlog.md by recomputing every COD score, Jira dependency edge, unblocked count, PR-01 to PR-05 rank, adjustment count, and FR coverage figure from freshly retrieved Jira work items and optional Confluence <product_name>-impact-assessment (space AAVAKB), applies deterministic fixes against evaluation.md/standards/template.md, writes back to S3, and publishes the evaluated document to Confluence."
-  input: "generator_output (JSON from L0-planning-backlog-prioritizer supplying workflow_execution_id and product_name), <workflow_execution_id>/prioritized-backlog.md from S3, Jira issues ({{jira-epic-key}} or {{jira-feature-keys}}), evaluation.md/standards/template.md from GitHub (aava-skills@main), optional <product_name>-impact-assessment from Confluence (AAVAKB), and optional {{approver}} / {{confluence-space-key}}."
-  output: "AgentOutput (content.type: prioritized_backlog_evaluation, schema_version: 1.1) with decision (approved | fixed_and_approved | escalate_to_hitl | not_evaluated), total_score (0-100), checks[] (C-01 to C-23), fixes_applied[], escalation_reasons[], recomputed_ranking[], updated prioritized-backlog.md in S3, and published Confluence page artifact."
+  description: "Independently verifies L0-planning-backlog-prioritizer's prioritized-backlog.md by recomputing every COD score, Jira dependency edge, unblocked count, PR-01 to PR-05 rank, adjustment count, and FR coverage figure from freshly retrieved Jira work items and optional Confluence <ProductName>-impact-assessment (space AAVAKB), applies deterministic fixes against evaluation.md/standards/template.md, and publishes the evaluated document directly to Confluence (S3 is read-only)."
+  input: "generator_output (JSON from L0-planning-backlog-prioritizer supplying workflow_execution_id and ProductName), <workflow_execution_id>/prioritized-backlog.md from S3, Jira issues ({{jira-epic-key}} or {{jira-feature-keys}}), evaluation.md/standards/template.md from GitHub (aava-skills@main), optional <ProductName>-impact-assessment from Confluence (AAVAKB), and optional {{approver}} / {{confluence-space-key}}."
+  output: "AgentOutput (content.type: prioritized_backlog_evaluation, schema_version: 1.1) with decision (approved | fixed_and_approved | escalate_to_hitl | not_evaluated), total_score (0-100), checks[] (C-01 to C-23), fixes_applied[], escalation_reasons[], recomputed_ranking[], and published Confluence page artifact (no S3 writeback)."
   business_value: "Prevents ungrounded scores, dependency violations, stale coverage claims, or fabricated approvals from reaching cycle planning, and publishes every evaluated document (including HITL escalations) to Confluence with explicit reviewer actions."
 
 prompt:
   ref: "prompts/L0-planning-backlog-prioritizer-evaluator/instructions.md"
   version: "1.1.0"
-  description: "Copies workflow_execution_id and product_name from generator_output, fetches S3 draft, GitHub rubric/standards/template, Jira scope, and optional Confluence impact assessment, independently recomputes COD ranking, applies Fixable corrections, writes S3, and publishes to Confluence."
+  description: "Copies workflow_execution_id and ProductName from generator_output, fetches S3 draft, GitHub rubric/standards/template, Jira scope, and optional Confluence impact assessment, independently recomputes COD ranking, applies Fixable corrections, and publishes directly to Confluence."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -34,7 +34,7 @@ contract:
     required_parameters:
       generator_output:
         type: object
-        description: "Full AgentOutput JSON from L0-planning-backlog-prioritizer; supplies workflow_execution_id and input_summary.parameters.product_name."
+        description: "Full AgentOutput JSON from L0-planning-backlog-prioritizer; supplies workflow_execution_id and input_summary.parameters.ProductName."
       jira-epic-key:
         type: string
         description: "Same Jira Epic key scope used by the generator (preferred; required unless jira-feature-keys is supplied)."
@@ -63,9 +63,6 @@ contract:
     type: prioritized_backlog_evaluation
     schema_version: "1.1"
     artifacts:
-      - name: "prioritized-backlog.md"
-        provider: s3
-        folder_name: "<workflow_execution_id>"
       - name: "<document H1>"
         provider: confluence
         space_key: "{{confluence-space-key}}"
@@ -80,15 +77,14 @@ context:
     - gr-L3-hallucination-detector
     - gr-L3-citation-validator
     - gr-L3-consistency-checker
-    - gr-L1-tool-permissions      # persists S3 and publishes to Confluence unconditionally on every completed evaluation (including escalate_to_hitl)
+    - gr-L1-tool-permissions      # Confluence is the ONLY write target (publishes unconditionally including escalate_to_hitl; never writes back to S3)
     - gr-L3-agent-rate-limit
   tools:
-    - tool-L0-s3-reader           # reads <workflow_execution_id>/prioritized-backlog.md
+    - tool-L0-s3-reader           # read-only — reads <workflow_execution_id>/prioritized-backlog.md
     - tool-L0-github-reader       # read-only — repo_name: aava-skills, branch: main; reads evaluation, standards, and templates folders
     - tool-L0-jira-reader         # read-only — independently fetches the same Jira scope used by the generator
-    - tool-L0-confluence-reader   # read-only, optional — { title: "<product_name>-impact-assessment", space_key: "AAVAKB" }
-    - tool-L0-s3-writer           # writes the evaluated document back to <workflow_execution_id>/prioritized-backlog.md unconditionally (including escalate_to_hitl)
-    - tool-L0-confluence-writer   # publishes the evaluated document to space_key = {{confluence-space-key}} unconditionally (including escalate_to_hitl)
+    - tool-L0-confluence-reader   # read-only, optional — { title: "<ProductName>-impact-assessment", space_key: "AAVAKB" }
+    - tool-L0-confluence-writer   # publishes the evaluated document directly to space_key = {{confluence-space-key}} unconditionally (including escalate_to_hitl)
 
 quality:
   evaluation_ref: "evaluation.md"   # this agent's own meta-quality bar
@@ -99,4 +95,4 @@ quality:
 versioning:
   input_version: "1.1"
   output_version: "1.1"
-  instruction_hash: "sha256:12b86761d70f3082d30a512c64db6a5510d6ab4b44395c25e7a1e2288d4157de"
+  instruction_hash: "sha256:38491398d03b208cb93e9e8069f56b548c3bf761fe6daadaed80320e441aa982"

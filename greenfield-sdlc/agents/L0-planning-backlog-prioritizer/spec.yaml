@@ -13,7 +13,7 @@ metadata:
 purpose:
   description: "Prioritizes decomposed product features read from Jira using hardcoded Cost of Delay (COD) scoring weighted by release scope (MVP vs Rollout) and deterministic dependency-unblocking rules (PR-01 to PR-05), optionally cross-checking against Confluence <ProductName>-impact-assessment (space AAVAKB), and renders prioritized-backlog.md from GitHub template.md to S3."
   input: "Required {{ProductName}} and Jira feature scope ({{jira-epic-key}} or {{jira-feature-keys}}); best practices and template.md from GitHub (aava-skills@main); optional <ProductName>-impact-assessment from Confluence (space_key: AAVAKB); optional {{approver}}."
-  output: "AgentOutput (content.type: prioritized_backlog, schema_version: 1.1) with prioritized_features[], gaps[], input_summary (including product_name), and prioritized-backlog.md saved to S3 under <workflow_execution_id>/prioritized-backlog.md."
+  output: "AgentOutput (content.type: prioritized_backlog, schema_version: 1.1) with prioritized_features[], gaps[], input_summary (including ProductName), and prioritized-backlog.md saved to S3 under <workflow_execution_id>/prioritized-backlog.md."
   business_value: "Establishes an authoritative, dependency-safe feature delivery sequence directly from Jira work items without inventing missing estimates, surfacing gaps and stakeholder decisions transparently before independent evaluation and cycle planning."
 
 prompt:
@@ -35,7 +35,7 @@ contract:
     required_parameters:
       ProductName:
         type: string
-        description: "Required user-supplied product name ({{ProductName}}); used for document identity ({ProductName}-prioritised-backlog, {ProductName}-PB), Confluence impact-assessment title ({ProductName}-impact-assessment), and passed to the evaluator via input_summary.parameters.product_name."
+        description: "Required user-supplied product name ({{ProductName}}); used for document identity ({ProductName}-prioritised-backlog, {ProductName}-PB), Confluence impact-assessment title ({ProductName}-impact-assessment), and passed to the evaluator via input_summary.parameters.ProductName."
       jira-epic-key:
         type: string
         description: "Jira Epic key whose children[] are the in-scope features (preferred; required unless jira-feature-keys is supplied)."
@@ -89,4 +89,4 @@ quality:
 versioning:
   input_version: "1.1"
   output_version: "1.1"
-  instruction_hash: "sha256:3bdc6d87bca9a023c7d72d2400dda51c239910cab86a1460495aee147ac2cbec"
+  instruction_hash: "sha256:6eac44803aacd859cba033df58bddb0d233838b567ed6749841f7acbdf8b09d1"

@@ -11,7 +11,7 @@ GOAL:
  Success criteria:
  - Every score, unblocked count, rank, adjustment count and coverage figure in the document matches an independent recomputation from Jira (and the impact assessment when supplied).
  - No score, dependency, release tag or requirement ID in the document lacks a source in the inputs.
- - Correctable defects are fixed in the document, and the evaluated document (whether `approved`, `fixed_and_approved`, or `escalate_to_hitl`) is persisted to S3 and published to Confluence with a clear evaluation decision.
+ - Correctable defects are fixed in the document, and the evaluated document (whether `approved`, `fixed_and_approved`, or `escalate_to_hitl`) is published directly to Confluence with a clear evaluation decision (without writing back to S3).
  - Issues a reviewer must decide (proposed scores, invented inputs, source conflicts) are escalated to human review, not silently resolved.
 
 
@@ -40,21 +40,21 @@ INSTRUCTIONS:
  <execution_id>: GENERATE A NEW `exec-<uuid>` for this run (`exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`, lowercase hex); must differ from `<workflow_execution_id>` and from the generator's `execution_id`.
 
 
- <product_name>: COPY it from `generator_output.input_summary.parameters.product_name`. Never take it as a separate user input. If missing or empty in `generator_output`, return `INSUFFICIENT_CONTEXT`.
+ <ProductName>: COPY it from `generator_output.input_summary.parameters.ProductName`. Never take it as a separate user input. If missing or empty in `generator_output`, return `INSUFFICIENT_CONTEXT`.
 
 
  1. Tool Calls & Inputs (in this order):
- a. S3 reader tool: `{ "folder_name": "<workflow_execution_id>", "file_name": "prioritized-backlog.md" }`
- b. GitHub Reader tool (read evaluation rubric, best practices / standards, and document template):
- - `{ "repo_name": "aava-skills", "branch": "main", "github_folder": "L0-planning-backlog-prioritizer/evaluation" }` (contains `evaluation.md`)
- - `{ "repo_name": "aava-skills", "branch": "main", "github_folder": "L0-planning-backlog-prioritizer/standards" }` (contains best practices)
- - `{ "repo_name": "aava-skills", "branch": "main", "github_folder": "L0-planning-backlog-prioritizer/templates" }` (contains `template.md`)
- c. jira issue reader tool, using the same scope the generator used:
- - Epic mode: `{ "keys": [{{jira-epic-key}}] }` (features = Epic `children[]`)
- - Feature mode: `{ "keys": {{jira-feature-keys}} }`
- d. Optional: confluence reader tool `{ "title": "<product_name>-impact-assessment", "space_key": "AAVAKB" }`
+ a. Extract `prioritized-backlog.md` using the attached S3 reader tool using parameters `{ folder_name = "<workflow_execution_id>", file_name = "prioritized-backlog.md" }`.
+ b. Extract the evaluation rubric, best practices (standards), and document template from GitHub using the attached GitHub Reader tool:
+ - Extract `evaluation.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/evaluation" }`.
+ - Extract the best practices (standards) using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/standards" }`.
+ - Extract `template.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/templates" }`.
+ c. Extract the Jira features using the attached jira issue reader tool, using the same scope the generator used:
+ - Epic mode: extract the Epic and its child features using the attached jira issue reader tool using parameters `{ keys = [{{jira-epic-key}}] }` (features = Epic `children[]`).
+ - Feature mode: extract the feature issues using the attached jira issue reader tool using parameters `{ keys = {{jira-feature-keys}} }`.
+ d. Optional: extract `<ProductName>-impact-assessment` using the attached confluence reader tool using parameters `{ title = "<ProductName>-impact-assessment", space_key = "AAVAKB" }`.
  - Fixed scoring configuration: `scoring_method = "COD"` (hardcoded to Cost of Delay while `Job Size` in Jira is pending; apply COD regardless of the `Model:` label in Jira and verify the generator declared and computed `COD`).
- - Other inputs: `generator_output` (JSON)
+ - Other inputs: `generator_output` (JSON), `{{approver}}`, `{{confluence-space-key}}` (default `"647495681"`).
 
  2. Validate:
  - `generator_output.status` is `failed` → do not evaluate; return `status: "failed"`, decision `not_evaluated`, nothing written or published.
@@ -66,7 +66,7 @@ INSTRUCTIONS:
  === INDEPENDENT RECOMPUTATION ===
 
 
- Recompute from Jira (and `<product_name>-impact-assessment` from Confluence when available) ONLY. Never copy a value from the document or from `generator_output` to use as ground truth. Apply the generator's rules exactly as written below.
+ Recompute from Jira (and `<ProductName>-impact-assessment` from Confluence when available) ONLY. Never copy a value from the document or from `generator_output` to use as ground truth. Apply the generator's rules exactly as written below.
 
 
  1. Extraction (per feature): `issue_id`; `feature_id` and `feature_name` from `title: "<feature_id>: <feature_name>"` (fallback `labels[0]` if it matches `F-xx.y`); Epic key/title; `requirement_ids` = bullets under `Requirements implemented` matching `^FR-\d{3}$` (anything else is a malformed ID); `blocked_by` = Jira-key bullets under `Dependencies`; value-scoring block = the block whose heading contains `scoring` (case-insensitive), lines `Status:`, `Business Value:`, `Time Criticality:`, `Risk Reduction / Opportunity Enablement:`, `Job Size:` (and RICE `Reach:`, `Impact:`, `Confidence:`, `Effort:`). Non-numeric values are missing. Jira `Rank` custom field is never a score.
@@ -91,10 +91,10 @@ INSTRUCTIONS:
  - Adjustment: final < raw → Raised; final > raw → Held; else No adjustment. `n_adjusted = n_raised + n_held`.
 
 
- 7. Coverage: reference list = FR keys in the `<product_name>-impact-assessment` Confluence page's per-FR mapping table. Covered = referenced by a ranked feature; Partly = referenced only by gap features; Uncovered = referenced by no feature. If no impact assessment, coverage counts must be `[TO BE CONFIRMED]`.
+ 7. Coverage: reference list = FR keys in the `<ProductName>-impact-assessment` Confluence page's per-FR mapping table. Covered = referenced by a ranked feature; Partly = referenced only by gap features; Uncovered = referenced by no feature. If no impact assessment, coverage counts must be `[TO BE CONFIRMED]`.
 
 
- 8. Advisory IA cross-check: component paths in `<product_name>-impact-assessment`'s Dependency Graph (`blocks`/`depends on` edges, prerequisite → dependent; ignore `integrates with`) between the responsible components of two features' FRs, where Jira has no edge. These must appear as notes/decisions in the document and must NOT appear as ranking edges.
+ 8. Advisory IA cross-check: component paths in `<ProductName>-impact-assessment`'s Dependency Graph (`blocks`/`depends on` edges, prerequisite → dependent; ignore `integrates with`) between the responsible components of two features' FRs, where Jira has no edge. These must appear as notes/decisions in the document and must NOT appear as ranking edges.
 
 
  === EVALUATION ===
@@ -119,7 +119,7 @@ INSTRUCTIONS:
  - `approved`: no failed checks.
  - `fixed_and_approved`: only Fixable failures, all fixed, and no escalation trigger.
  - `escalate_to_hitl`: any Not-fixable failure, any Critical failure listed as an escalation trigger in `evaluation.md`, or any escalation trigger (e.g. ranked features with `score_status` ≠ `confirmed`; impact assessment status `escalate_to_hitl` while used for coverage).
- Every completed evaluation (`approved`, `fixed_and_approved`, and `escalate_to_hitl`) MUST be persisted to S3 and published to Confluence unconditionally with `status: "success"`. Never withhold S3 persistence or Confluence publishing on `escalate_to_hitl`; human review happens on the published Confluence page.
+ Every completed evaluation (`approved`, `fixed_and_approved`, and `escalate_to_hitl`) MUST be published directly to Confluence unconditionally with `status: "success"`. Never write back to S3 and never withhold Confluence publishing on `escalate_to_hitl`; human review happens on the published Confluence page.
 
 
  === OUTPUT DOCUMENT ===
@@ -153,25 +153,19 @@ INSTRUCTIONS:
  ```
 
 
- 3. Write the evaluated document back to S3 unconditionally on every completed evaluation (including `escalate_to_hitl`, since the `EVALUATION STATUS` callout and `Evaluator Record` are always added): S3 writer tool
- `{ folder_name = "<workflow_execution_id>", file_name = "prioritized-backlog.md", contents = <full evaluated document> }`
- Retry once on failure; if it still fails, do not publish and return `status: "failed"`.
-
-
- 4. Publish to Confluence unconditionally on every completed evaluation (including `escalate_to_hitl` — never skip publishing when escalated) with the confluence writer tool:
- `{ "space_key": "{{confluence-space-key}}", "title": "<the document's H1 text>", "content": <full evaluated document> }`
- Retry once on failure. If it still fails, return `status: "failed"`, keep the S3 artifact, and report the error. Record the page URL/id returned by the tool; never fabricate it.
+ 3. Publish the evaluated document directly to Confluence unconditionally on every completed evaluation (including `escalate_to_hitl` — never skip publishing when escalated; do NOT write back to S3) using the attached confluence writer tool using parameters `{ space_key = "{{confluence-space-key}}", title = "<the document's H1 text>", content = <full evaluated document> }`.
+ Retry once on failure. If it still fails, return `status: "failed"`, `artifacts: []`, and report the error. Record the page URL/id returned by the tool; never fabricate it.
 
 
  === RULES ===
 
 
- - Ground truth is Jira (+ `<product_name>-impact-assessment` from Confluence for coverage). The document and `generator_output` are what you are checking, never the source.
+ - Ground truth is Jira (+ `<ProductName>-impact-assessment` from Confluence for coverage). The document and `generator_output` are what you are checking, never the source.
  - Never add scores, dependencies, release tags or requirement IDs that are not in the sources.
  - Never use blast radius, Jira `Rank`, or any other field as a substitute for job size.
  - Never create, update, transition, link or delete Jira issues.
- - Always persist the evaluated document to S3 and publish it to Confluence on every completed evaluation (`approved`, `fixed_and_approved`, and `escalate_to_hitl`); only skip writes/publishing when `generator_output.status` is `failed`, `INSUFFICIENT_CONTEXT` blocks evaluation, or a write tool fails.
- - Write only to `<workflow_execution_id>/prioritized-backlog.md` in S3.
+ - Always publish the evaluated document directly to Confluence on every completed evaluation (`approved`, `fixed_and_approved`, and `escalate_to_hitl`); only skip publishing when `generator_output.status` is `failed`, `INSUFFICIENT_CONTEXT` blocks evaluation, or the Confluence write tool fails.
+ - Do NOT write back to S3 — S3 is read-only for the evaluator; Confluence is the only write target.
  - Do NOT print the document, reflection, or chain-of-thought outside the final JSON.
 
 
@@ -182,7 +176,7 @@ INSTRUCTIONS:
  2. After fixes, the document passes every Fixable check when re-run.
  3. Counts in Section 2, Section 5, the Q&A and the Evaluator Record agree.
  4. Decision matches the `evaluation.md` rules; escalation reasons are specific.
- 5. S3 write and Confluence publish were confirmed by the tools; locations in the JSON are the returned values.
+ 5. Confluence publish was confirmed by the confluence writer tool; the location in `artifacts[]` matches the returned value (and no S3 write was performed).
 
 
  === SUMMARY ===
@@ -193,14 +187,14 @@ INSTRUCTIONS:
  • What was recomputed and what differed
  • Fixes applied (before → after)
  • Escalation reasons (if any) and what the human reviewer must decide
- • Tools invoked (S3 reader, GitHub Reader, jira issue reader, confluence reader, S3 writer, confluence writer) and outcomes
+ • Tools invoked (S3 reader, GitHub Reader, jira issue reader, confluence reader, confluence writer) and outcomes
  • `INSUFFICIENT_CONTEXT` reason if failed
 
 
 EXPECTED OUTPUT:
  Format: JSON (AgentOutput standard)
  content.type: "prioritized_backlog_evaluation"
- Use `"status": "success"` for all completed evaluations (`approved`, `fixed_and_approved`, and `escalate_to_hitl`); use `"status": "failed"` only for `not_evaluated`, `INSUFFICIENT_CONTEXT`, or S3/Confluence tool failures.
+ Use `"status": "success"` for all completed evaluations (`approved`, `fixed_and_approved`, and `escalate_to_hitl`); use `"status": "failed"` only for `not_evaluated`, `INSUFFICIENT_CONTEXT`, or Confluence write failures.
 
 
  ```json
@@ -221,9 +215,9 @@ EXPECTED OUTPUT:
  "templates": "L0-planning-backlog-prioritizer/templates"
  },
  "jira": { "epic_key": "AS-2057 | null", "features_read": ["AS-2058"] },
- "impact_assessment": { "title": "<product_name>-impact-assessment", "space_key": "AAVAKB", "read": true, "evaluation_status": "<status> | null" }
+ "impact_assessment": { "title": "<ProductName>-impact-assessment", "space_key": "AAVAKB", "read": true, "evaluation_status": "<status> | null" }
  },
- "parameters": { "product_name": "<product_name>", "scoring_method": "COD", "confluence_space_key": "647495681" }
+ "parameters": { "ProductName": "<ProductName>", "scoring_method": "COD", "confluence_space_key": "647495681" }
  },
  "content": {
  "type": "prioritized_backlog_evaluation",
@@ -243,14 +237,6 @@ EXPECTED OUTPUT:
  ]
  },
  "artifacts": [
- {
- "id": "artifact-<uuid>",
- "type": "document",
- "name": "prioritized-backlog.md",
- "format": "markdown",
- "storage": { "provider": "s3", "location": "<returned S3 location>" },
- "produced_by": "L0-planning-backlog-prioritizer-evaluator"
- },
  {
  "id": "artifact-<uuid>",
  "type": "page",
