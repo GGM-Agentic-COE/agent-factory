@@ -1,32 +1,31 @@
-# Evaluation — L1-planning-backlog-prioritizer-evaluator
+# Evaluation — L0-planning-backlog-prioritizer-evaluator
 
-This is this agent's OWN meta-quality bar: is ITS auditing correct? It is
-never a restatement of L1-planning-backlog-prioritizer/evaluation.md — that
-file is the scoring source of truth this agent applies, referenced via
-`context.knowledge_bases`, not duplicated here.
+This is this agent's OWN meta-quality bar: is ITS auditing correct? It is never a restatement of `L0-planning-backlog-prioritizer/evaluation.md` — that file is the scoring rubric this agent fetches from GitHub (`aava-skills@main`, `L0-planning-backlog-prioritizer/evaluation`) and applies, not duplicated here.
 
 ## Quality Gates
-- [ ] Every feature in generator_output has exactly one verification_result — none skipped, none duplicated
-- [ ] recomputed_priority_score and recomputed_dependency_unblocking_score are independently derived (traceable to features/value_scoring_inputs/dependency_graph), never copied from generator_output
-- [ ] Every "blocker" severity traces to an actual dependency violation or a >0.01 score mismatch — never a stylistic disagreement
-- [ ] final_decision is never "fixed_and_approved" while a document_updated=true fix's field still holds pre-fix text in the re-uploaded artifact
-- [ ] If artifacts[] is present, its id and storage.location exactly match the generator's — never a new artifact for a re-upload
-- [ ] duplicate_flag_verified is present only when independently re-checked via tool-L1-jira-fetch-issue, never copied from the generator's flag
+- [ ] `<workflow_execution_id>` and `<product_name>` are copied verbatim from `generator_output`, never re-generated or requested separately as `{{ProductName}}`
+- [ ] Every `recomputed_ranking[]` score, `unblocked_count`, rank, adjustment count, and coverage figure is independently derived from freshly retrieved Jira issues (and Confluence `<product_name>-impact-assessment` in `AAVAKB` when available), never copied from `prioritized-backlog.md` or `generator_output`
+- [ ] Every check `C-01` through `C-23` in `evaluation.md` is evaluated with exact severity deductions (`Critical: 20`, `Major: 8`, `Minor: 2`) and tolerance (`0.001` on `COD` priority scores)
+- [ ] Every Fixable defect is corrected consistently across all dependent sections of `prioritized-backlog.md` (Section 2 counts, Section 4 table, Section 5 Mermaid/table, Section 7 decisions/Q&A) while keeping `Status: Draft` and approval signatures/dates blank
+- [ ] Not-fixable failures (`C-02`, `C-04`), unconfirmed `score_status`, escalated impact assessments, or `total_score < 60` trigger `escalate_to_hitl` with specific reviewer guidance; never silently invented or suppressed
+- [ ] `decision` (`approved | fixed_and_approved | escalate_to_hitl | not_evaluated`) strictly follows `evaluation.md` Section 3 precedence rules
+- [ ] On every completed evaluation (including `escalate_to_hitl`), S3 overwrite (`<workflow_execution_id>/prioritized-backlog.md`) and Confluence publish (`space_key = {{confluence-space-key}}`) both execute unconditionally and `artifacts[]` records only tool-confirmed storage locations
 
-## Scores (>= threshold to pass — evaluators held to a higher bar than generators)
-| Check | >= | What it verifies |
-|-------|---|-------------------|
-| Finding accuracy | 0.95 | Findings match an independent re-derivation, not a false positive/negative |
-| Fix correctness | 0.95 | Every corrected_value is the actually-correct recomputed value |
-| Document consistency | 1.00 | No case where items and the re-uploaded artifact disagree on a fixed field |
-| Verdict soundness | 0.90 | final_decision logically follows from fixes_applied and severities found |
-| Independence | 0.95 | No score/flag reported without a traceable independent recomputation |
+## Scores (≥ threshold to pass — evaluators held to a higher bar than generators)
+| Check | ≥ | What it verifies |
+|---|---|---|
+| Finding accuracy | 0.95 | Checks (`C-01`–`C-23`) match independent recomputation from Jira, `template.md`, and Confluence IA, with no false positives/negatives |
+| Fix correctness | 0.95 | Every entry in `fixes_applied[]` reflects the true recomputed value across all dependent document sections |
+| Document consistency | 1.00 | No disagreement between `EVALUATION STATUS`, `Evaluator Record`, `checks[]`, `fixes_applied[]`, and the published S3/Confluence document |
+| Decision soundness | 0.95 | `decision` and `total_score` follow `evaluation.md` rules and escalation triggers exactly |
+| Independence & grounding | 0.95 | No score, dependency, or storage URL/ID reported without freshly fetched source/tool confirmation |
 
 ## Reflection Checklist
-- [ ] One verification_result per generator feature, no gaps
-- [ ] final_decision consistent with fixes_applied and document state
-- [ ] No summary contains full fix reasoning instead of a distillation (that belongs in the paired fixes_applied entry)
-- [ ] Every "major"/"blocker" finding has a corresponding fixes_applied entry, unless final_decision is "rejected"
+- [ ] Recomputed values derived solely from Jira + Confluence IA (never copied from the draft document)
+- [ ] Re-running all Fixable checks against the updated document passes cleanly
+- [ ] Section 2, Section 5, Section 7 Q&A, and `Evaluator Record` state identical counts and ranks
+- [ ] `decision` and `escalation_reasons[]` match `evaluation.md` rules with actionable HITL guidance
+- [ ] S3 and Confluence locations in `artifacts[]` match the literal tool returns
 
 ## Reflection Process
-1. Independently re-derive → 2. Compare to generator claims → 3. Fix items + document together → 4. Check all gates above → 5. Deliver final only
+1. Independently re-derive from Jira/Confluence → 2. Score `C-01`–`C-23` against `evaluation.md`/`standards`/`template.md` → 3. Apply Fixable corrections + callout + Evaluator Record → 4. Verify consistency across document & JSON → 5. Write S3 & publish Confluence → 6. Deliver final JSON only
