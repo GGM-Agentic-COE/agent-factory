@@ -7,7 +7,7 @@ metadata:
   owner: agentic-ai-coe
 
 purpose:
-  description: "Creates a Confluence page from Markdown (or storage-format XHTML), or appends the content to the bottom of an existing page with the same title, at the root of a space or inside a folder/subfolder found by its name, using REST API v1 endpoints and classic scopes only."
+  description: "Creates a Confluence page from Markdown (or storage-format XHTML), or replaces the entire content of an existing page with the same title, at the root of a space or inside a folder/subfolder found by its name, using REST API v1 endpoints and classic scopes only."
   platform: confluence
   operation: write
 
@@ -16,7 +16,7 @@ interface:
     title:
       type: string
       required: true
-      description: "Title of the Confluence page. If a page with this title exists in the space, content is appended to it in its current location (it is not moved into the folder); otherwise a new page is created."
+      description: "Title of the Confluence page. If a page with this title exists in the space, its entire content is replaced with the given content (saved as a new version) in its current location (it is not moved into the folder); otherwise a new page is created."
     content:
       type: string
       required: true
@@ -40,8 +40,8 @@ interface:
   returns:
     type: string
     description: >
-      On append:
-        "Content appended to existing page.\nconfluence_page_id: <id>\nspace_key: <key>\n[folder_name: <name>\nfolder_id: <id>\n]\nPage Title: <title>\nVersion: <n>\nLink: <url>\n[Note: ...not moved into the folder.]"
+      On overwrite:
+        "Existing page content replaced.\nconfluence_page_id: <id>\nspace_key: <key>\n[folder_name: <name>\nfolder_id: <id>\n]\nPage Title: <title>\nVersion: <n>\nLink: <url>\n[Note: ...not moved into the folder.]"
       On create:
         "Page created successfully.\nconfluence_page_id: <id>\nspace_key: <key>\n[folder_name: <name>\nfolder_id: <id>\n]\nPage Title: <title>\nVersion: 1\nLink: <url>[\nWARNING: ...could not be moved into folder...]"
       On failure:

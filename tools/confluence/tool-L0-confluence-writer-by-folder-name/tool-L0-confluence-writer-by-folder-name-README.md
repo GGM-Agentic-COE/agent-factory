@@ -2,7 +2,7 @@
 
 ## 1. Summary
 
-You give the tool a page title, Markdown content, a space key and, optionally, a folder name. It creates the page (or appends to an existing page with the same title) at the root of the space, or inside the named folder or subfolder.
+You give the tool a page title, Markdown content, a space key and, optionally, a folder name. It creates the page (or replaces the entire content of an existing page with the same title) at the root of the space, or inside the named folder or subfolder.
 
 This is a variant of `tool-L0-confluence-writer` that targets a folder by its **name** instead of its numeric folder ID.
 
@@ -11,7 +11,7 @@ This is a variant of `tool-L0-confluence-writer` that targets a folder by its **
 - Space key only → page goes to the root of the space, same as `tool-L0-confluence-writer` ([6.3](#63-choosing-where-the-page-goes)).
 - Space key + folder name → page goes into that folder, at any depth. The folder name must match exactly and be unique in the space ([6.4](#64-folder-name-must-be-exact-and-unique)).
 - A folder that can't be found writes nothing and returns an error ([6.4](#64-folder-name-must-be-exact-and-unique)).
-- Same title means append, not overwrite, and an existing page is not moved into the folder ([6.2](#62-same-title-means-append-not-overwrite)).
+- Same title means overwrite: the existing page's content is fully replaced, and the page is not moved into the folder ([6.2](#62-same-title-means-overwrite)).
 
 ---
 
@@ -58,7 +58,7 @@ folder_name = {{confluence_folder_name}}   # optional; omit or "" for the space 
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `title` | str | ✓ | Page title. If a page with this title exists in the space, content is appended to it. |
+| `title` | str | ✓ | Page title. If a page with this title exists in the space, its entire content is replaced. |
 | `content` | str | ✓ | Markdown body (or storage-format XHTML). |
 | `space_key` | str | ✓ | Space key, e.g. `ENG`. |
 | `folder_name` | str | | Exact title of the folder or subfolder to write into. Empty (default) = root of the space. |
@@ -94,8 +94,8 @@ Same as `tool-L0-confluence-writer`: `os`, `re`, `typing` (stdlib), `requests`, 
 ### 6.1 Content is Markdown, converted automatically
 Identical to `tool-L0-confluence-writer` §6.1: headings, paragraphs, lists (one nesting level), pipe tables, fenced code (as Confluence code macros), horizontal rules, links, bold, italic and inline code. Content starting with a storage-format tag is passed through unchanged.
 
-### 6.2 Same title means append, not overwrite
-The tool searches the space for a page with exactly that title. If one exists, the new content is added after the existing body as the next version, **in the page's current location**. It is not moved into `folder_name`; the response adds a note saying so. **Do:** use a unique title when you want a new page.
+### 6.2 Same title means overwrite
+The tool searches the space for a page with exactly that title. If one exists, its entire body is replaced with the new content and saved as the next version, **in the page's current location**. The old content is not kept in the new version, but it stays in the page history and can be restored from there. The page is not moved into `folder_name`; the response adds a note saying so. **Do:** pass the full page content you want, not just an addition, and use a unique title when you want a new page.
 
 ### 6.3 Choosing where the page goes
 
@@ -116,7 +116,7 @@ The folder is found with a CQL search: `space = "<space_key>" and type = folder 
 A new page is created at the space root and then moved into the folder. If the move fails, the page stays at the root and the response ends with a `WARNING:` line explaining why. (In `tool-L0-confluence-writer` this warning is built but not returned.)
 
 ### 6.6 Parallel writes to the same page can conflict
-Each append reads the current version and saves version + 1. Two concurrent appends to the same title can collide with HTTP 409. **Do:** run appends to the same page one after another.
+Each overwrite reads the current version and saves version + 1. Two concurrent writes to the same title can collide with HTTP 409, and if both succeed the later one replaces the earlier one. **Do:** run writes to the same page one after another.
 
 ---
 
@@ -128,8 +128,8 @@ Each append reads the current version and saves version + 1. Two concurrent appe
 |------|----------|------|
 | 1 | `secretsmanager:GetSecretValue` | Once, at module load |
 | 2 | `GET {base_url}/rest/api/content/search?cql=space="…" and type=folder and title="…"` | Only if `folder_name` is given |
-| 3 | `GET {base_url}/rest/api/content?spaceKey=…&title=…&type=page&expand=body.storage,version` | Always |
-| 4a | `PUT {base_url}/rest/api/content/{page_id}` | Page exists → append |
+| 3 | `GET {base_url}/rest/api/content?spaceKey=…&title=…&type=page&expand=version` | Always |
+| 4a | `PUT {base_url}/rest/api/content/{page_id}` | Page exists → replace its content |
 | 4b | `POST {base_url}/rest/api/content` | Page does not exist → create at space root |
 | 5 | `PUT {base_url}/rest/api/content/{new_id}/move/append/{folder_id}` | New page + folder given |
 
@@ -148,9 +148,9 @@ Version: 1
 Link: <url>
 ```
 
-**Appended**
+**Overwritten**
 ```
-Content appended to existing page.
+Existing page content replaced.
 confluence_page_id: <id>
 space_key: <key>
 folder_name: <name>        (only with a folder)
@@ -159,7 +159,7 @@ folder_id: <id>            (only with a folder)
 Page Title: <title>
 Version: <n>
 Link: <url>
-Note: the existing page was appended to in its current location; it was not moved into the folder.   (only with a folder)
+Note: the existing page was overwritten in its current location; it was not moved into the folder.   (only with a folder)
 ```
 
 **Errors**
@@ -176,5 +176,5 @@ Note: the existing page was appended to in its current location; it was not move
 
 - Folder lookup is by exact, unique title; no path syntax like `Parent/Child`.
 - Parent **pages** cannot be used as the target, only folders.
-- An existing page with the same title is appended to in place, not moved.
+- An existing page with the same title is overwritten in place, not moved.
 - No retry on transient errors.
