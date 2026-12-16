@@ -49,6 +49,10 @@ GitHub (template)               ├──▶  L0-impact-assessor  ──▶  S3 
 agents/L0-impact-assessor/
 ├── spec.yaml
 ├── README.md
-└── prompt/
-    └── instructions.md
+├── evaluation/
+│   └── evaluation.md
+├── prompt/
+│   └── instructions.md
+└── templates/
+    └── impact-assessment-template.md
 ```

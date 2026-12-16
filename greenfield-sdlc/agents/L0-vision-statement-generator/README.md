@@ -141,6 +141,21 @@ No KB is attached: the vision is synthesised from the upstream documents only.
 agents/L0-vision-statement-generator/
 ├── spec.yaml
 ├── README.md
-└── prompt/
-    └── instructions.md
+├── evaluation/
+│   └── evaluation.md
+├── examples/
+│   ├── input-01-typical.json
+│   ├── input-02-missing-upstream.json
+│   ├── output-01-typical.json
+│   └── output-02-missing-upstream.json
+├── golden/
+│   └── v1.0.0/
+│       ├── golden-01-harvestlink.json
+│       ├── golden-02-insufficient.json
+│       ├── input-golden-01-harvestlink.json
+│       └── input-golden-02-insufficient.json
+├── prompt/
+│   └── instructions.md
+└── templates/
+    └── vision-template.md
 ```

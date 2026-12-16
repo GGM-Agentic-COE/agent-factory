@@ -34,8 +34,10 @@ Independently evaluate generated test case artifacts (`test-case.json` and per-F
 ## Composition
 ```text
 agents/L0-test-case-writer-evaluator/
-├── README.md
 ├── spec.yaml
+├── README.md
+├── evaluation/
+│   └── evaluation.md
 └── prompt/
     └── instructions.md
 ```

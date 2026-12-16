@@ -240,6 +240,24 @@ Attached KBs, both also attached to the evaluator:
 agents/L0-regulatory-feasibility-checker/
 ├── spec.yaml
 ├── README.md
-└── prompt/
-    └── instructions.md
+├── evaluation/
+│   └── evaluation.md
+├── examples/
+│   ├── input-01-typical.json
+│   ├── input-02-novel-question.json
+│   ├── output-01-typical.json
+│   └── output-02-novel-question.json
+├── golden/
+│   └── v1.0.0/
+│       ├── golden-01-harvestlink.json
+│       ├── golden-02-insufficient.json
+│       ├── input-golden-01-harvestlink.json
+│       └── input-golden-02-insufficient.json
+├── prompt/
+│   └── instructions.md
+├── standards/
+│   ├── food-regulatory-facts.md
+│   └── regulatory-bodies-index.md
+└── templates/
+    └── regulatory-feasibility-template.md
 ```
