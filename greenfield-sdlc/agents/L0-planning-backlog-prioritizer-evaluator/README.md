@@ -1,67 +1,68 @@
-# L1-planning-backlog-prioritizer-evaluator
+# L0-planning-backlog-prioritizer-evaluator
 
 ## Purpose
 
-The generator's own self-check is a light, mechanical pass — complete? no placeholders? IDs valid? It never re-derives its own math or independently confirms a duplicate-ticket claim. This agent is the paired evaluator (S6 pattern): it takes the SAME source data the generator received and independently recomputes every score, re-walks the dependency graph, re-verifies duplicate flags, and fixes what's wrong — in both the structured items and the `prioritized-backlog.md` document itself when the document is wrong.
+The generator's own reflection pass is a light self-check; it does not act as an independent audit gate or publish to Confluence. This agent is the paired evaluator: it reads `workflow_execution_id` and `ProductName` from `generator_output`, reads `prioritized-backlog.md` from S3, independently re-fetches the source Jira issues (and optional `<ProductName>-impact-assessment` from Confluence space `AAVAKB`), loads `evaluation.md`, `standards`, and `template.md` from GitHub (`aava-skills@main`), recomputes every `COD` score, dependency edge, rank, adjustment count, and coverage figure from scratch, fixes any Fixable defects in `prioritized-backlog.md`, and publishes the evaluated document directly to Confluence (without writing back to S3).
 
 ## What does it do?
 
 Accepts:
-- `generator_output` — the full AgentOutput from L1-planning-backlog-prioritizer
-- The same `features`, `dependency_graph`, and `value_scoring_inputs` the generator was given
+- `generator_output` — the full `AgentOutput` JSON from `L0-planning-backlog-prioritizer` (supplies `workflow_execution_id` and `input_summary.parameters.ProductName`)
+- Same Jira scope (`{{jira-epic-key}}` or `{{jira-feature-keys}}`)
+- Draft `<workflow_execution_id>/prioritized-backlog.md` from S3
+- Rubric (`evaluation.md`), best practices (`standards`), and template (`template.md`) from GitHub (`repo_name = "aava-skills"`, `branch = "main"`)
+- Optional `<ProductName>-impact-assessment` from Confluence (`space_key = "AAVAKB"`)
+- Optional `{{approver}}` and `{{confluence-space-key}}` (default `"647495681"`)
 
 Produces:
-- `verification_results[]` — one independently-recomputed entry per feature, comparing the generator's claim against this agent's own derivation
-- `fixes_applied[]` — any correction made, and whether it also required correcting the document
-- `guardrail_rechecks[]` — independent re-verification of the generator's own guardrail claims (never trusted at face value)
-- `verdict` — `approved` / `fixed_and_approved` / `rejected`, with faithfulness/hallucination/consistency/citation scores
-- A re-uploaded `prioritized-backlog.md` at the SAME artifact id and location, only if a fix touched the document
+- `AgentOutput` (`content.type = prioritized_backlog_evaluation`, `schema_version = 1.1`) with:
+  - `decision` (`approved | fixed_and_approved | escalate_to_hitl | not_evaluated`)
+  - `total_score` (0–100) and `checks[]` (`C-01`–`C-23`)
+  - `fixes_applied[]` (check ID, location, before → after)
+  - `escalation_reasons[]` and `recomputed_ranking[]`
+- Evaluated `prioritized-backlog.md` (with top `EVALUATION STATUS` callout, applied fixes, and closing `## Evaluator Record`) published directly to Confluence (`{{confluence-space-key}}`, no S3 writeback)
 
 ## How does it work?
 
-1. Retrieve the generator's items AND the full document from `generator_output.content.artifacts[0].storage.location` — items' distilled summaries aren't enough for full-content scoring.
-2. Independently recompute each feature's priority_score (WSJF/RICE) and dependency_unblocking_score from the original source data — never read the generator's numbers as ground truth.
-3. Check every blocks/blocked_by pair: a feature ranked above its own blocker with no documented trade-off is a blocker-severity finding.
-4. Re-verify any duplicate_flag via an independent `tool-L1-jira-fetch-issue` call, not by trusting the generator's stored flag.
-5. Re-run each guardrail the generator claims to have passed, independently.
-6. For every mismatch, record a fix; if the mismatched field also appears in the document, correct it there too and re-upload to the same location/id.
-7. Compute the verdict and report it — `rejected` only when a blocker-severity issue can't be confidently fixed (e.g. contradictory source data).
+1. Copies `<workflow_execution_id>` and `<ProductName>` from `generator_output` and generates a fresh `exec-<uuid>` (`<execution_id>`). (If `generator_output.status == "failed"`, returns `status: "failed"` and `decision: "not_evaluated"` without writing or publishing.)
+2. Reads `<workflow_execution_id>/prioritized-backlog.md` from S3.
+3. Fetches `evaluation`, `standards`, and `templates` folders from GitHub (`repo_name = "aava-skills"`, `branch = "main"`).
+4. Fetches the same Jira Epic/feature scope via `jira issue reader tool`, and optionally fetches `{ "title": "<ProductName>-impact-assessment", "space_key": "AAVAKB" }` via `confluence reader tool`.
+5. Independently recomputes `COD` scores (`BV + TC + RR`), Jira-only dependency edges, `unblocked_count`, `raw_score_rank`, `PR-01`–`PR-05` final ranks, adjustment counts, FR coverage, and advisory IA cross-checks.
+6. Evaluates every check (`C-01`–`C-23`) from `evaluation.md`, classifies failures as Fixable vs Not fixable, applies Fixable corrections cleanly while leaving `Status: Draft` and approval signatures blank, and determines `decision`.
+7. Prepends `> **EVALUATION STATUS · ...**`, appends `## Evaluator Record`, and publishes the evaluated document directly to Confluence unconditionally (including `escalate_to_hitl` runs for human review; never writes back to S3), recording only the tool-confirmed Confluence page location.
 
 ## Input
 
-- **Source:** agent output (`generator_output`) + direct input (the generator's original `features`, `dependency_graph`, `value_scoring_inputs`)
-- **Required:** all four of the above — recomputation is impossible without the original source data, not just the generator's claims
-- **Optional:** `adjacent_backlog_check` — re-verify duplicate_flag claims via Jira
+- **Source:** `generator_output` (JSON from `L0-planning-backlog-prioritizer`) + S3 (`prioritized-backlog.md`) + GitHub (`aava-skills@main`) + Jira + Confluence (`AAVAKB`, optional)
+- **Required:**
+  - `generator_output` (provides `workflow_execution_id` and `input_summary.parameters.ProductName`)
+  - `{{jira-epic-key}}` or `{{jira-feature-keys}}` (same scope as generator)
+- **Optional:**
+  - `{{approver}}`
+  - `{{confluence-space-key}}` (default `"647495681"`)
+- **Fixed configuration:**
+  - `scoring_method = "COD"` (hardcoded while `Job Size` in Jira is pending)
+  - GitHub Reader: `repo_name = "aava-skills"`, `branch = "main"`, `folder_location` = `agent-skills/L0-planning-backlog-prioritizer/evaluation`, `agent-skills/L0-planning-backlog-prioritizer/standards`, and `agent-skills/L0-planning-backlog-prioritizer/templates`
+  - Confluence Reader: `title = "<ProductName>-impact-assessment"`, `space_key = "AAVAKB"`
 
 ## Output
 
-- **Type:** `backlog_evaluation`
-- **Items:** `verification_results[]`, `fixes_applied[]`, `guardrail_rechecks[]`
-- **Verdict:** `final_decision` plus faithfulness/hallucination/consistency/citation scores
-- **Artifact:** re-uploaded `prioritized-backlog.md` (same id/location as the generator's), only if a fix touched the document
-- **Summary:** plain-text execution_summary covering what was verified, findings, guardrail rechecks, tools invoked, and the final verdict
+- **Type:** `prioritized_backlog_evaluation` (`schema_version = "1.1"`)
+- **Items:** `decision`, `total_score`, `checks[]`, `fixes_applied[]`, `escalation_reasons[]`, `recomputed_ranking[]`
+- **Artifacts:**
+  - Confluence: `<document H1>` in `{{confluence-space-key}}` (S3 is read-only for the evaluator; nothing is written back to S3)
+- **Summary:** plain-text `execution_summary` bullets covering decision/score, recomputation diffs, fixes, escalation actions, tools invoked, and errors
 
 ## Composition
 
-```
-agents/L1-planning-backlog-prioritizer-evaluator/
+```text
+agents/L0-planning-backlog-prioritizer-evaluator/
 ├── spec.yaml
-├── evaluation.md          # this agent's OWN meta-quality bar — NOT the generator's rubric
-├── output_schema.json
-├── README.md
-├── examples/
-│   ├── input-01-happy-path.json
-│   ├── output-01-happy-path.json
-│   ├── input-02-edge-case.json
-│   └── output-02-edge-case.json
-└── golden/v1.0.0/
-    ├── input-golden-01-happy-path.json
-    ├── golden-01-happy-path.json
-    ├── input-golden-02-edge-case.json
-    └── golden-02-edge-case.json
+└── README.md
 
-prompts/L1-planning-backlog-prioritizer-evaluator/
+prompts/L0-planning-backlog-prioritizer-evaluator/
 └── instructions.md
 ```
 
-Wired against: `agents/L1-planning-backlog-prioritizer/evaluation.md` (referenced as `context.knowledge_bases[0].ref`, the scoring source of truth this agent applies — never duplicated into its own prompt).
+Wired against: [agents/L0-planning-backlog-prioritizer/evaluation.md](../L0-planning-backlog-prioritizer/evaluation.md), [greenfield-sdlc-kbs/kb-L0-backlog-prioritizer-best-practices.md](../../greenfield-sdlc-kbs/kb-L0-backlog-prioritizer-best-practices.md), and [prompts/L0-planning-backlog-prioritizer/template.md](../../prompts/L0-planning-backlog-prioritizer/template.md) (fetched at runtime from GitHub `aava-skills@main`).
