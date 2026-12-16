@@ -76,12 +76,16 @@ the summary as `<product_name>-wireframes-<feature id>` and names the prototype 
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-ux-wireframe/
-├── spec.yaml · README.md
+agents/L0-ux-wireframe/
+├── spec.yaml
+├── README.md
 ├── prompt/
 │   └── instructions.md
-└── schemas/
-    └── output_schema.json
+├── schemas/
+│   └── output_schema.json
+└── templates/
+    ├── wireframes-tab-template.md
+    └── wireframes-template.md
 
 tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 

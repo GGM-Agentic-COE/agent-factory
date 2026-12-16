@@ -114,14 +114,20 @@ Roll the requirements into three to six macro feature pillars.
 
 If the pillars fit within one cohesive capability and collectively support the same business outcome, confirm one Epic.
 
-Step 3: Evaluate an Excessive Number of Pillars
+Step 3: Prohibit Requirement-Level Epics
 
-If more than six pillars remain after reasonable consolidation:
+Never create one Epic for each individual requirement.
 
-Keep one Epic if all pillars support the same business outcome and stakeholder group.
-Flag the Epic as potentially large during backlog grooming rather than splitting it artificially.
-Split into multiple Epics when the pillars support genuinely distinct business outcomes, initiatives, or stakeholder groups.
-Each resulting Epic must provide independently understandable business value.
+Epic count must reflect the number of distinct business initiatives or independently valuable outcomes, not:
+
+The number of requirements.
+The number of PRD sections.
+The number of macro feature pillars.
+The number of systems involved.
+The number of delivery teams.
+
+Cardinality Test: Could this cluster of requirements ship independently and provide meaningful value to a distinct stakeholder group if the remainder of the PRD were never delivered? If yes for two different clusters, create separate Epics. If no, retain them within one Epic.
+
 Step 4: Identify Bundled, Unrelated Initiatives
 
 If the Executive Summary combines unrelated initiatives, treat this as a PRD-scoping concern.
@@ -135,19 +141,6 @@ Apply every filtering, exclusion, acceptance, risk, and quality rule in this SOP
 Maintain traceability from every resulting Epic to the same source PRD.
 Record the scoping concern concisely in the User Value Statement or Summary context.
 Recommend that future revisions be separated into appropriately scoped PRDs.
-Step 5: Prohibit Requirement-Level Epics
-
-Never create one Epic for each individual requirement.
-
-Epic count must reflect the number of distinct business initiatives or independently valuable outcomes, not:
-
-The number of requirements.
-The number of PRD sections.
-The number of macro feature pillars.
-The number of systems involved.
-The number of delivery teams.
-
-Cardinality Test: Could this cluster of requirements ship independently and provide meaningful value to a distinct stakeholder group if the remainder of the PRD were never delivered? If yes for two different clusters, create separate Epics. If no, retain them within one Epic.
 
 2.6 Acceptance Criteria to Epic-Level Outcomes
 

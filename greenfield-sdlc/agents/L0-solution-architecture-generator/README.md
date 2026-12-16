@@ -200,11 +200,13 @@ evaluates it, corrects it and publishes it to Confluence as
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-solution-architecture-generator/
+agents/L0-solution-architecture-generator/
 ├── spec.yaml
-├── README.md                                   # this file
-└── prompt/
-    └── instructions.md                         # the prompt; EXPECTED OUTPUT defines the output
+├── README.md
+├── prompt/
+│   └── instructions.md
+└── templates/
+    └── solution-architecture-template.md
 
 aava-skills (branch main)
 ├── L0-solution-architect/templates/solution-architecture-template.md   # the Document Template, read at runtime

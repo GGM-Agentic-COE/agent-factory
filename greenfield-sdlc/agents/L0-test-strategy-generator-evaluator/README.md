@@ -33,8 +33,10 @@ Independently evaluate and safely correct the Programme Increment Test Strategy 
 ## Composition
 ```text
 agents/L0-test-strategy-generator-evaluator/
-├── README.md
 ├── spec.yaml
+├── README.md
+├── evaluation/
+│   └── evaluation.md
 └── prompt/
     └── instructions.md
 ```

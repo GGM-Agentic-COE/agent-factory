@@ -86,12 +86,15 @@ more input would overload the run.
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-user-journey-mapper/
-├── spec.yaml · README.md
+agents/L0-user-journey-mapper/
+├── spec.yaml
+├── README.md
 ├── prompt/
 │   └── instructions.md
-└── schemas/
-    └── output_schema.json
+├── schemas/
+│   └── output_schema.json
+└── templates/
+    └── user-journeys-template.md
 
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/   # PRD, epics, features, tasks used by the examples
 aava-skills (branch main)/L0-user-journey-mapper/

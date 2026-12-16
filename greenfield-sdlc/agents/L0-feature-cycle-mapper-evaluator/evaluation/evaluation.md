@@ -1,33 +1,35 @@
-# Evaluation — L0-feature-cycle-mapper
+# Evaluation — L0-feature-cycle-mapper-evaluator
+
+Meta-quality only: are this evaluator's findings genuine, its fixes correct and its decision sound.
+The rubric for the mapper itself lives in ../L0-feature-cycle-mapper/evaluation.md and is not repeated here.
 
 ## Quality Gates
-- [ ] `ProductName` (`{{ProductName}}`) and valid `workflow_execution_id` are present; output conforms to `AgentOutput` (`content.type = cycle_plan`, `schema_version = 3.1`)
-- [ ] No feature appears twice; no unassignable feature (`missing_effort`, `epic_not_ready`, left-out/unknown dependency, `> 2 × capacity`, or no remaining capacity) appears anywhere in `feature_assignments[]`
-- [ ] Every assigned feature starts in a cycle strictly later than the `end_cycle_id` of each of its dependencies
-- [ ] Summed effort per cycle (whole features + stories) never exceeds `cycle_capacity_effort`
-- [ ] No work assigned to `C-00`; `cycle_number` always matches `cycle_id`
-- [ ] Every feature with `effort > cycle_capacity_effort` has `is_split: true` and exactly Story A + Story B (efforts sum to the feature, Story B in a cycle strictly later than Story A; never Story A alone)
-- [ ] Every feature that fits one cycle has `is_split: false`, `stories: []`, and `end_cycle_id = cycle_id`
-- [ ] Story numbers are sequential across the PI (`US-001`, `US-002`, …) with no restarts or duplicates
-- [ ] `summary_table` has one row per non-split assignment and two rows (`A` and `B`) per split assignment, identical to `feature_assignments[]`, with a correct total row
-- [ ] `feature-cycle-plan.md` matches `template.md` structure with `Status: Draft`, blank approval signatures/dates, consistent Section 2–8 counts, and confirmed S3 upload under `<workflow_execution_id>`
+- [ ] Output validates against output_schema.json
+- [ ] Plan was re-derived from generator_input, not copied from generator_output
+- [ ] Every finding is reproducible: its expected value matches the re-derived plan or a named gate
+- [ ] No defect covered by the mapper rubric is missed (seeded-defect goldens catch 100%)
+- [ ] One quality_gates entry per gate in the mapper's evaluation.md, in the same order
+- [ ] corrected_output (when present) validates against the mapper's output_schema.json and passes every mapper gate
+- [ ] corrected_output equals the re-derived plan; values without findings are untouched
+- [ ] final_decision follows the decision rules; approved has zero findings; rejected has a gap with the action needed
+- [ ] No plan invented when the mapper's input was insufficient
 
 ## Scores (≥ threshold to pass)
 | Evaluator | ≥ | Checks |
-|---|---|---|
-| Faithfulness | 0.90 | Every assignment traces to the prioritized backlog and the configured PI cycles (`pi_cycles = 16`) |
-| Hallucination | ≤ 0.10 | No invented effort values, dependencies, MVP scope, or story scope |
-| Consistency | 0.90 | `feature_assignments[]`, `stories[]`, `summary_table`, `feature-cycle-plan.md`, and `execution_summary` agree |
-| Relevance | 0.85 | Each feature's cycle and stories are clear enough to commit |
-| Reasoning quality | 0.80 | Each `summary` (`<= 150` chars) states why the feature landed in its cycle(s) |
-| Citation completeness | 0.95 | Every assignment cites its source row in Confluence `<ProductName>-prioritised-backlog` |
+|-----------|---|--------|
+| Finding precision | 0.95 | Findings that are genuine defects |
+| Finding recall | 0.95 | Real defects that were found |
+| Fix correctness | 0.95 | Fixes that produce the re-derived value |
+| Decision accuracy | 1.00 | Decision matches findings and post-fix scores |
+| Severity calibration | 0.85 | Severity matches the prompt's blocker/major/minor rules |
+| Citation completeness | 0.95 | Findings cite location and rule |
 
 ## Reflection Checklist
-- [ ] Rank order respected; nothing pulled forward to fill spare capacity
-- [ ] Missing effort (`Job Size` pending), unknown dependency IDs, and features larger than two cycles raise a gap and appear in Section 6
-- [ ] Gaps carry a concrete question for the Release Train Engineer, Product Owner, or Engineering Lead
-- [ ] `summary` fields `<= 150` characters
-- [ ] No leftover `{placeholder}` text; IDs (`US-`, `GAP-`, `CD-`) sequential
+- [ ] Each finding has concrete expected and actual values
+- [ ] Before and after scores both reported; after equals before when nothing was fixed
+- [ ] summary_table in corrected_output re-rendered from corrected assignments
+- [ ] No reliance on the mapper's execution_summary or self-check claims
+- [ ] IDs (FND-, QG-, GAP-) sequential; no placeholder text
 
 ## Reflection Process
-1. Generate → 2. Check all items above → 3. Fix silently → 4. Confirm S3 write → 5. Deliver final JSON only
+1. Generate → 2. Check all items above → 3. Fix silently → 4. Deliver final only

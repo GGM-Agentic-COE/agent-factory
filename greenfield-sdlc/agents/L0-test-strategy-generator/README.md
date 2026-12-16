@@ -32,8 +32,10 @@ Establish the Programme Increment (PI) architecture-level testing strategy (`tes
 ## Composition
 ```text
 agents/L0-test-strategy-generator/
-├── README.md
 ├── spec.yaml
-└── prompt/
-    └── instructions.md
+├── README.md
+├── prompt/
+│   └── instructions.md
+└── templates/
+    └── L0-test-strategy-generator-template.md
 ```

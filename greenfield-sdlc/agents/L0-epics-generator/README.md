@@ -35,5 +35,6 @@ agents/L0-epics-generator/
 ├── prompt/
 │   └── instructions.md
 └── standards/
-    └── kb-L0-epics-best-practices.md
+    ├── kb-L0-epics-best-practices.md
+    └── product.value-scoring.md
 ```
