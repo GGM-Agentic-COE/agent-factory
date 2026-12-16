@@ -46,8 +46,6 @@ Everything else is derived: the effort ceiling is 16 hours unless the request te
 agents/L0-tasks-decomposer/
 ├── spec.yaml
 ├── README.md
-├── evaluation/
-│   └── evaluation.md
 └── prompt/
     └── instructions.md
 ```

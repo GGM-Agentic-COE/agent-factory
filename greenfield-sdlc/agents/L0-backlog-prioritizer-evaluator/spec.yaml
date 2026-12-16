@@ -87,7 +87,7 @@ context:
     - tool-L0-confluence-writer   # publishes the evaluated document directly to space_key = {{confluence-space-key}} unconditionally (including escalate_to_hitl)
 
 quality:
-  evaluation_ref: "../L0-backlog-prioritizer/evaluation/evaluation.md"   # shared generator rubric (fetched at runtime from GitHub)
+  evaluation_ref: "evaluation/evaluation.md"   # this agent's own quality bar; the generator rubric is fetched at runtime from GitHub
   min_score: 60                                                     # 0-100 rubric scale in evaluation.md (total_score < 60 triggers escalate_to_hitl)
   hallucination_check: true
   consistency_check: true

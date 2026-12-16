@@ -66,4 +66,4 @@ agents/L0-backlog-prioritizer-evaluator/
     └── instructions.md
 ```
 
-Wired against: [agents/L0-backlog-prioritizer/evaluation/evaluation.md](../L0-backlog-prioritizer/evaluation/evaluation.md), [greenfield-sdlc-kbs/kb-L0-backlog-prioritizer-best-practices.md](../../greenfield-sdlc-kbs/kb-L0-backlog-prioritizer-best-practices.md), and [agents/L0-backlog-prioritizer/templates/template.md](../L0-backlog-prioritizer/templates/template.md) (fetched at runtime from GitHub `aava-skills@main`).
+Wired against: [agents/L0-backlog-prioritizer-evaluator/evaluation/evaluation.md](evaluation/evaluation.md), [agents/L0-backlog-prioritizer/standards/kb-L0-backlog-prioritizer-best-practices.md](../L0-backlog-prioritizer/standards/kb-L0-backlog-prioritizer-best-practices.md), and [agents/L0-backlog-prioritizer/templates/template.md](../L0-backlog-prioritizer/templates/template.md) (fetched at runtime from GitHub `aava-skills@main`).

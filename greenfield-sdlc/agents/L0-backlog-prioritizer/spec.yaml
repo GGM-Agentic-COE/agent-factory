@@ -81,7 +81,7 @@ context:
     - tool-L0-s3-writer           # writes prioritized-backlog.md to folder_name = <workflow_execution_id>
 
 quality:
-  evaluation_ref: "evaluation/evaluation.md"
+  evaluation_ref: "../L0-backlog-prioritizer-evaluator/evaluation/evaluation.md"
   min_score: 60                   # 0-100 rubric scale in evaluation.md (total_score < 60 triggers escalate_to_hitl)
   hallucination_check: true
   consistency_check: true

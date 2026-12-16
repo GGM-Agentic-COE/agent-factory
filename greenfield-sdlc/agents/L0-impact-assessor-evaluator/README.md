@@ -52,6 +52,8 @@ GitHub (evaluation rubric)     ──┘
 agents/L0-impact-assessor-evaluator/
 ├── spec.yaml
 ├── README.md
+├── evaluation/
+│   └── evaluation.md
 └── prompt/
     └── instructions.md
 ```

@@ -32,8 +32,10 @@ Independently evaluate drafted test scenarios (`test_scenarios.json`) produced b
 ## Composition
 ```text
 agents/L0-test-scenario-writer-evaluator/
-├── README.md
 ├── spec.yaml
+├── README.md
+├── evaluation/
+│   └── evaluation.md
 └── prompt/
     └── instructions.md
 ```

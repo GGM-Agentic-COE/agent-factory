@@ -71,7 +71,7 @@ context:
     - tool-L0-s3-writer           # writes feature-cycle-plan.md to folder_name = <workflow_execution_id>; never publishes to Confluence
 
 quality:
-  evaluation_ref: "evaluation/evaluation.md"
+  evaluation_ref: "../L0-feature-cycle-mapper-evaluator/evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

@@ -75,7 +75,7 @@ context:
   - tool-L0-jira-reader
   - tool-L0-s3-writer
 quality:
-  evaluation_ref: evaluation/evaluation.md
+  evaluation_ref: ../L0-test-case-writer-evaluator/evaluation/evaluation.md
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

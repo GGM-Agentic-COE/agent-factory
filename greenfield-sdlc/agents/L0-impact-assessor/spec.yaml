@@ -63,7 +63,7 @@ context:
       usage: "Write <ProductName>-impact-assessment.md to folder_name=<workflow_execution_id>."
 
 quality:
-  evaluation_ref: "evaluation/evaluation.md"
+  evaluation_ref: "../L0-impact-assessor-evaluator/evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

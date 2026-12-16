@@ -128,6 +128,8 @@ so the coverage audit reads the same sweep list.
 agents/L0-regulatory-feasibility-checker-evaluator/
 ├── spec.yaml
 ├── README.md
+├── evaluation/
+│   └── evaluation.md
 └── prompt/
     └── instructions.md
 ```

@@ -240,8 +240,6 @@ Attached KBs, both also attached to the evaluator:
 agents/L0-regulatory-feasibility-checker/
 ├── spec.yaml
 ├── README.md
-├── evaluation/
-│   └── evaluation.md
 ├── examples/
 │   ├── input-01-typical.json
 │   ├── input-02-novel-question.json

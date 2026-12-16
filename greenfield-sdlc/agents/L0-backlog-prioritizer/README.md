@@ -55,8 +55,6 @@ Produces:
 agents/L0-backlog-prioritizer/
 ├── spec.yaml
 ├── README.md
-├── evaluation/
-│   └── evaluation.md
 ├── prompt/
 │   └── instructions.md
 ├── standards/

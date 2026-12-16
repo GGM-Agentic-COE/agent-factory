@@ -33,10 +33,8 @@ Produce a baseline suite of requirement-grounded test scenarios (`test_scenarios
 ## Composition
 ```text
 agents/L0-test-scenario-writer/
-├── README.md
 ├── spec.yaml
-├── evaluation/
-│   └── evaluation.md
+├── README.md
 ├── prompt/
 │   └── instructions.md
 └── standards/

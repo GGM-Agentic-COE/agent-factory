@@ -34,10 +34,8 @@ Generate a grounded, traceable suite of atomic positive and negative test cases 
 ## Composition
 ```text
 agents/L0-test-case-writer/
-├── README.md
 ├── spec.yaml
-├── evaluation/
-│   └── evaluation.md
+├── README.md
 ├── prompt/
 │   └── instructions.md
 └── standards/

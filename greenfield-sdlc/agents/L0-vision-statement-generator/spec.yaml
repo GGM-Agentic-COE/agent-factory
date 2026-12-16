@@ -61,7 +61,7 @@ context:
     - tool-L0-s3-writer              # writes vision.md to the S3 run folder — the evaluator reads it from there
 
 quality:
-  evaluation_ref: "evaluation/evaluation.md"
+  evaluation_ref: "../L0-vision-statement-generator-evaluator/evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true
