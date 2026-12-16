@@ -14,9 +14,11 @@ purpose:
     Practices KB, and evaluation.md across gates QG-01 through QG-10, apply permitted
     deterministic fixes with S3 overwrite, and issue an evaluation verdict without
     changing test_representation.
-  input: generator_output from L0-testing-case-writer, test-case.json and per-Feature
-    .feature artifacts (S3), Jira Scenarios and contextual Features (Jira), Test Strategy
-    (Confluence), and evaluation.md rubric plus Best Practices KB (GitHub).
+  input: generator_output from L0-testing-case-writer (with workflow_execution_id,
+    ProductName, and feature_issue_keys), test-case.json and per-Feature .feature
+    artifacts (S3), Jira Scenarios and contextual Features (Jira), Test Strategy (<ProductName>-test-strategy
+    from Confluence {{confluence-space-key}}), and evaluation.md rubric plus Best
+    Practices KB (GitHub aava-skills@main).
   output: AgentOutput content.type=test_case_evaluation containing source_verification,
     quality_gates (QG-01 to QG-10), initial and final scores, findings, artifact_updates,
     final_decision, and corrected_generator_output.
@@ -45,17 +47,9 @@ contract:
       generator_output:
         type: object
         description: Complete AgentOutput JSON from L0-testing-case-writer containing
-          workflow_execution_id, input_summary.feature_issue_keys, and content.artifacts.
-      test_case_evaluation_rubric_github_folder_name_string_true:
-        type: string
-        description: GitHub folder location containing evaluation.md.
-      test_case_evaluation_rubric_github_repository_name_string_true:
-        type: string
-        description: GitHub repository containing evaluation.md.
-      test_case_evaluation_rubric_github_branch_name_string_true:
-        type: string
-        description: GitHub branch containing evaluation.md.
-      ira-test-scenario-issueId-list:
+          workflow_execution_id, input_summary.ProductName, input_summary.feature_issue_keys,
+          and content.artifacts.
+      jira-test-scenario-issueId-list:
         type: array
         description: List of Jira Test Scenario issue keys (sole basis for test case
           generation).
@@ -63,18 +57,10 @@ contract:
         type: array
         description: List of Jira Feature issue keys (supporting context and per-Feature
           file grouping only).
-      confluence-test-strategy-page-id:
+      confluence-space-key:
         type: string
-        description: Confluence page ID of the Test Strategy document.
-      test_case_best_practices_github_folder_name_string_true:
-        type: string
-        description: GitHub folder location of the Test Case Best Practices KB.
-      test_case_best_practices_github_repository_name_string_true:
-        type: string
-        description: GitHub repository containing the Test Case Best Practices KB.
-      test_case_best_practices_github_branch_name_string_true:
-        type: string
-        description: GitHub branch containing the Test Case Best Practices KB.
+        description: Confluence space key containing the <ProductName>-test-strategy
+          document.
     optional_parameters: {}
   output:
     type: test_case_evaluation
@@ -90,7 +76,7 @@ context:
   - ref: ../L0-testing-case-writer/evaluation.md
   - kb-test-case-authoring-standards.md
   tools:
-  - tool-L0-confluence-reader
+  - tool-L0-confluence-reader-using-page-title
   - tool-L0-github-reader-using-PAT
   - tool-L0-jira-reader
   - tool-L0-s3-reader

@@ -10,9 +10,11 @@ metadata:
 purpose:
   description: Produce a baseline suite of requirement-grounded test scenarios (test_scenarios.json)
     covering every observable Acceptance Criterion across valid Epic-scoped Jira
-    Features and assigning each scenario the lowest appropriate testing level.
-  input: Source Epic and valid child Features (Jira), Test Strategy document (Confluence),
-    and Test Scenario Writer Best Practices KB (GitHub).
+    Stories and assigning each scenario the lowest appropriate testing level.
+  input: ProductName ({{ProductName}} or upstream output), Source Epic and valid child
+    Stories (Jira), Test Strategy document (<ProductName>-test-strategy from Confluence
+    {{confluence-space-key}}), and Test Scenario Writer Best Practices KB (GitHub
+    aava-skills@main:L0-testing-scenario-writer/standards).
   output: AgentOutput content.type=test_scenarios (agent_id=L0-test-scenario-writer)
     referencing test_scenarios.json in S3 storage.
   business_value: Establishes an independent, requirement-grounded behavioural test
@@ -21,7 +23,7 @@ purpose:
 prompt:
   ref: prompts/L0-testing-scenario-writer/instructions.md
   version: 1.6.0
-  description: Extract valid Jira Features and Acceptance Criteria under the source
+  description: Extract valid Jira Stories and Acceptance Criteria under the source
     Epic, apply Test Strategy functional acceptance levels and TP-04 with the GitHub
     best-practices KB, and write test_scenarios.json to S3.
 contract:
@@ -35,29 +37,19 @@ contract:
       enabled: false
       formats: []
     required_parameters:
-      workflow_execution_id:
+      ProductName:
         type: string
-        description: Inherited workflow execution ID (wf-<uuid>) from the previous
-          agent's JSON output; used as the S3 folder_name.
+        description: Product name supplied at runtime ({{ProductName}}) or copied from
+          upstream agent output; used for Confluence title (<ProductName>-test-strategy)
+          and input_summary.ProductName.
       EpicSourceIssueId:
         type: string
-        description: Jira key of the source Epic whose valid child Features and Acceptance
+        description: Jira key of the source Epic whose valid child Stories and Acceptance
           Criteria are processed.
-      confluence-test-strategy-page-id:
+      confluence-space-key:
         type: string
-        description: Confluence page ID of the Test Strategy document.
-      github-test-scenario-best-practices-folder-location:
-        type: string
-        description: GitHub folder location of the Test Scenario Writer Best Practices
-          KB.
-      github-test-scenario-best-practices-repo:
-        type: string
-        description: GitHub repository containing the Test Scenario Writer Best Practices
-          KB.
-      github-test-scenario-best-practices-branch:
-        type: string
-        description: GitHub branch containing the Test Scenario Writer Best Practices
-          KB.
+        description: Confluence space key containing the <ProductName>-test-strategy
+          document.
     optional_parameters: {}
   output:
     type: test_scenarios
@@ -69,7 +61,7 @@ context:
   knowledge_bases: 
   - kb-L0-testing-scenario-best-practices.md
   tools:
-  - tool-L0-confluence-reader
+  - tool-L0-confluence-reader-using-page-title
   - tool-L0-github-reader-using-PAT
   - tool-L0-jira-reader
   - tool-L0-s3-writer
