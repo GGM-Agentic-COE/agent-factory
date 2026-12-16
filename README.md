@@ -1,26 +1,16 @@
-# Agent Factory - Ascendion
+# Agentic SDLC
 
-Repository for the AAVA agentic SDLC: agent specs, prompts, evaluation criteria, standards and templates (`greenfield-sdlc/agents/`), SDLC workflows (`greenfield-sdlc/workflows/`), and integration tools (`tools/`).
+Repository for the AAVA agentic SDLC: agent specs, prompts, evaluation criteria, standards and templates (`agents/`), and integration tools (`tools/`).
 
 ## Layout
 
 ```text
-.
-├── greenfield-sdlc/
-│   ├── agents/                # 43 agents, one folder each (spec.yaml, README.md, prompt/, evaluation/, standards/, templates/, ...)
-│   ├── workflows/             # L1-WF-greenfield-idea-to-pr.yaml (end-to-end SDLC workflow) + L0-WF-* sub-workflows
-│   ├── agent-quality-gates/   # gr-L1-* quality-gate guardrails
-│   ├── greenfield-sdlc-kbs/   # shared domain- and use-case-specific knowledge bases
-│   ├── example-artifacts/     # example use-case artifacts
-│   └── prompts/               # [ARCHIVED] prompts only; live prompts are in each agent's prompt/ folder
-├── tools/                     # 24 Python integration tools (azure blob, confluence, github, jira, s3)
-├── guardrails/                # gr-L1/L2/L3 guardrails
-├── skills/                    # authoring skills and standards
-├── presentations/             # catalog and SDLC HTML presentations
-└── [ARCHIVED]/                # old agents, prompts and knowledge bases
+aava-skills/
+├── agents/       # 43 agents, one folder each (spec.yaml, README.md, prompt/, evaluation/, standards/, templates/, ...)
+└── tools/        # 19 Python integration tools (confluence, github, jira, s3)
 ```
 
-## `greenfield-sdlc/agents/`
+## `agents/`
 
 Most agents come in generator + `-evaluator` pairs: the generator produces an artifact, and the evaluator checks, fixes recoverable gaps, and approves or rejects it. Three standalone agents (`L0-jira-epic-uploader`, `L0-jira-task-uploader`, `L0-testing-case-xray-publisher`) push approved artifacts to Jira and Xray.
 
@@ -32,9 +22,8 @@ Each agent folder follows the same structure. A subfolder exists only when the a
 - `agents/<name>/standards/` — Best-practice and standards knowledge bases
 - `agents/<name>/templates/` — Document templates the agent fills
 - `agents/<name>/schemas/`, `examples/`, `golden/` — Output schemas, worked examples and golden test sets, where present
-- `workflows/L1-WF-greenfield-idea-to-pr.yaml` — End-to-end SDLC workflow with quality gates and human approvals
 
-| Phase | Agents (`greenfield-sdlc/agents/`) |
+| Phase | Agents (`agents/`) |
 | --- | --- |
 | Vision | `L0-idea-intake` (+ `-evaluator`), `L0-regulatory-feasibility-checker` (+ `-evaluator`), `L0-vision-statement-generator` (+ `-evaluator`) |
 | Requirements | `L0-requirements-elicitor` (+ `-evaluator`), `L0-nfr-classifier` (+ `-evaluator`), `L0-prd-composer` (+ `-evaluator`) |
@@ -45,14 +34,11 @@ Each agent folder follows the same structure. A subfolder exists only when the a
 
 ## `tools/`
 
-24 CrewAI `BaseTool` Python tools across Azure Blob Storage, Confluence, GitHub, Jira/Xray, and Amazon S3. Each tool folder contains `<tool>.py`, `<tool>-spec.yaml`, and `<tool>-README.md`. GitHub tools are grouped under `github/using-app/` and `github/using-PAT/`.
+19 CrewAI `BaseTool` Python tools across Confluence, GitHub, Jira/Xray, and Amazon S3. Each tool folder contains `<tool>.py`, `<tool>-spec.yaml`, and `<tool>-README.md`
 
 
 | Platform | Tool | Purpose |
 | --- | --- | --- |
-| Azure Blob | `tool-L0-azure-blob-reader` | Read all files under a folder prefix |
-| | `tool-L0-azure-blob-files-reader` | Read specific named files under a folder prefix |
-| | `tool-L0-azure-blob-writer` | Write a text file to a folder prefix |
 | Confluence | `tool-L0-confluence-reader` | Read a page by numeric ID as Markdown |
 | | `tool-L0-confluence-reader-using-page-title` | Read a page by space key and exact title |
 | | `tool-L0-confluence-writer` | Create or append to a page from Markdown |
@@ -61,8 +47,6 @@ Each agent folder follows the same structure. A subfolder exists only when the a
 | GitHub | `tool-L0-github-reader-using-app` | Read files in a branch folder via GitHub App |
 | | `tool-L0-github-writer-using-app` | Create/reuse a branch and commit files via GitHub App |
 | | `tool-L0-github-pr-creator` | Open a pull request via GitHub App |
-| | `tool-L0-github-reader-using-PAT` | Read files in a branch folder via Personal Access Token |
-| | `tool-L0-github-writer-using-PAT` | Create/reuse a branch and commit files via Personal Access Token |
 | Jira & Xray | `tool-L0-jira-reader` | Fetch issues and nested child items |
 | | `tool-L0-jira-linked-issue-reader` | Fetch issues, child trees, custom fields, and linked issues |
 | | `tool-L0-jira-writer` | Create issues with logical ID links |
