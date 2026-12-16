@@ -63,7 +63,7 @@ INSTRUCTIONS:
 12. Fixes grounded gaps in both the PRD markdown and `items` so they never
     diverge; escalates anything needing new scope judgment
 13. On approved or fixed_and_approved, publishes the corrected PRD once with
-    `tool-L0-confluence-writer` (title `{product_name}-prd.md`); never
+    `tool-L0-confluence-writer` (title `{product_name}-prd`); never
     publishes on escalate_to_hitl
 
 ## Input
@@ -91,7 +91,7 @@ INSTRUCTIONS:
   `risks[]`, `open_questions[]`
 - **Evaluation:** `scores`, `overall_score`, `pass`, `findings[]`,
   `fixes_applied[]`, `final_decision`
-- **Artifacts:** `{product_name}-prd.md` with `storage.provider: confluence`,
+- **Artifacts:** `{product_name}-prd` with `storage.provider: confluence`,
   the page location (or null when not published) and `source_blob`
   `<workflow_execution_id>/{product_name}-prd.md`
 - **Summary:** overall score and decision, zero-drop results, release-tag /

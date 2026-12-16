@@ -1,12 +1,13 @@
-# L0-solution-architect
+# L0-solution-architecture-generator
 
 > **Status: built (Cycle 0 invocation).** This folder holds only
 > `spec.yaml` and this README; the prompt is
-> `prompts/L0-solution-architect/instructions.md`, and its EXPECTED OUTPUT
+> `prompts/L0-solution-architecture-generator/instructions.md`, and its EXPECTED OUTPUT
 > section defines the output (there is no separate `output_schema.json`).
-> The rubric (`evaluation.md`) and the reference example live only in the
-> `agentic-sdlc-knowledge-bases` repo, under
-> `3. design-and-architecture/solution-architecture/`. **Read "Relationship to the three viewpoint architects" before wiring
+> The Document Template and the rubric (`evaluation.md`) are read from
+> GitHub at fixed locations in `aava-skills` (branch `main`):
+> `L0-solution-architect/templates` and `L0-solution-architect/evaluation`.
+> **Read "Relationship to the three viewpoint architects" before wiring
 > this into a workflow.**
 
 ## Purpose
@@ -20,8 +21,7 @@ does.
 The document follows a fixed twelve-section shape (overview, drivers,
 application, data, integration, flows, platform, security, traceability,
 open items, decisions, glossary), written in an architect's voice with
-Mermaid figures. The reference rendering is `examples/artifacts/solution-architecture.md`
-in the `agentic-sdlc-knowledge-bases` repo.
+Mermaid figures.
 
 | Part | Sections | What it decides | Read by |
 |---|---|---|---|
@@ -115,21 +115,50 @@ agents superseded.** Their prompts hold good detailed guidance (the
 templates in `DAT-/INT-/PLT-template.md` at the repo root) that could later
 seed a split-by-viewpoint mode if the file outgrows a single read.
 
+## Inputs
+
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `product_name` | Yes | The product name as the other agents used it in Confluence titles, e.g. `HarvestLink` | Finding the target and PRD pages by title; the S3 folder `<product_name>/<workflow_execution_id>` |
+| `confluence_space_key` | Yes | The Confluence space holding the target and PRD pages, e.g. `AAVAKB` | Every Confluence read, with the page title |
+| `target_architecture_output` | No | The target architect's JSON output or the pasted document | Route 1 for the target; skips the Confluence read |
+| `prd_output` | No | The PRD agent's JSON output or the pasted document | Route 1 for the PRD; skips the Confluence read |
+
+Not inputs:
+- **Confluence pages:** read by title: `<product_name>-target-architecture` and `<product_name>-prd`.
+- **Document Template:** read from GitHub at a fixed location, `aava-skills`, branch `main`, `L0-solution-architect/templates`.
+- **KBs:** the three are attached in AAVA, not passed as input.
+- **Cloud:** always the enterprise architecture KB's group default.
+- **S3 folder:** derived from `product_name` and the workflow id.
+- **Draft target:** always a dry run, not an error.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L0-confluence-reader-using-page-title` | At most 4 (2 pages, one retry each) | Reads `<product_name>-target-architecture` and `<product_name>-prd` by `page_title` and `space_key`, only when not passed or uploaded |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads `solution-architecture-template.md` from `aava-skills` / `main` / `L0-solution-architect/templates` |
+| `tool-L1-s3-writer` | At most 2 | Saves `solution-architecture.md` to `<product_name>/<workflow_execution_id>/` |
+| `KnowledgeRAGTool` | Only for a section the excerpts lack; one retry | Searches the attached KBs. AAVA adds it when a KB is attached, and also supplies KB sections as excerpts, which the agent uses first |
+
+Attached KBs: `kb-L0-enterprise-architecture` (needs the approved platform catalogue, EA11), `kb-L0-enterprise-security` (needs the residency standard ES9 and the encryption standard ES10) and `kb-L0-food-domain-api-patterns`.
+
 ## What it reads
 
 | Input | Source | Required? | Why |
 |---|---|---|---|
-| `target-architecture.md` | Direct input, upload, or Confluence page (`target_architecture_page_id`) | **Yes**, approved (status **Approved**, Enterprise Architect row signed) | Every entity, interaction (R-nn), registered read model, demand, QA, constraint, control and open item (OI-nn), and the resolved principles (Section 3). The older layout (front matter, APP-2.3 E-nn edges, § 4.2 bands) is still read |
-| `prd.md` | Direct input, upload, or Confluence page (`prd_page_id`) | No | NFRs the target didn't carry (recovery objectives, per-entity retention); never overrides a target budget |
-| `kb-L0-enterprise-architecture` v1.2.0+ | Confluence page (`enterprise_architecture_kb_page_id`) | Must (unreadable → `REFERENCE_UNAVAILABLE`) | **EA11 approved platform catalogue and regions**; BP8 lifecycle rule; PRIN-08; EA2/EA3/EA4/EA6/EA9/EA10 estate rules and mandates |
-| `kb-L0-enterprise-security` | Confluence page (`enterprise_security_kb_page_id`) | Must (unreadable → `REFERENCE_UNAVAILABLE`) | ES1, ES3, ES4, ES5, ES9, ES10 |
-| `kb-L0-food-domain-api-patterns` | Confluence page (`domain_api_patterns_kb_page_id`) | Should; swap per domain (unreadable → degraded run) | FD4 sync table and degraded modes, FD5 versioning, FD7 consumer declarations, FD8 signals |
-| Document Template `solution-architecture-template.md` | GitHub (`template_repo`, `template_branch`, `template_folder`) — in agentic-sdlc-knowledge-bases at `3. design-and-architecture/solution-architecture/templates` | Must (unreadable → `REFERENCE_UNAVAILABLE`) | **Headings, tables, callouts and every cell's fill rule.** Not embedded in the prompt; edit it in the repo |
-| Reference example `solution-architecture.md` | GitHub (`example_repo`, `example_branch`, `example_folder`) | No — leave the three empty to skip it; unreadable means the run proceeds on the template alone | **Voice and density only**: a document written by a real solution architect. Never a source of facts, ids, numbers or technology |
+| `target-architecture.md` | Direct input, upload, or the Confluence page `<product_name>-target-architecture` | **Yes**, approved (status **Approved**, Enterprise Architect row signed) | Every entity, interaction (R-nn), registered read model, demand, QA, constraint, control and open item (OI-nn), and the resolved principles (Section 3). The older layout (front matter, APP-2.3 E-nn edges, § 4.2 bands) is still read |
+| `prd.md` | Direct input, upload, or the Confluence page `<product_name>-prd` | No | NFRs the target didn't carry (recovery objectives, per-entity retention); never overrides a target budget |
+| `kb-L0-enterprise-architecture` v1.2.0+ | Knowledge base attached in AAVA | Must (not attached → `REFERENCE_UNAVAILABLE`) | **EA11 approved platform catalogue and regions**; BP8 lifecycle rule; PRIN-08; EA2/EA3/EA4/EA6/EA9/EA10 estate rules and mandates |
+| `kb-L0-enterprise-security` | Knowledge base attached in AAVA | Must (not attached → `REFERENCE_UNAVAILABLE`) | ES1, ES3, ES4, ES5, ES9, ES10 |
+| `kb-L0-food-domain-api-patterns` | Knowledge base attached in AAVA | Should; swap per domain (not attached → degraded run) | FD4 sync table and degraded modes, FD5 versioning, FD7 consumer declarations, FD8 signals |
+| Document Template `solution-architecture-template.md` | GitHub, fixed location: `aava-skills`, `main`, `L0-solution-architect/templates` | Must (unreadable → `REFERENCE_UNAVAILABLE`) | **Headings, tables, callouts and every cell's fill rule.** Not embedded in the prompt; edit it in the repo |
 
-The three KBs are read every run with `tool-L0-confluence-reader`, one call
-per page id; they are not attached at runtime. The agent tells them apart by
-content, not page title, and the evaluator reads the same three pages.
+The inputs are `product_name` and `confluence_space_key` (plus the optional
+direct outputs); every Confluence page is read by title in that space. The
+three KBs are the knowledge bases attached to the agent in AAVA, never page
+ids; the agent tells them apart by content, and the evaluator has the same
+three attached. The template location is fixed in the prompt.
 
 **Not inputs:** `binding-principles.json` (the approved target already
 carries the resolved principles and deviations) and a per-run platform
@@ -141,18 +170,19 @@ present: (1) **direct input** (`target_architecture_output` / `prd_output`,
 an upstream JSON output or pasted text); (2) **uploaded file** (`.md`,
 `.json`, or a Confluence `.html`/`.xml` export), identified by file name or,
 if renamed, by its content; (3) **Confluence page**, fetched only when the
-input did not arrive by 1 or 2. No page id is required when the target is
-passed or uploaded. `items.document_control` records the route
+input did not arrive by 1 or 2, by title: `<product_name>-target-architecture`
+and `<product_name>-prd`. `items.document_control` records the route
 (`target_source`, `prd_source`); the document itself carries no front
 matter.
 
-**Confluence specifics.** `tool-L0-confluence-reader` takes a `page_id`
-only (no base URL) and returns storage-format XHTML, not markdown. The
+**Confluence specifics.** `tool-L0-confluence-reader-using-page-title` finds each page by its exact title in the `confluence_space_key`
+space and returns storage-format
+XHTML, not markdown. The
 prompt tells the agent to read headings and tables and match section ids in
 their text. A copy supplied directly (`target_architecture_output`) or
 uploaded takes precedence and skips the target call.
 
-**Output.** The full document is saved to S3 with `tool-L0-s3-writer`
+**Output.** The full document is saved to S3 with `tool-L1-s3-writer`
 (one call: `folder_name = <Product>/<workflow_execution_id>`, the run
 folder, `file_name = solution-architecture.md`). The folder is never an
 input: the evaluator takes it from `artifacts[0].storage`, and the final JSON carries the S3 location in
@@ -163,24 +193,23 @@ output is split over two model turns (document ~20k tokens, then items
 attached, or the save fails after one
 retry, the full document is returned in `artifacts[0].content` instead
 (`write_mode: not_saved | failed`), never as a file path.
-`L0-solution-architect-evaluator` reads it from S3 (or from the JSON),
+`L0-solution-architecture-generator-evaluator` reads it from S3 (or from the JSON),
 evaluates it, corrects it and publishes it to Confluence as
 `<product>-solution-architecture`.
 
 ## Composition
 
 ```
-greenfield-sdlc/agents/L0-solution-architect/
+greenfield-sdlc/agents/L0-solution-architecture-generator/
 ├── spec.yaml
 └── README.md                                   # this file
 
-greenfield-sdlc/prompts/L0-solution-architect/
+greenfield-sdlc/prompts/L0-solution-architecture-generator/
 └── instructions.md                             # the prompt; EXPECTED OUTPUT defines the output
 
-agentic-sdlc-knowledge-bases/3. design-and-architecture/solution-architecture/
-├── L0-solution-architecture/evaluation.md      # the rubric, read at runtime
-├── templates/solution-architecture-template.md # the Document Template, read at runtime
-└── examples/artifacts/solution-architecture.md # the reference example
+aava-skills (branch main)
+├── L0-solution-architect/templates/solution-architecture-template.md   # the Document Template, read at runtime
+└── L0-solution-architect/evaluation/evaluation.md                      # the rubric, read by the evaluator
 ```
 
 ## Open items
@@ -197,16 +226,15 @@ agentic-sdlc-knowledge-bases/3. design-and-architecture/solution-architecture/
    edits named sections; it is a separate build.
 4. **Not wired into `L1-WF-greenfield-idea-to-pr.yaml`.** It belongs at
    Cycle 0, after roadmap planning: this agent, then
-   `L0-solution-architect-evaluator` (which publishes to Confluence),
+   `L0-solution-architecture-generator-evaluator` (which publishes to Confluence),
    then the Solution Architect and Platform Lead HITL gates, then
-   `L0-arch-baseline-generator`. The workflow must pass the target page id
-   (unless the target is uploaded), the three KB page ids, the S3 folder
-   (none: the run folder comes from `workflow_execution_id`), the rubric repo,
-   branch and folder, and the Confluence space key. Page ids only, no base
-   URL.
+   `L0-arch-baseline-generator`. The workflow passes only `product_name`
+   and `confluence_space_key` (the same values to both agents); the KBs are attached in AAVA,
+   GitHub locations are fixed, and the S3 run folder comes from
+   `workflow_execution_id`.
 9. **The target architect still writes to blob** and still reads
-   `binding-principles.json`. Its output needs to reach Confluence for this
-   agent's page-id input to work; until then, upload the target.
+   `binding-principles.json`. Its output needs to reach Confluence as
+   `<product_name>-target-architecture`; until then, upload the target.
 5. **Baseline generator inputs.** It currently requires four separate
    outputs. Pointing it at this agent means accepting one
    `solution_architecture_output` in place of the data, integration and
@@ -215,7 +243,10 @@ agentic-sdlc-knowledge-bases/3. design-and-architecture/solution-architecture/
    built.** The check script used on the example (entity, edge, demand,
    constraint and PEND cross-references against the target) could seed the
    conformance guardrail's mechanical half.
-7. **Rubric location.** The rubric exists only in
-   `agentic-sdlc-knowledge-bases`; edit it there.
-8. **No examples or golden set in this repo.** They were removed; the
-   reference example is in the knowledge-bases repo.
+7. **Rubric and template location.** Both live in `aava-skills` (branch
+   `main`), at `L0-solution-architect/evaluation` and
+   `L0-solution-architect/templates`; edit them there.
+8. **No examples or golden set.** The reference-example input was removed:
+   the agent writes from the template and its writing rules alone.
+10. **Tool names.** The tools above are the names attached in AAVA;
+   `spec.yaml` still lists the older names.

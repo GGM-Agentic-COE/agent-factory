@@ -5,7 +5,7 @@ patterns that recur in this domain specifically: who the participants are,
 what a trade event means, which flows genuinely cannot be asynchronous, and
 what regulatory traceability does to contract versioning.
 
-This is the SWAPPABLE half of L0-solution-architect. The agent is
+This is the SWAPPABLE half of L0-solution-architecture-generator. The agent is
 domain-agnostic; this KB is what makes its output domain-aware. Deploying
 the framework against a different domain replaces this file with that
 domain's KB and changes nothing in the agent.

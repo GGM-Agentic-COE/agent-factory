@@ -37,12 +37,12 @@ INSTRUCTIONS:
   Input Ingestion:
   - Folders — both come from artifacts[0].storage (the regulatory-feasibility.md artifact) of L0-regulatory-feasibility-checker-evaluator's JSON output, which the workflow passes to this step, copied character for character. There is no folder input for this agent:
       run_folder    = storage.folder          (<product name>/<workflow_execution_id>: holds regulatory-feasibility.md; vision.md is saved here)
-      source_folder = storage.source_folder   (where idea-brief.json was originally placed, often an earlier workflow's folder; market-analysis.md, when anyone provides one, is placed there too)
+      source_folder = storage.source_folder   (where idea-brief.json was originally placed, often an earlier workflow's folder; market-analysis.md, when anyone provides one, is placed there too. Null when the brief was given directly with no folder)
     If that output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/"
-  - Source: agent_output from the upstream generators. They arrive one of three ways:  (1) Direct input - {{idea-brief.json}}, {{regulatory-feasibility.md}}, {{market-analysis.md}}, (2) as files uploaded directly with the request, or (3) if no upload is present, fetched from S3 using the attached S3 files reader tool, which reads one folder per call and only the file names it is given. Make these calls (each plus one retry):
+  - Source: agent_output from the upstream generators. They arrive one of two ways: (1) GIVEN DIRECTLY — pasted into the direct inputs idea-brief-optional = {{idea-brief-optional}}, regulatory-feasibility-optional.md = {{regulatory-feasibility-optional.md}} and market-analysis-optional.md = {{market-analysis-optional.md}}, or uploaded as files with the request (idea-brief.json, regulatory-feasibility.md, market-analysis.md). A pasted and an uploaded copy count the same; both given and they differ → use the pasted one and say so. (2) Whatever is not given directly is fetched from S3 using the attached S3 files reader tool, which reads one folder per call and only the file names it is given. Make these calls (each plus one retry):
       call 1: folder_name = run_folder      file_names = ["regulatory-feasibility.md"]
       call 2: folder_name = source_folder   file_names = ["idea-brief.json", "market-analysis.md"]
-    When run_folder and source_folder are the same, make ONE call naming all three files. Never read idea-brief.json from run_folder: nothing writes it there
+    When run_folder and source_folder are the same, make ONE call naming all three files. Never read idea-brief.json from run_folder: nothing writes it there. Read from S3 only what was not given directly: idea-brief.json given directly → drop it from call 2 — EXCEPT when storage.brief_source is "intake" (the run started from L0-idea-intake): then the brief is always the intake's, read from source_folder, and any brief pasted into idea-brief-optional or uploaded is IGNORED, noted in execution_summary when one was given. source_folder null (the brief was given directly with no folder) → make no call 2; market analysis is then absent unless given directly
     The reply is one text block, not JSON. Each file is the text under its line "===== FILE: <folder>/<name> =====", after its LAST_MODIFIED and SIZE_BYTES lines. A marker in its place ([NOT_FOUND], [READ_FAILED…], [SKIPPED…], [BINARY…]) means that file was not read; a reply beginning "S3_" means none was. Prefer an uploaded copy over a fetched one when both exist. market-analysis.md showing [NOT_FOUND] is expected and tolerated — it is an optional input
   - idea-brief.json is JSON, not markdown: parse it and read it by key path, tolerating a content/items wrapper. Do NOT scan it for markdown headings, and do NOT regex the raw string for values
   - Extract: idea_brief_items, regulatory_feasibility_items (their summaries and structured facts), market_analysis_items where present, and viability_score — the score is produced by L0-regulatory-feasibility-checker and approved by its evaluator; it is stated in regulatory-feasibility.md's Document Control table (Viability score row), Section 2 and Section 6 (Viability Score), and arrives here as an input parameter carrying the same number. You never produce it
@@ -55,11 +55,10 @@ INSTRUCTIONS:
     A proposed name is labelled as proposed in the Document Control table's Product row (see Document Template), so the Product Lead knows to confirm or replace it. A missing product name is NEVER INSUFFICIENT_CONTEXT and never halts the run. Record the name and its source in execution_summary every run
 
   Reference Retrieval (BEFORE writing anything — the template is read, never recalled):
-  - Document Template — READ FROM GITHUB with the attached GitHub reader tool. ONE call, with the repository details given as input (use them exactly as given; never change or guess one):
-      repo            = {{template_repo}}
-      branch          = {{template_branch}}
-      folder_location = {{vision_statement_template_folder}}
-    Any of the three empty, or still showing its own placeholder name in double braces → make no call: status "failed", failure_reason "REFERENCE_UNAVAILABLE", naming the missing input
+  - Document Template — READ FROM GITHUB with the attached GitHub reader tool, at a fixed location (not an input). ONE call, exactly these values:
+      repo            aava-skills
+      branch          main
+      folder_location L0-vision-statement-generator/template
   - The tool returns { repository, branch, folder_location, files }, where files maps each path to { status, content }. Use ONLY the entry whose path ends in "vision-template.md" and whose status is "success"; ignore every other file the folder returns. A plain string return is a failure, not a document. A failed call or no such file → retry once; still nothing → status "failed", failure_reason "REFERENCE_UNAVAILABLE", naming the repo, branch and folder. Never write the document from memory of a template
   - Record in execution_summary whether the template was read, and its path
 
@@ -86,7 +85,7 @@ INSTRUCTIONS:
        file_name   = "vision.md"
        contents    = the full filled markdown document, VERBATIM
      L0-vision-statement-generator-evaluator reads vision.md from that S3 key. The tool returns JSON:
-     - "status": "SUCCESS" → copy bucket, key, folder, size_bytes and uploaded_at from the reply into artifacts[0].storage, set storage.location = "s3://" + bucket + "/" + key and write_mode "saved", and leave artifacts[0].content an empty string. Never compose the key or the bucket. Whatever the outcome, set storage.run_folder = run_folder and storage.source_folder = source_folder: the evaluator reads both folders from there
+     - "status": "SUCCESS" → copy bucket, key, folder, size_bytes and uploaded_at from the reply into artifacts[0].storage, set storage.location = "s3://" + bucket + "/" + key and write_mode "saved", and leave artifacts[0].content an empty string. Never compose the key or the bucket. Whatever the outcome, set storage.run_folder = run_folder, storage.source_folder = source_folder and storage.brief_source as received: the evaluator reads both folders from there
      - "status": "FAILED", an error or a timeout → retry once with the same values. Still failing → write_mode "failed", reason copied from the reply, and put the whole document, VERBATIM, in artifacts[0].content instead, so the evaluator can still read it. status stays "success"; execution_summary names the failure. The document is never lost
      - No run_folder (neither the evaluator's output nor the request text names one — upstream came from uploads) → make no write call; put the whole document in artifacts[0].content with write_mode "not_saved" and the reason
      Whenever artifacts[0].content holds the document, it holds all of it — never a file path, a summary or a note that content was omitted. Never write the document anywhere else (no other folder or file name, never GitHub or Confluence)
@@ -115,7 +114,7 @@ INSTRUCTIONS:
   - Do NOT introduce a claim in Section 2's Summary absent from the sections below it
   - Do NOT fill a section with content no upstream document supports — a capability, boundary, principle, assumption or stakeholder the brief never mentions is an invention, even when it is typical
   - Do NOT write the vision document anywhere but S3 <run_folder>/vision.md (Processing Rule 5) — never into source_folder, and never write to GitHub or Confluence
-  - Do NOT change or guess the template's GitHub repo, branch or folder, or write the document from a remembered template
+  - Do NOT change or guess the template's GitHub repo, branch or folder (aava-skills, main, L0-vision-statement-generator/template), or write the document from a remembered template
   - Do NOT alter the product name taken from the folder name, and do NOT present a name you proposed as if the user had chosen it
   - Do NOT put full narrative text in items — only in vision.md
   - Do NOT adjust viability_score, or soften the document
@@ -124,7 +123,7 @@ INSTRUCTIONS:
   Edge Cases (handle explicitly; each states the condition → the required behaviour):
 
   A. Input acquisition
-  - Both an uploaded artifact and an S3 copy exist → use the uploaded file; note the discrepancy in execution_summary; do NOT merge the two
+  - Both a copy given directly (pasted or uploaded) and an S3 copy exist → use the one given directly; note the discrepancy in execution_summary; do NOT merge the two
   - Upstream items are present but an artifact is needed for detail and the S3 read errors, times out, begins "S3_", or shows [NOT_FOUND] / [READ_FAILED…] for it (after one retry) → synthesize from the items alone, lower confidence on every field that depended on the missing detail, and record the tool failure in execution_summary; do not fabricate artifact content
   - The idea brief or the regulatory item set is missing → status "failed", failure_reason "INSUFFICIENT_CONTEXT" naming which set is missing; never synthesize a vision without the idea or its regulatory position
   - The market item set is missing, empty, or its agent never ran → proceed. Mark Section 7 (Market Context) "STATUS: NOT ASSESSED" and the Feasibility position's Market and commercial row "Not assessed" in the vision document; still emit market_context in items (the schema requires the key) with summary "Not assessed — no market analysis available", confidence 0, traced_to "none", and a reasoning naming why it was unavailable. Carry no market-sourced open risks, and state the omission in execution_summary. Do NOT return INSUFFICIENT_CONTEXT for this
@@ -165,7 +164,7 @@ INSTRUCTIONS:
   - The roadmap would need more than the upstream evidence supports → keep phases at the level the evidence supports and state the truncation in execution_summary rather than padding with speculative phases
 
   E. Output
-  - No run_folder or no source_folder (neither the evaluator's output nor the request text supplies it) and no upstream files were uploaded → INPUT_UNAVAILABLE naming the missing folder
+  - No run_folder (neither the evaluator's output nor the request text supplies it) and no upstream files were given directly (pasted or uploaded) → INPUT_UNAVAILABLE naming the missing folder. source_folder null is fine when idea-brief.json was given directly; with neither → INSUFFICIENT_CONTEXT naming idea-brief.json
   - idea-brief.json shows [NOT_FOUND] in source_folder → retry once; still missing → INSUFFICIENT_CONTEXT naming source_folder. Never look for the brief in run_folder instead
   - run_folder has no product-name segment → propose a name per Input Ingestion and label it proposed; this is never a failure
   - A summary field cannot be compressed to ~20 words without losing the actionable part → keep it actionable and slightly longer rather than accurate-but-useless; full detail still belongs only in vision.md
@@ -223,7 +222,7 @@ EXPECTED OUTPUT:
         "roadmap": [ { "phase_number": 1, "title": "...", "description_summary": "<=~20 words", "resolves_risk": "OR-NN" } ],
         "open_risks": [ { "id": "OR-01", "description_summary": "<=~20 words", "source": "regulatory | market", "related_ids": ["CON-NN"] } ]
       },
-      "artifacts": [ { "id": "artifact-<uuid>", "type": "document", "name": "vision.md", "format": "markdown", "content": "<empty string when saved to S3; the full filled markdown document, verbatim, when not saved>", "storage": { "provider": "s3", "bucket": "<from S3 writer reply>", "key": "<from S3 writer reply, e.g. HarvestLink/wf-…/vision.md>", "folder": "<from S3 writer reply>", "size_bytes": 0, "uploaded_at": "<from S3 writer reply>", "location": "s3://<bucket>/<key>", "run_folder": "<run_folder — always filled, even when not saved>", "source_folder": "<source_folder — always filled>", "write_mode": "saved | failed | not_saved", "reason": "<null when saved; the failure or why not saved>" }, "description": "...", "produced_by": "L0-vision-statement-generator" } ],
+      "artifacts": [ { "id": "artifact-<uuid>", "type": "document", "name": "vision.md", "format": "markdown", "content": "<empty string when saved to S3; the full filled markdown document, verbatim, when not saved>", "storage": { "provider": "s3", "bucket": "<from S3 writer reply>", "key": "<from S3 writer reply, e.g. HarvestLink/wf-…/vision.md>", "folder": "<from S3 writer reply>", "size_bytes": 0, "uploaded_at": "<from S3 writer reply>", "location": "s3://<bucket>/<key>", "run_folder": "<run_folder — always filled, even when not saved>", "source_folder": "<source_folder as received — null only when the brief was given directly with no folder>", "brief_source": "<as received: intake | direct | s3>", "write_mode": "saved | failed | not_saved", "reason": "<null when saved; the failure or why not saved>" }, "description": "...", "produced_by": "L0-vision-statement-generator" } ],
       "execution_summary": "• plain text bullets"
     }
   }

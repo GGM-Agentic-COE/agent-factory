@@ -50,15 +50,15 @@ Accepts the original input and draft output from
    two calls, or one when the folders match. There is no folder input — the
    brief is **JSON**, parsed by key path, not scanned as markdown. A correction is written back to the same S3 key with
    `tool-L0-s3-writer`
-3. Reads both regulatory KBs from **Confluence** with `tool-L0-confluence-reader`
-   — `page_id = 518422550` and `page_id = 519012353`, fixed in the prompt, the same pages the
-   generator reads — to sanity-check citations and re-run the category sweep.
-   Because both agents read the same location, the audit and the sweep cannot
-   diverge. Anchors are matched as headings in the returned XHTML
+3. Reads both regulatory KBs, from the excerpts AAVA supplies (a search only for a missing section), `kb-L0-regulatory-frameworks-index-ind` and
+   `kb-L0-domain-regulatory-ind`, **attached in AAVA**: the same two the
+   generator has attached, to sanity-check citations and re-run the category sweep.
+   Because both agents use the same KBs, the audit and the sweep cannot
+   diverge. Anchors are matched as headings
 4. Reads the scoring rubric (`evaluation.md`) from GitHub with
    `tool-L0-github-reader-using-app` — one call, fixed in the prompt: repo
-   `agentic-sdlc-knowledge-bases`, branch `main`, folder
-   `planning/vision-regulatory-feasiblity/L0-regulatory-feasibility-checker`.
+   `aava-skills`, branch `main`, folder
+   `L0-regulatory-feasibility-checker/evaluation`.
    No examples are read. An unreadable rubric, or no KB carrying `#coverage-categories`, fails with
    `REFERENCE_UNAVAILABLE`. Corrections still go back to S3, never
    to the repository or Confluence
@@ -75,11 +75,37 @@ Accepts the original input and draft output from
    Document Control table, Section 2 and the Viability Score section; escalates anything
    requiring a mitigation this evaluator can't independently justify
 
-## Input
+## Inputs
 
-- **Source:** agent_output from `L0-regulatory-feasibility-checker`
-- **Required:** `original_input`, `generator_output` (constraints,
-  overall_status, categories_not_applicable, viability, open_items)
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `idea-brief-optional` | No | Same as the checker's: the brief pasted, or `idea-brief.json` uploaded (counts the same) | The brief to audit against, when it is not read from S3. Ignored when the checker's `brief_source` is `intake` |
+| `confluence-space-key` | Yes | The space key, e.g. `AAVAKB`; never a page id | Publishing the review page, only when `final_decision` is `escalate_to_hitl` |
+
+Passed by the workflow:
+- **`original_input`, `generator_output`:** the checker's input and JSON output: constraints, overall status,
+  categories not applicable, viability, open items, and `artifacts[0].storage` (`folder`, `source_folder`,
+  `brief_source`).
+- **`workflow_execution_id`:** copied from the checker's output, never created.
+
+Not inputs:
+- **The document:** `regulatory-feasibility.md`, from the run folder in the checker's `artifacts[0].storage.folder`.
+- **The brief:** from `source_folder`, unless it was pasted or uploaded and the run did not start from the intake.
+- **Rubric:** read from a fixed location, `aava-skills`, branch `main`, `L0-regulatory-feasibility-checker/evaluation`.
+- **KBs:** the same two as the checker's, attached in AAVA.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L1-s3-files-reader` | At most 4 | Reads `regulatory-feasibility.md` from the run folder, and `idea-brief.json` from the source folder when it was not given directly. One call when the two folders are the same |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads the rubric `evaluation.md` from `aava-skills` / `main` / `L0-regulatory-feasibility-checker/evaluation` |
+| `tool-L1-s3-writer` | At most 2 | Re-saves `regulatory-feasibility.md` to the same key, only when a fix changed its text |
+| `tool-L1-confluence-writer` | At most 2 | Publishes `<idea title> - Regulatory Feasibility - Need Review`, only on escalation. An existing page with that title gets the content **appended** |
+| `KnowledgeRAGTool` | Only for a section the excerpts lack; one retry | Searches the attached KBs. The excerpts AAVA supplies count as KB content |
+
+Attached KBs: `kb-L0-regulatory-frameworks-index-ind` and `kb-L0-domain-regulatory-ind`, the same two as the checker's,
+so the coverage audit reads the same sweep list.
 
 ## Output
 

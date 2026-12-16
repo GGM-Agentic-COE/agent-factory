@@ -1,67 +1,53 @@
-# L1-inception-task-generator
+# L0-inception-task-generator
 
 ## Purpose
 
-A prioritized or decomposed feature is still too coarse to hand to an engineer — it needs to become concrete, estimable, assignable work units. This agent takes each feature and breaks it into typed tasks (frontend, backend, QA, infra, data, design, devops, documentation), each sized under an effort ceiling and linked by dependency where one task's output gates another.
+A Feature is still too coarse to hand to an engineer. This agent reads an Epic from Jira, finds the Features under it, and breaks each one into typed tasks (frontend, backend, qa, infra, data, design, devops, documentation). Each task is sized under an effort ceiling and linked by dependency where one task's output gates another. The result is saved to S3.
 
 ## What does it do?
 
-Accepts:
-- A feature set (id, name, description)
-- Optional per-feature acceptance criteria for sharper scoping
-- An optional effort ceiling and set of task types to consider
+1. Reads the Epic and its children from Jira with `tool-L0-jira-reader`.
+2. Keeps only children with real Feature content (Feature ID, parent Epic, description or Acceptance Criteria). Being a child is not enough.
+3. For each Feature, infers the task types it needs, drafts tasks, estimates effort and splits any task over the ceiling (16 hours).
+4. Links tasks: QA after implementation, frontend after the backend contract it uses, provisioning before its users, cross-Feature links from Jira.
+5. Runs a self-check, then saves `task-breakdown.md` and `tasks.json` to `<product>/<workflow_execution_id>` in S3 with `tool-L0-s3-writer`.
+6. Returns the tasks, gaps and both S3 locations in `artifacts[].storage`.
 
-Produces:
-- A task list, each tied to its parent feature, typed, estimated, and dependency-linked (structured items)
-- A rendered `task-breakdown.md` document with the full per-task detail and rationale
-- A gap list for any feature too vague to decompose
+This agent starts the run: it generates a new `workflow_execution_id`.
 
-## How does it work?
+## Inputs
 
-1. Ingest features and (if available) acceptance criteria; reject unknown feature id references.
-2. For each feature, infer which task types are genuinely needed — never force a full spread of every type onto every feature.
-3. Draft tasks, estimate effort_hours, and split any task that would exceed max_task_effort_hours.
-4. Derive task-level dependencies (e.g. QA blocked by implementation; frontend blocked by the backend contract it consumes; cross-feature links inherited from the feature dependency graph, when supplied).
-5. Optionally cross-check task titles against an adjacent Jira backlog for duplicates.
-6. Render task-breakdown.md.
-7. Run a basic self-check (completeness, ID validity, effort-ceiling compliance) before delivery.
+| Input | Placeholder | Required | Description |
+|-------|-------------|----------|-------------|
+| Epic key | `{{epic_key}}` | ✓ | Jira key of the Epic, e.g. `HL-12`. Only the first key is used. |
 
-## Input
+Everything else is derived: the effort ceiling is 16 hours unless the request text states another number; the S3 folder is `<product>/<workflow_execution_id>`, where `<product>` is the product named in the Epic, or else the Jira project key.
 
-- **Source:** agent output (features.json) + optional agent output or direct input (acceptance criteria)
-- **Required:** `features` — feature list from L1-design-feature-decomposer
-- **Optional:** `acceptance_criteria` — from L1-design-story-generator, sharpens task scoping
-- **Optional:** `task_types` — which categories to consider (default: frontend, backend, qa, infra, data, design)
-- **Optional:** `max_task_effort_hours` — split ceiling (default: 16)
-- **Optional:** `adjacent_backlog_check` — cross-check against Jira via tool-L1-jira-fetch-issue
+## Tools
+
+| AAVA tool | Calls | Purpose |
+|-----------|-------|---------|
+| `tool-L0-jira-reader` | 1 (retry 1) | Reads the Epic and its children, `{"keys": ["<epic_key>"], "maxDepth": 2}` |
+| `tool-L0-s3-writer` | 2 (retry 1 each) | Saves `task-breakdown.md` and `tasks.json` to `<product>/<workflow_execution_id>` |
 
 ## Output
 
 - **Type:** `task_breakdown`
-- **Items:** `tasks[]` (id, feature_id, type, effort, dependency links, distilled summary, citation) and `gaps[]` (undecomposable features)
-- **Artifact:** `task-breakdown.md` — the full per-feature task table and rationale
-- **Metadata:** confidence and citation on every task
-- **Summary:** plain-text execution_summary covering counts, split/scoping decisions, KBs/guardrails/tools used, and gaps
+- **Items:** `tasks[]` (task_id, feature_key, type, effort, blocks/blocked_by, summary, confidence, citation) and `gaps[]`
+- **Artifacts in S3:**
+  - `task-breakdown.md`: per-Feature task tables and task detail
+  - `tasks.json`: the tasks and gaps, for the evaluator and the Jira writer step
+- **Status:** `success`, `partial` (an S3 save failed) or `failed` (`INSUFFICIENT_CONTEXT`: no valid Epic key or no valid Feature; `SOURCE_UNAVAILABLE`: Jira read failed)
+- **Summary:** plain-text `execution_summary`
 
 ## Composition
 
 ```
-agents/L1-inception-task-generator/
+agents/L0-inception-task-generator/
 ├── spec.yaml
 ├── evaluation.md
-├── output_schema.json
-├── README.md
-├── examples/
-│   ├── input-01-happy-path.json
-│   ├── output-01-happy-path.json
-│   ├── input-02-edge-case.json
-│   └── output-02-edge-case.json
-└── golden/v1.0.0/
-    ├── input-golden-01-happy-path.json
-    ├── golden-01-happy-path.json
-    ├── input-golden-02-edge-case.json
-    └── golden-02-edge-case.json
+└── README.md
 
-prompts/L1-inception-task-generator/
+prompts/L0-inception-task-generator/
 └── instructions.md
 ```

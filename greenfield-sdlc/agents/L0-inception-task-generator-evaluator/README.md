@@ -1,68 +1,61 @@
-# L1-inception-task-generator-evaluator
+# L0-inception-task-generator-evaluator
 
 ## Purpose
 
-The generator's own self-check is a light, mechanical pass — complete? no placeholders? IDs valid? It never re-derives whether a task type was actually justified, whether an oversized task should have been split differently, or whether a feature quietly fell through the cracks. This agent is the paired evaluator (S6 pattern): it takes the SAME source data the generator received and independently re-judges every task's type, effort, and dependencies, confirms every feature is covered, and fixes what's wrong — in both the structured items and the `task-breakdown.md` document itself when the document is wrong.
+The task generator's self-check is light: complete, no placeholders, ids valid. This evaluator does the deeper check against Jira itself: was each Feature real, each task type justified, each oversized task split, each dependency right. It fixes what is wrong in the generator's files in S3 and returns a verdict.
 
 ## What does it do?
 
-Accepts:
-- `generator_output` — the full AgentOutput from L1-inception-task-generator
-- The same `features`, `acceptance_criteria`, and `max_task_effort_hours` the generator was given
+1. Takes the run folder (`<product>/<workflow_execution_id>`) and ids from the generator's output.
+2. Reads `tasks.json` and `task-breakdown.md` from that folder with `tool-L0-s3-files-reader`.
+3. Re-reads the Epic and its children with `tool-L0-jira-reader` and decides on its own which children are valid Features.
+4. Checks every task: valid Feature, justified type, effort within 16 hours (or the run's ceiling), correct two-way dependencies, citation that resolves in Jira, and in scope.
+5. Checks every valid Feature is covered by tasks or a legitimate gap, and that the two files agree.
+6. Applies every fix to both files, saves `task-evaluation.md` to the folder, and saves corrected `tasks.json` and `task-breakdown.md` over the originals when anything changed.
+7. Returns `approved`, `fixed_and_approved` or `rejected` with scores.
 
-Produces:
-- `verification_results[]` — one independently-rejudged entry per task, checking task_type_justified, effort_within_ceiling, and dependency_correct against source data and the KB
-- `feature_coverage[]` — one entry per input feature, catching any feature silently missing from both tasks and gaps
-- `fixes_applied[]` — any correction made, and whether it also required correcting the document (including inserting a new task and renumbering ids, for a missed split)
-- `guardrail_rechecks[]` — independent re-verification of the generator's own guardrail claims (never trusted at face value)
-- `verdict` — `approved` / `fixed_and_approved` / `rejected`, with faithfulness/hallucination/consistency/citation scores
-- A re-uploaded `task-breakdown.md` at the SAME artifact id and location, only if a fix touched the document
+It copies the generator's `workflow_execution_id`; it never makes a new one.
 
-## How does it work?
+## Inputs
 
-1. Retrieve the generator's items AND the full document from `generator_output.content.artifacts[0].storage.location` — items' distilled summaries aren't enough for full-content scoring.
-2. Independently apply `kb-L1-task-decomposition-best-practices`' selection rule, split-ceiling procedure, and dependency-inference patterns to each task — never read the generator's type/effort/dependency choices as ground truth.
-3. Check every input feature has at least one task, or a gap that holds up against the KB's "when a feature can't be decomposed" criteria — a feature with neither is always a blocker.
-4. Re-verify any duplicate_flag via an independent `tool-L1-jira-fetch-issue` call, not by trusting the generator's stored flag.
-5. Re-run each guardrail the generator claims to have passed, independently.
-6. For every mismatch or omission, record a fix — including inserting a missed split's second task and renumbering later task ids in the same feature. If the mismatched field also appears in the document, correct it there too and re-upload to the same location/id.
-7. Compute the verdict and report it — `rejected` only when a blocker-severity issue can't be confidently fixed (e.g. contradictory source data).
+| Input | Placeholder | Required | Description |
+|-------|-------------|----------|-------------|
+| Generator output | none (passed by the workflow) | ✓ | The task generator's AgentOutput. Run on its own, paste the JSON or just the S3 folder, e.g. `HarvestLink/wf-…`, in the request. |
+| Rubric repo | `{{rubric_repo}}` | ✓ | GitHub repository holding the rubric, e.g. `Schreiber-Foods/aava-skills`. |
+| Rubric branch | `{{rubric_branch}}` | ✓ | Branch to read, e.g. `main`. |
+| Rubric folder | `{{rubric_folder}}` | ✓ | Folder holding the rubric file (name ending in `evaluation.md`), e.g. `L0-inception-task-generator/evaluation`. |
 
-## Input
+Everything else is derived: the run folder from the generator's `artifacts[].storage.folder`, the Epic key and effort ceiling from `tasks.json`. If any rubric input is empty or the file can't be read, the run fails with `REFERENCE_UNAVAILABLE`.
 
-- **Source:** agent output (`generator_output`) + direct input (the generator's original `features`, `acceptance_criteria`, `max_task_effort_hours`)
-- **Required:** `generator_output`, `features` — recomputation is impossible without the original source data, not just the generator's claims
-- **Optional:** `acceptance_criteria`, `max_task_effort_hours`, `adjacent_backlog_check` — re-verify duplicate_flag claims via Jira
+## Tools
+
+| AAVA tool | Calls | Purpose |
+|-----------|-------|---------|
+| `tool-L0-s3-files-reader` | 1 (retry 1) | Reads `tasks.json` and `task-breakdown.md` from the run folder |
+| `tool-L0-github-reader-using-app` | 1 (retry 1) | Reads the rubric (`evaluation.md`) from the rubric repo, branch and folder |
+| `tool-L0-jira-reader` | 1 (retry 1) | Re-reads the Epic and its children, `{"keys": ["<epic_key>"], "maxDepth": 2}` |
+| `tool-L0-s3-writer` | 1 to 3 (retry 1 each) | Saves `task-evaluation.md`; saves corrected `tasks.json` and `task-breakdown.md` only when fixed |
+
+## Rubric
+
+Nothing is attached on AAVA. The rubric is read from GitHub: the file ending in `evaluation.md` in the given repo, branch and folder. It is a copy of this folder's `evaluation.md`; edit both together.
 
 ## Output
 
 - **Type:** `task_breakdown_evaluation`
-- **Items:** `verification_results[]`, `feature_coverage[]`, `fixes_applied[]`, `guardrail_rechecks[]`
-- **Verdict:** `final_decision` plus faithfulness/hallucination/consistency/citation scores
-- **Artifact:** re-uploaded `task-breakdown.md` (same id/location as the generator's), only if a fix touched the document
-- **Summary:** plain-text execution_summary covering what was verified, findings, guardrail rechecks, tools invoked, and the final verdict
+- **Items:** `verification_results[]`, `feature_coverage[]`, `children_skipped[]`, `file_consistency`, `fixes_applied[]`
+- **Verdict:** `final_decision` with overall, faithfulness, hallucination, consistency and citation scores
+- **Artifacts in S3 (same run folder):** `task-evaluation.md` always; corrected `tasks.json` and `task-breakdown.md` when fixed
+- **Status:** `success`, `partial` (report not saved) or `failed` (`INSUFFICIENT_CONTEXT`, `SOURCE_UNAVAILABLE`, `UPSTREAM_FAILED`, `REFERENCE_UNAVAILABLE`)
 
 ## Composition
 
 ```
-agents/L1-inception-task-generator-evaluator/
+agents/L0-inception-task-generator-evaluator/
 ├── spec.yaml
-├── evaluation.md          # this agent's OWN meta-quality bar — NOT the generator's rubric
-├── output_schema.json
-├── README.md
-├── examples/
-│   ├── input-01-happy-path.json
-│   ├── output-01-happy-path.json
-│   ├── input-02-edge-case.json
-│   └── output-02-edge-case.json
-└── golden/v1.0.0/
-    ├── input-golden-01-happy-path.json
-    ├── golden-01-happy-path.json
-    ├── input-golden-02-edge-case.json
-    └── golden-02-edge-case.json
+├── evaluation.md      # this agent's own quality bar; copied to the rubric folder on GitHub
+└── README.md
 
-prompts/L1-inception-task-generator-evaluator/
+prompts/L0-inception-task-generator-evaluator/
 └── instructions.md
 ```
-
-Wired against: `agents/L1-inception-task-generator/evaluation.md` (referenced as `context.knowledge_bases[0].ref`, the quality rubric this agent applies — never duplicated into its own prompt) and `kb-L1-task-decomposition-best-practices` (the same taxonomy/split/dependency rules the generator uses, re-applied independently).

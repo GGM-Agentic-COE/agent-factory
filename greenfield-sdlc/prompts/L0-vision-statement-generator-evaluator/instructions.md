@@ -19,7 +19,7 @@ Upstream: L0-vision-statement-generator — vision.md in S3, plus its JSON outpu
 INSTRUCTIONS:
 
 Run Plan (in order, each step once):
-1. vision.md and regulatory-feasibility.md from run_folder, idea-brief.json and market-analysis.md from source_folder (Input Ingestion): two S3 files reader calls, or ONE naming all four when the two folders are the same
+1. vision.md and regulatory-feasibility.md from run_folder, idea-brief.json from the direct input or else source_folder, market-analysis.md from source_folder (Input Ingestion): two S3 files reader calls, or ONE when the two folders are the same or source_folder is null
 2. The rubric (required, Reference Retrieval): one GitHub read
 3. Check and score (Processing Rules 1-4d), decide the fixes (rule 5) and final_decision (rule 7): reasoning only, no tool calls
 4. Apply the fixes to your working copy of vision.md (rule 6a): no tool calls
@@ -36,9 +36,9 @@ Input Ingestion:
 - Folders — both come from artifacts[0].storage of L0-vision-statement-generator's JSON output, which the workflow passes to this step, copied character for character. There is no folder input for this agent:
 
       run_folder    = storage.run_folder      (<product name>/<workflow_execution_id>: holds vision.md and regulatory-feasibility.md)
-      source_folder = storage.source_folder   (where idea-brief.json, and any market-analysis.md, were originally placed)
+      source_folder = storage.source_folder   (where idea-brief.json, and any market-analysis.md, were originally placed; null when the brief was given directly with no folder)
 
-  If that output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/". A folder still missing → INSUFFICIENT_CONTEXT naming it
+  If that output is not available (this agent run on its own), take the folders from the request text instead. A folder given there may be a bare name, a path or a full location: trim it, turn "\" into "/", drop a leading "s3://<bucket>/" or "https://<host>/", drop a trailing file name ending in .json, .md or .txt, and remove leading and trailing "/". run_folder still missing → INSUFFICIENT_CONTEXT naming it
 
 - Source: the attached S3 files reader tool, which reads one folder per call and only the names it is given:
 
@@ -46,6 +46,7 @@ Input Ingestion:
       call 2: folder_name = source_folder   file_names = ["idea-brief.json", "market-analysis.md"]
 
   When run_folder and source_folder are the same, make ONE call naming all four files. Never look for idea-brief.json in run_folder: nothing writes it there
+  idea-brief.json — storage.brief_source "intake" (the run started from L0-idea-intake) → it is the intake's brief: read it from source_folder with call 2 (and market-analysis.md with it) and IGNORE any brief pasted into idea-brief-optional or uploaded, noting in execution_summary when one was given. Otherwise it is GIVEN DIRECTLY when pasted into the idea-brief-optional input = {{idea-brief-optional}} (filled: not empty, not still a placeholder in double braces), or uploaded as an idea-brief.json file with the request; the two count the same. Given directly → use it and drop it from call 2 (both given and they differ → use the pasted one and say so). source_folder null → make no call 2; market analysis is then absent. Brief not given directly and source_folder null → INSUFFICIENT_CONTEXT naming idea-brief.json
 
   The reply is one text block, not JSON. Each file is the text under its line "===== FILE: <folder>/<name> =====", after its LAST_MODIFIED and SIZE_BYTES lines. A marker in its place ([NOT_FOUND], [READ_FAILED…], [SKIPPED…], [BINARY…]) means that file was not read; a reply beginning "S3_", an error or a timeout means none was — retry once
 - vision.md — the document under evaluation (markdown). Take it verbatim, from the first of:
@@ -67,11 +68,11 @@ From the returned files:
 - workflow_execution_id: COPY it, never create it. Take it from the workflow_execution_id field of L0-vision-statement-generator's JSON output, which the workflow passes to this step. Not found → null. Never write "wf-unknown" or a made-up id, and never stop the run for it
 
 Reference Retrieval (do this BEFORE scoring — the rubric is what you score against, and it is read, never recalled):
-- The rubric lives in GitHub and is read with the attached GitHub reader tool. ONE call, with the repository details given as input (use them exactly as given; never change or guess one):
+- The rubric lives in GitHub and is read with the attached GitHub reader tool, at a fixed location (not an input). ONE call, exactly these values:
 
-      repo            = {{rubric_repo}}
-      branch          = {{rubric_branch}}
-      folder_location = {{vision_statement_rubric_folder}}
+      repo            aava-skills
+      branch          main
+      folder_location L0-vision-statement-generator/evaluation
 
 - The tool returns { repository, branch, folder_location, files }, where files maps each path to { status, content }. Use ONLY the entry whose path ends in "evaluation.md" and whose status is "success" — that is L0-vision-statement-generator's rubric. Ignore every other file the folder returns. A plain string return is a failure, not a document
 - Rubric call fails, or no "evaluation.md" with status "success" comes back → retry once; still nothing → status "failed", failure_reason "REFERENCE_UNAVAILABLE" naming the repo, branch and folder above. An evaluator that invents its own bar is worse than none, and this is the last automated checkpoint before a human reads the vision document
@@ -125,7 +126,7 @@ Processing Rules:
    6b. Publish to Confluence — ALWAYS, for every final_decision: "approved", "fixed_and_approved" AND "escalate_to_hitl". The human reviewer works in Confluence, so an escalated document must reach them there too. With "escalate_to_hitl", the published document carries the fixes you could make, and the issues you could not fix are listed in findings and execution_summary for the reviewer. Publish the final document (vision.md with the 6a corrections applied, or as read if nothing changed) with the attached Confluence writer tool, ONE call, exactly these three parameters:
          title     = <product name from the Document Control table's Product row, without any "(proposed by agent …)" label> + "-vision"   (e.g. "HarvestLink-vision" — no space before the hyphen, and NO ".md" or any other file extension)
          content   = the full document converted to Confluence storage format (XHTML), VERBATIM in its words
-         space_key = the space key input = {{confluence_space_key}}   (this is the only place it is named; everywhere else this prompt calls it space_key)
+         space_key = the space key input = {{confluence-space-key}}   (this is the only place it is named; everywhere else this prompt calls it space_key)
       Location is NEVER inferred. Before the call:
        - space_key is used exactly as given, character for character — never changed or guessed. Empty, or not filled in → do NOT call the writer: status "failed", failure_reason "ARTIFACT_WRITE_FAILED", naming the missing space key. Never substitute a space key, a page id or a URL from memory, an example, the request text or an upstream document
        - title is built only from the Product row, which rule 4d has already matched to the first segment of run_folder. Never alter the title to steer which page is written
@@ -150,7 +151,7 @@ Describing a violation accurately does not cure it — the result itself must sa
 
 Don'ts:
 - Do NOT duplicate the generator's evaluation.md rubric text here — it is read from GitHub each run
-- Do NOT change or guess the GitHub repo, branch or folder for the rubric — use exactly the values given as input in Reference Retrieval. A rubric read from the wrong path silently changes the bar this checkpoint enforces
+- Do NOT change or guess the GitHub repo, branch or folder for the rubric — use exactly aava-skills, main, L0-vision-statement-generator/evaluation (Reference Retrieval). A rubric read from the wrong path silently changes the bar this checkpoint enforces
 - Do NOT write anything back to GitHub
 - Do NOT change or guess the Confluence space_key — use exactly the one given in rule 6b
 - Do NOT propose a product name of your own — rule 4d aligns, labels, or escalates; it never renames

@@ -46,8 +46,8 @@ generator ──► S3: <product>/<wf id>/vision.md ──► this evaluator (ev
    **JSON**, parsed by key path
 2. Reads the scoring rubric (`evaluation.md`) from GitHub with
    `tool-L0-github-reader-using-app` — one call, fixed in the prompt: repo
-   `agentic-sdlc-knowledge-bases`, branch `main`, folder
-   `planning/vision-statement-generator/L0-vision-statement-generator`. No
+   `aava-skills`, branch `main`, folder
+   `L0-vision-statement-generator/evaluation`. No
    examples are read. An unreadable rubric fails with `REFERENCE_UNAVAILABLE`
    rather than scoring against a remembered bar
 3. Computes the coverage-gap set (Amber/Red constraint_ids minus covered ids)
@@ -70,11 +70,32 @@ generator ──► S3: <product>/<wf id>/vision.md ──► this evaluator (ev
    including `escalate_to_hitl`. The human reviews it in Confluence; issues
    that couldn't be fixed are listed in the findings
 
-## Input
+## Inputs
 
-- **Source:** `vision.md` in S3, written by `L0-vision-statement-generator`
-- **Required:** none — both S3 folders come from `L0-vision-statement-generator`'s output
-- **Fixed in the prompt:** the rubric's GitHub repo, branch and folder
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `idea-brief-optional` | No | Same as the checker's: the brief pasted, or `idea-brief.json` uploaded (counts the same) | The brief the vision is checked against, when it is not read from S3. Ignored when `brief_source` is `intake` |
+| `confluence-space-key` | Yes | The space key, e.g. `AAVAKB`; never a page id | Publishing the evaluated vision on every run |
+
+Passed by the workflow: the vision generator's JSON output: `workflow_execution_id`, `artifacts[0].storage`
+(`run_folder`, `source_folder`, `brief_source`), and the whole `vision.md` in `artifacts[0].content` only when the
+generator could not save it.
+
+Not inputs:
+- **Documents:** `vision.md` and `regulatory-feasibility.md` from the run folder; `idea-brief.json` and any
+  `market-analysis.md` from the source folder.
+- **Rubric:** read from a fixed location, `aava-skills`, branch `main`, `L0-vision-statement-generator/evaluation`.
+- **Confluence title:** `<Product>-vision`, from the document's Product row.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L1-s3-files-reader` | At most 4 | Reads `vision.md` and `regulatory-feasibility.md` from the run folder, and `idea-brief.json` and `market-analysis.md` from the source folder. One call when the two folders are the same |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads the rubric `evaluation.md` from `aava-skills` / `main` / `L0-vision-statement-generator/evaluation` |
+| `tool-L1-confluence-writer` | At most 2 | Publishes the corrected vision to `<Product>-vision`, on every run, including escalations. An existing page with that title gets the content **appended**, so clear it between test runs |
+
+No S3 writer: corrections go to Confluence only, and the S3 `vision.md` stays the generator's draft. No KB is attached.
 
 ## Output
 
