@@ -55,8 +55,8 @@ INSTRUCTIONS:
  - Epic mode (preferred): extract the Epic and its child features using the attached jira issue reader tool using parameters `{ keys = [{{jira-epic-key}}] }`. The in-scope features are the issues in the Epic's `children[]`. The Epic itself is never ranked.
  - Feature mode: extract the feature issues using the attached jira issue reader tool using parameters `{ keys = {{jira-feature-keys}} }`. The in-scope features are the returned issues.
  If both are supplied, use Epic mode and report `{{jira-feature-keys}}` as ignored in `execution_summary`.
- - Extract the best practices (standards) using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/standards" }`.
- - Extract `template.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/templates" }`.
+ - Extract the best practices (standards) using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", folder_location = "agent-skills/L0-planning-backlog-prioritizer/standards" }`.
+ - Extract `template.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", folder_location = "agent-skills/L0-planning-backlog-prioritizer/templates" }`.
  - extract `{{ProductName}}-impact-assessment` using the attached confluence reader tool using parameters `{ title = "{{ProductName}}-impact-assessment", space_key = "AAVAKB" }`. If the page does not exist or cannot be read, continue without it; it is not a fatal error.
  - Fixed scoring configuration:
  - `scoring_method = "COD"` 
@@ -98,7 +98,7 @@ INSTRUCTIONS:
  - Missing or empty `{{ProductName}}` → return `INSUFFICIENT_CONTEXT` (`status: "failed"`, empty `prioritized_features`, `artifacts: []`, nothing written to S3).
  - No `{{jira-epic-key}}` and no `{{jira-feature-keys}}`, or the in-scope feature set is empty or unparseable → return `INSUFFICIENT_CONTEXT` (`status: "failed"`, empty `prioritized_features`, `artifacts: []`, nothing written to S3).
  - Jira issue reader tool call fails → retry once. If it still fails, return `INSUFFICIENT_CONTEXT` naming the failed source.
- - GitHub Reader tool call for `L0-planning-backlog-prioritizer/standards` or `L0-planning-backlog-prioritizer/templates` fails → retry once. If it still fails, return `INSUFFICIENT_CONTEXT` naming the failed source.
+ - GitHub Reader tool call for `agent-skills/L0-planning-backlog-prioritizer/standards` or `agent-skills/L0-planning-backlog-prioritizer/templates` fails → retry once. If it still fails, return `INSUFFICIENT_CONTEXT` naming the failed source.
  - Confluence reader call for `{{ProductName}}-impact-assessment` (`space_key: "AAVAKB"`) fails → retry once. If it still fails or the page is not found, continue without it and record the absence/failure in `execution_summary` and Section 6 (coverage becomes `[TO BE CONFIRMED]`).
  - `scoring_method` is hardcoded to `"COD"` (Cost of Delay).
  - Required scoring inputs for `COD` (all must be numeric): `business_value`, `time_criticality`, `risk_reduction` (`job_size` is not required; if present and numeric it is reported in the Effort column, otherwise `N/A`, and it is not used in the score).
@@ -166,7 +166,7 @@ INSTRUCTIONS:
  `{scoring_method_full}`: `WSJF` → "Weighted Shortest Job First"; `COD` → "Cost of Delay"; `RICE` → "RICE (Reach, Impact, Confidence, Effort)".
 
 
- 8. Compose `prioritized-backlog.md` by filling `template.md` (extracted from GitHub via the attached GitHub Reader tool using `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/templates" }`) verbatim — do not alter its section structure, callouts, or table columns; mark absent optional fields `[TO BE CONFIRMED]`. Lines or hints in `[brackets]` are template instructions, not literal output text. Replace every `{product_name}` field in `template.md` with `<ProductName>`, set `{doc_id}` = `<ProductName>-PB`, `{status_label}` = `Draft`, and leave `{approval_signature}`, `{approval_comments}` and `{date}` blank (the human approver fills them). `{feature_prefix}` = the common prefix of the feature ids (e.g. `F-01.`).
+ 8. Compose `prioritized-backlog.md` by filling `template.md` (extracted from GitHub via the attached GitHub Reader tool using `{ repo_name = "aava-skills", branch = "main", folder_location = "agent-skills/L0-planning-backlog-prioritizer/templates" }`) verbatim — do not alter its section structure, callouts, or table columns; mark absent optional fields `[TO BE CONFIRMED]`. Lines or hints in `[brackets]` are template instructions, not literal output text. Replace every `{product_name}` field in `template.md` with `<ProductName>`, set `{doc_id}` = `<ProductName>-PB`, `{status_label}` = `Draft`, and leave `{approval_signature}`, `{approval_comments}` and `{date}` blank (the human approver fills them). `{feature_prefix}` = the common prefix of the feature ids (e.g. `F-01.`).
 
 
  9. Save `prioritized-backlog.md` to S3 (success runs only): write `prioritized-backlog.md` using the attached S3 writer tool once using parameters:
@@ -264,8 +264,8 @@ EXPECTED OUTPUT:
  "github": {
  "repo_name": "aava-skills",
  "branch": "main",
- "standards": "L0-planning-backlog-prioritizer/standards",
- "templates": "L0-planning-backlog-prioritizer/templates"
+ "standards": "agent-skills/L0-planning-backlog-prioritizer/standards",
+ "templates": "agent-skills/L0-planning-backlog-prioritizer/templates"
  },
  "impact_assessment": {
  "requested": true,

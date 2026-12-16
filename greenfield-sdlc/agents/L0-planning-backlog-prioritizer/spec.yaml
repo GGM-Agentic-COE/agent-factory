@@ -52,8 +52,8 @@ contract:
       impact_assessment_confluence_space_key: "AAVAKB"
       github_repo_name: "aava-skills"
       github_branch: "main"
-      github_standards_folder: "L0-planning-backlog-prioritizer/standards"
-      github_templates_folder: "L0-planning-backlog-prioritizer/templates"
+      github_standards_folder_location: "agent-skills/L0-planning-backlog-prioritizer/standards"
+      github_templates_folder_location: "agent-skills/L0-planning-backlog-prioritizer/templates"
 
   output:
     type: prioritized_backlog
@@ -65,7 +65,7 @@ contract:
 
 context:
   knowledge_bases:
-    - kb-L0-backlog-prioritizer-best-practices.md   # read at runtime from GitHub aava-skills@main (L0-planning-backlog-prioritizer/standards)
+    - kb-L0-backlog-prioritizer-best-practices.md   # read at runtime from GitHub aava-skills@main (agent-skills/L0-planning-backlog-prioritizer/standards)
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
@@ -76,7 +76,7 @@ context:
     - gr-L3-agent-rate-limit
   tools:
     - tool-L0-jira-reader         # read-only — fetches Epic children[] or feature issues (Value scoring, Dependencies, Requirements implemented)
-    - tool-L0-github-reader       # read-only — repo_name: aava-skills, branch: main; reads L0-planning-backlog-prioritizer/standards and templates
+    - tool-L0-github-reader       # read-only — repo_name: aava-skills, branch: main; reads agent-skills/L0-planning-backlog-prioritizer/standards and templates
     - tool-L0-confluence-reader   # read-only, optional — { title: "{{ProductName}}-impact-assessment", space_key: "AAVAKB" }
     - tool-L0-s3-writer           # writes prioritized-backlog.md to folder_name = <workflow_execution_id>
 
@@ -89,4 +89,4 @@ quality:
 versioning:
   input_version: "1.1"
   output_version: "1.1"
-  instruction_hash: "sha256:6eac44803aacd859cba033df58bddb0d233838b567ed6749841f7acbdf8b09d1"
+  instruction_hash: "sha256:06cb68db319c52376a5e5630101260529e31c7a80b8430df919db6238b6f2581"

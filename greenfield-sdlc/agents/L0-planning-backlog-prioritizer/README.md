@@ -22,7 +22,7 @@ Produces:
 
 1. Generates a fresh `workflow_execution_id` (`wf-<uuid>`) for the workflow run and a fresh `execution_id` (`exec-<uuid>`).
 2. Validates `{{ProductName}}` and Jira scope (`{{jira-epic-key}}` or `{{jira-feature-keys}}`); fetches Jira issues via `jira issue reader tool`.
-3. Fetches shared best practices (`L0-planning-backlog-prioritizer/standards`) and `template.md` (`L0-planning-backlog-prioritizer/templates`) from GitHub (`repo_name = "aava-skills"`, `branch = "main"`).
+3. Fetches shared best practices (`agent-skills/L0-planning-backlog-prioritizer/standards`) and `template.md` (`agent-skills/L0-planning-backlog-prioritizer/templates`) from GitHub (`repo_name = "aava-skills"`, `branch = "main"`).
 4. Optionally fetches `{ "title": "{{ProductName}}-impact-assessment", "space_key": "AAVAKB" }` via `confluence reader tool` (continues cleanly with `[TO BE CONFIRMED]` coverage if unavailable).
 5. Extracts verbatim `Value scoring`, `Dependencies`, `Requirements implemented`, and `Classification` / `Mvp rationale` from each feature's Jira description (no invented inputs; no `value_scoring_inputs` overrides; Jira `Rank` ignored).
 6. Applies hardcoded `scoring_method = "COD"` (`BV + TC + RR`, regardless of `Model:` in Jira; `Job Size` is optional and reported as `N/A` if non-numeric). Features missing required numeric inputs or participating in dependency cycles are placed in `gaps[]` (`PR-05`).
@@ -39,7 +39,7 @@ Produces:
   - `{{approver}}` — approver name (defaults to `[TO BE CONFIRMED]`)
 - **Fixed configuration:**
   - `scoring_method = "COD"` (hardcoded while `Job Size` in Jira is pending)
-  - GitHub Reader: `repo_name = "aava-skills"`, `branch = "main"`, `github_folder` = `L0-planning-backlog-prioritizer/standards` & `L0-planning-backlog-prioritizer/templates`
+  - GitHub Reader: `repo_name = "aava-skills"`, `branch = "main"`, `folder_location` = `agent-skills/L0-planning-backlog-prioritizer/standards` & `agent-skills/L0-planning-backlog-prioritizer/templates`
   - Confluence Reader: `title = "{{ProductName}}-impact-assessment"`, `space_key = "AAVAKB"`
 
 ## Output

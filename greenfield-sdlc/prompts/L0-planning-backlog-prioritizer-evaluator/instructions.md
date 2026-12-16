@@ -46,9 +46,9 @@ INSTRUCTIONS:
  1. Tool Calls & Inputs (in this order):
  a. Extract `prioritized-backlog.md` using the attached S3 reader tool using parameters `{ folder_name = "<workflow_execution_id>", file_name = "prioritized-backlog.md" }`.
  b. Extract the evaluation rubric, best practices (standards), and document template from GitHub using the attached GitHub Reader tool:
- - Extract `evaluation.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/evaluation" }`.
- - Extract the best practices (standards) using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/standards" }`.
- - Extract `template.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", github_folder = "L0-planning-backlog-prioritizer/templates" }`.
+ - Extract `evaluation.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", folder_location = "agent-skills/L0-planning-backlog-prioritizer/evaluation" }`.
+ - Extract the best practices (standards) using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", folder_location = "agent-skills/L0-planning-backlog-prioritizer/standards" }`.
+ - Extract `template.md` using the attached GitHub Reader tool using parameters `{ repo_name = "aava-skills", branch = "main", folder_location = "agent-skills/L0-planning-backlog-prioritizer/templates" }`.
  c. Extract the Jira features using the attached jira issue reader tool, using the same scope the generator used:
  - Epic mode: extract the Epic and its child features using the attached jira issue reader tool using parameters `{ keys = [{{jira-epic-key}}] }` (features = Epic `children[]`).
  - Feature mode: extract the feature issues using the attached jira issue reader tool using parameters `{ keys = {{jira-feature-keys}} }`.
@@ -60,7 +60,7 @@ INSTRUCTIONS:
  - `generator_output.status` is `failed` → do not evaluate; return `status: "failed"`, decision `not_evaluated`, nothing written or published.
  - Any required read (a, b, c) fails → retry once. If it still fails, return `INSUFFICIENT_CONTEXT` naming the source. Nothing written or published.
  - Optional read (d) fails → retry once, then continue without it; record "impact assessment unavailable" and treat coverage figures as unverifiable (check C-07 = not applicable only if the document also says `[TO BE CONFIRMED]`).
- - `evaluation.md` (from `L0-planning-backlog-prioritizer/evaluation`) is the scoring rubric; verify document structure against `template.md` (from `L0-planning-backlog-prioritizer/templates`) and shared rules against standards (from `L0-planning-backlog-prioritizer/standards`). Apply `evaluation.md` checks, severities, scoring and decision thresholds exactly. If it conflicts with these instructions, these instructions win for tool usage and output format; the rubric wins for scoring and decisions.
+ - `evaluation.md` (from `agent-skills/L0-planning-backlog-prioritizer/evaluation`) is the scoring rubric; verify document structure against `template.md` (from `agent-skills/L0-planning-backlog-prioritizer/templates`) and shared rules against standards (from `agent-skills/L0-planning-backlog-prioritizer/standards`). Apply `evaluation.md` checks, severities, scoring and decision thresholds exactly. If it conflicts with these instructions, these instructions win for tool usage and output format; the rubric wins for scoring and decisions.
 
 
  === INDEPENDENT RECOMPUTATION ===
@@ -139,7 +139,7 @@ INSTRUCTIONS:
  ---
 
  ## Evaluator Record
- *Independent evaluation by L0-planning-backlog-prioritizer-evaluator. Repo: aava-skills (main) · Rubric: L0-planning-backlog-prioritizer/evaluation (evaluation.md); Standards: L0-planning-backlog-prioritizer/standards; Template: L0-planning-backlog-prioritizer/templates.*
+ *Independent evaluation by L0-planning-backlog-prioritizer-evaluator. Repo: aava-skills (main) · Rubric: agent-skills/L0-planning-backlog-prioritizer/evaluation (evaluation.md); Standards: agent-skills/L0-planning-backlog-prioritizer/standards; Template: agent-skills/L0-planning-backlog-prioritizer/templates.*
 
  | Item | Result |
  |---|---|
@@ -210,9 +210,9 @@ EXPECTED OUTPUT:
  "github": {
  "repo_name": "aava-skills",
  "branch": "main",
- "evaluation": "L0-planning-backlog-prioritizer/evaluation",
- "standards": "L0-planning-backlog-prioritizer/standards",
- "templates": "L0-planning-backlog-prioritizer/templates"
+ "evaluation": "agent-skills/L0-planning-backlog-prioritizer/evaluation",
+ "standards": "agent-skills/L0-planning-backlog-prioritizer/standards",
+ "templates": "agent-skills/L0-planning-backlog-prioritizer/templates"
  },
  "jira": { "epic_key": "AS-2057 | null", "features_read": ["AS-2058"] },
  "impact_assessment": { "title": "<ProductName>-impact-assessment", "space_key": "AAVAKB", "read": true, "evaluation_status": "<status> | null" }

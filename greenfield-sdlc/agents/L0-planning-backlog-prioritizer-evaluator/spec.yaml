@@ -55,9 +55,9 @@ contract:
       impact_assessment_confluence_space_key: "AAVAKB"
       github_repo_name: "aava-skills"
       github_branch: "main"
-      github_evaluation_folder: "L0-planning-backlog-prioritizer/evaluation"
-      github_standards_folder: "L0-planning-backlog-prioritizer/standards"
-      github_templates_folder: "L0-planning-backlog-prioritizer/templates"
+      github_evaluation_folder_location: "agent-skills/L0-planning-backlog-prioritizer/evaluation"
+      github_standards_folder_location: "agent-skills/L0-planning-backlog-prioritizer/standards"
+      github_templates_folder_location: "agent-skills/L0-planning-backlog-prioritizer/templates"
 
   output:
     type: prioritized_backlog_evaluation
@@ -69,8 +69,8 @@ contract:
 
 context:
   knowledge_bases:
-    - ref: "../L0-planning-backlog-prioritizer/evaluation.md"   # read at runtime from GitHub aava-skills@main (L0-planning-backlog-prioritizer/evaluation)
-    - kb-L0-backlog-prioritizer-best-practices.md              # read at runtime from GitHub aava-skills@main (L0-planning-backlog-prioritizer/standards)
+    - ref: "../L0-planning-backlog-prioritizer/evaluation.md"   # read at runtime from GitHub aava-skills@main (agent-skills/L0-planning-backlog-prioritizer/evaluation)
+    - kb-L0-backlog-prioritizer-best-practices.md              # read at runtime from GitHub aava-skills@main (agent-skills/L0-planning-backlog-prioritizer/standards)
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
@@ -87,12 +87,12 @@ context:
     - tool-L0-confluence-writer   # publishes the evaluated document directly to space_key = {{confluence-space-key}} unconditionally (including escalate_to_hitl)
 
 quality:
-  evaluation_ref: "evaluation.md"   # this agent's own meta-quality bar
-  min_score: 8.0
+  evaluation_ref: "../L0-planning-backlog-prioritizer/evaluation.md"   # shared generator rubric (fetched at runtime from GitHub)
+  min_score: 60                                                     # 0-100 rubric scale in evaluation.md (total_score < 60 triggers escalate_to_hitl)
   hallucination_check: true
   consistency_check: true
 
 versioning:
   input_version: "1.1"
   output_version: "1.1"
-  instruction_hash: "sha256:38491398d03b208cb93e9e8069f56b548c3bf761fe6daadaed80320e441aa982"
+  instruction_hash: "sha256:832cc363955df59aacea5076a3792e6f8596f00f019317381ab5af9d8cad31ca"

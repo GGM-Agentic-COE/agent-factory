@@ -43,7 +43,7 @@ Produces:
   - `{{confluence-space-key}}` (default `"647495681"`)
 - **Fixed configuration:**
   - `scoring_method = "COD"` (hardcoded while `Job Size` in Jira is pending)
-  - GitHub Reader: `repo_name = "aava-skills"`, `branch = "main"`, `github_folder` = `L0-planning-backlog-prioritizer/evaluation`, `L0-planning-backlog-prioritizer/standards`, and `L0-planning-backlog-prioritizer/templates`
+  - GitHub Reader: `repo_name = "aava-skills"`, `branch = "main"`, `folder_location` = `agent-skills/L0-planning-backlog-prioritizer/evaluation`, `agent-skills/L0-planning-backlog-prioritizer/standards`, and `agent-skills/L0-planning-backlog-prioritizer/templates`
   - Confluence Reader: `title = "<ProductName>-impact-assessment"`, `space_key = "AAVAKB"`
 
 ## Output
@@ -59,7 +59,6 @@ Produces:
 ```text
 agents/L0-planning-backlog-prioritizer-evaluator/
 ├── spec.yaml
-├── evaluation.md          # this agent's own meta-quality bar — NOT the generator's rubric
 └── README.md
 
 prompts/L0-planning-backlog-prioritizer-evaluator/
