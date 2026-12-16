@@ -1,8 +1,8 @@
 # L0-solution-architecture-generator
 
-> **Status: built (Cycle 0 invocation).** This folder holds only
-> `spec.yaml` and this README; the prompt is
-> `prompts/L0-solution-architecture-generator/instructions.md`, and its EXPECTED OUTPUT
+> **Status: built (Cycle 0 invocation).** This folder holds
+> `spec.yaml`, this README and the prompt,
+> `agents/L0-solution-architecture-generator/prompt/instructions.md`, and its EXPECTED OUTPUT
 > section defines the output (there is no separate `output_schema.json`).
 > The Document Template and the rubric (`evaluation.md`) are read from
 > GitHub at fixed locations in `aava-skills` (branch `main`):
@@ -202,10 +202,9 @@ evaluates it, corrects it and publishes it to Confluence as
 ```
 greenfield-sdlc/agents/L0-solution-architecture-generator/
 ├── spec.yaml
-└── README.md                                   # this file
-
-greenfield-sdlc/prompts/L0-solution-architecture-generator/
-└── instructions.md                             # the prompt; EXPECTED OUTPUT defines the output
+├── README.md                                   # this file
+└── prompt/
+    └── instructions.md                         # the prompt; EXPECTED OUTPUT defines the output
 
 aava-skills (branch main)
 ├── L0-solution-architect/templates/solution-architecture-template.md   # the Document Template, read at runtime

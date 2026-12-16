@@ -1,7 +1,7 @@
 # L0-user-journey-mapper
 
 > **Status: built, version 2.0 (one feature per run).** `spec.yaml`, `output_schema.json`, `evaluation.md`,
-> `prompts/L0-user-journey-mapper/instructions.md`, the method KB `kb-L0-ux-journey-mapping-standard`,
+> `agents/L0-user-journey-mapper/prompt/instructions.md`, the method KB `kb-L0-ux-journey-mapping-standard`,
 > the Document Template and three examples exist: HarvestLink `F-01.1` (the first feature mapped, read from Jira as
 > HL-101), HarvestLink `F-01.4` (HL-104, (a later feature that reuses `F-01.1`'s persona and sign-in screen), and `INSUFFICIENT_CONTEXT` (no
 > feature named). Both happy-path outputs validate against `output_schema.json`, and a script checks them against
@@ -87,9 +87,11 @@ more input would overload the run.
 
 ```
 greenfield-sdlc/agents/L0-user-journey-mapper/
-├── spec.yaml · output_schema.json · evaluation.md · README.md
-└── examples/
-    └── artifacts/user-journeys-F-01.1.md, user-journeys-F-01.4.md
+├── spec.yaml · README.md
+├── prompt/
+│   └── instructions.md
+└── schemas/
+    └── output_schema.json
 
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/   # PRD, epics, features, tasks used by the examples
 aava-skills (branch main)/L0-user-journey-mapper/

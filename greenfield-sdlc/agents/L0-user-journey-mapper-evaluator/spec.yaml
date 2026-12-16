@@ -17,7 +17,7 @@ purpose:
   business_value: "A dropped acceptance criterion, a screen whose Used by misses an error path, a reused screen that the earlier feature never defined, or an approval blocker missing from the status line are all schema-valid and invisible to the generator's own check. They decide what the wireframes draw and what later features reuse, so they are caught here, before the UX Lead and Product Owner gates."
 
 prompt:
-  ref: "prompts/L0-user-journey-mapper-evaluator/instructions.md"
+  ref: "agents/L0-user-journey-mapper-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Scores against L0-user-journey-mapper/evaluation/evaluation.md (read from GitHub, aava-skills); independently resolves the feature's FRs and rebuilds the touchpoint, Used by, reuse, id and open-item sets, compares each with the document, fixes mechanical gaps, escalates the rest, and publishes."
 
@@ -41,7 +41,7 @@ contract:
       generator_output: { type: object, description: "L0-user-journey-mapper's JSON output: the S3 folder and file name, the feature id, the items to correct" }
 
   output:
-    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-user-journey-mapper/output_schema.json
+    $ref: "schemas/output_schema.json"   # items.evaluation; the generator's items are validated by L0-user-journey-mapper/schemas/output_schema.json
 
 context:
   knowledge_bases:
@@ -61,7 +61,7 @@ context:
     - tool-L0-confluence-writer        # publishes '<Product>-user-journeys-<feature id>' in chunks. The ONLY write
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 8.0   # evaluators are held to a higher bar
   hallucination_check: true
   consistency_check: true

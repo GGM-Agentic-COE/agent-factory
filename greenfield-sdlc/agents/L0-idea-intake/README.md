@@ -88,9 +88,13 @@ the execution summary reports only tools and guardrails actually invoked.
 ```
 agents/L0-idea-intake/
 ├── spec.yaml
-├── evaluation.md
-├── output_schema.json
 ├── README.md
+├── prompt/
+│   └── instructions.md
+├── evaluation/
+│   └── evaluation.md
+├── schemas/
+│   └── output_schema.json
 ├── examples/
 │   ├── input-01-internal-tool.json
 │   ├── output-01-internal-tool.json
@@ -101,7 +105,4 @@ agents/L0-idea-intake/
     ├── golden-01-harvestlink.json
     ├── input-golden-02-insufficient.json
     └── golden-02-insufficient.json
-
-prompts/L0-idea-intake/
-└── instructions.md
 ```

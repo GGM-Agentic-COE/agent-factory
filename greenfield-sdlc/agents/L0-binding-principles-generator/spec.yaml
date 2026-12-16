@@ -16,7 +16,7 @@ purpose:
   business_value: "Enterprise principles are written for every product and a PRD is written without them in mind. This document is the governance baseline the target architecture must honour and that conformance is assessed against at every release, so it must exist, and be correct, before any architecture is drawn."
 
 prompt:
-  ref: "prompts/L0-binding-principles-generator/instructions.md"
+  ref: "agents/L0-binding-principles-generator/prompt/instructions.md"
   version: "1.0.0"
   description: "Builds a PRD index and the AP2 catalogue, resolves each principle under RULE-04 (satisfied | deviation-required | applied-in-solution-architecture | at-risk | not-applicable) with prd:/KB-keyed evidence, applies the stricter value on PRD/KB conflicts and raises an open question, carries an approved baseline verbatim with every change in delta[], fills the embedded JSON document template (S4) and writes it to S3."
 
@@ -39,7 +39,7 @@ contract:
       reviewer_notes: { type: string, default: null, description: "Human decisions to honour, including deviation approvers and authorised changes to approved deviations" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "binding-principles" with items + artifacts[].storage (provider: s3) — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "binding-principles" with items + artifacts[].storage (provider: s3) — schema file not yet created
 
 context:
   knowledge_bases:
@@ -59,7 +59,7 @@ context:
     - tool-L0-s3-writer                # writes the document once, after it is final
 
 quality:
-  evaluation_ref: "evaluation.md"   # generator rubric loaded by L0-binding-principles-generator-evaluator (S6) — not yet present in this folder
+  evaluation_ref: "evaluation/evaluation.md"   # generator rubric loaded by L0-binding-principles-generator-evaluator (S6) — not yet present in this folder
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

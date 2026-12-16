@@ -239,20 +239,7 @@ Attached KBs, both also attached to the evaluator:
 ```
 agents/L0-regulatory-feasibility-checker/
 ├── spec.yaml
-├── evaluation.md
-├── output_schema.json
 ├── README.md
-├── examples/
-│   ├── input-01-typical.json
-│   ├── output-01-typical.json
-│   ├── input-02-novel-question.json
-│   └── output-02-novel-question.json
-└── golden/v1.0.0/
-    ├── input-golden-01-harvestlink.json
-    ├── golden-01-harvestlink.json
-    ├── input-golden-02-insufficient.json
-    └── golden-02-insufficient.json
-
-prompts/L0-regulatory-feasibility-checker/
-└── instructions.md
+└── prompt/
+    └── instructions.md
 ```

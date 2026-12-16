@@ -100,10 +100,9 @@ stored document.
 ```
 agents/L0-binding-principles-generator/
 ├── spec.yaml
-└── README.md
-
-prompts/L0-binding-principles-generator/
-└── instructions.md
+├── README.md
+└── prompt/
+    └── instructions.md
 ```
 
 Upstream: PRD published to Confluence by `L0-prd-composer-evaluator`.

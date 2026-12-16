@@ -17,7 +17,7 @@ purpose:
   business_value: "Three separate analyses aren't a decision — the Product Lead needs one document with a north-star metric and roadmap outline to approve or reject. This agent is also the last chance to catch a dropped regulatory finding before it reaches a human."
 
 prompt:
-  ref: "prompts/L0-vision-statement-generator/instructions.md"
+  ref: "agents/L0-vision-statement-generator/prompt/instructions.md"
   version: "2.0.0"
   description: "Reconciles the upstream artifacts into one vision statement; every Amber/Red regulatory item must survive into open_risks with a roadmap dependency, and the viability_score is reported exactly as received."
 
@@ -46,7 +46,7 @@ contract:
       market_analysis_items: { type: object, description: "Full items object from L0-vision-market-analyzer. OPTIONAL — the market analyzer may not have run. When absent, vision.md's Market Context reads 'Not assessed', items.market_context is emitted with confidence 0 and traced_to 'none', and no market-sourced open risks are carried. The viability score is unaffected: it carries no market component" }
 
   output:
-    $ref: "output_schema.json"
+    $ref: "schemas/output_schema.json"
 
 context:
   knowledge_bases: []   # this agent synthesizes purely from upstream artifacts; the vision layout is vision-template.md, read from GitHub each run.
@@ -61,7 +61,7 @@ context:
     - tool-L0-s3-writer              # writes vision.md to the S3 run folder — the evaluator reads it from there
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

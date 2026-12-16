@@ -114,20 +114,7 @@ No S3 writer: corrections go to Confluence only, and the S3 `vision.md` stays th
 ```
 agents/L0-vision-statement-generator-evaluator/
 ├── spec.yaml
-├── evaluation.md
-├── output_schema.json
 ├── README.md
-├── examples/
-│   ├── input-01-coverage-gap.json
-│   ├── output-01-coverage-gap.json
-│   ├── input-02-unsupported-summary-claim.json
-│   └── output-02-unsupported-summary-claim.json
-└── golden/v1.0.0/
-    ├── input-golden-01-harvestlink.json
-    ├── golden-01-harvestlink.json
-    ├── input-golden-02-fabricated-risk.json
-    └── golden-02-fabricated-risk.json
-
-prompts/L0-vision-statement-generator-evaluator/
-└── instructions.md
+└── prompt/
+    └── instructions.md
 ```

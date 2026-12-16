@@ -30,7 +30,7 @@ purpose:
     topologically sorted.
 
 prompt:
-  ref: "prompts/L0-impact-assessor-evaluator/instructions.md"
+  ref: "agents/L0-impact-assessor-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: >
     Re-derives capability/technical-impact checks, DFS cycle_check, longest-path critical_path
@@ -53,7 +53,7 @@ contract:
         description: "Confluence space key for writing the evaluated impact assessment"
   output:
     type: evaluation_result
-    schema_ref: "output_schema.json"
+    schema_ref: "schemas/output_schema.json"
     artifacts:
       - name: "<ProductName>-impact-assessment.md"
         storage:
@@ -72,7 +72,7 @@ context:
       usage: "Write evaluated <ProductName>-impact-assessment.md. title=<ProductName>-impact-assessment, space_key={{confluence-impact-assessment-space-key}}, folder_name=<ProductName>."
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 8.0
   hallucination_check: true
   consistency_check: true

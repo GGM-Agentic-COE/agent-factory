@@ -14,7 +14,7 @@ purpose:
     cases, block rejected or unpublishable batches, skip any unresolved review cases
     with warnings, and publish all validated manual and cucumber cases to Xray in a
     single pass linked to their grounded Scenario keys.
-  input: Upstream L0-testing-case-writer-evaluator AgentOutput (evaluator_output),
+  input: Upstream L0-test-case-writer-evaluator AgentOutput (evaluator_output),
     approved test-case.json and per-Feature <FeatureID>-test-cases.feature files from
     S3 under <workflow_execution_id>, Jira project_key, and scenario_issue_keys.
   output: AgentOutput content.type=xray_publish_report reporting publish_context,
@@ -24,7 +24,7 @@ purpose:
     single-pass Xray Test creation and Scenario traceability linkage without rewriting,
     reclassifying, or publishing rejected or unresolved review cases.
 prompt:
-  ref: prompts/L0-testing-case-xray-publisher/instructions.md
+  ref: agents/L0-testing-case-xray-publisher/prompt/instructions.md
   version: 1.1.0
   description: Gate on evaluator_output final_decision (approved, fixed_and_approved,
     or needs_clarification), read S3 test artifacts from the inherited workflow folder,
@@ -36,7 +36,7 @@ contract:
   output_schema: '$ref: schemas/agent-output-schema.json'
   input:
     accepts_from_agents:
-    - L0-testing-case-writer-evaluator
+    - L0-test-case-writer-evaluator
     accepts_direct_input: false
     accepts_file_upload:
       enabled: false
@@ -44,7 +44,7 @@ contract:
     required_parameters:
       evaluator_output:
         type: object
-        description: Complete preceding AgentOutput JSON from L0-testing-case-writer-evaluator
+        description: Complete preceding AgentOutput JSON from L0-test-case-writer-evaluator
           containing workflow_execution_id, final_decision, and input_summary.feature_issue_keys.
       project_key_string_true:
         type: string
@@ -63,7 +63,7 @@ context:
   - tool-L0-s3-reader
   - tool-L0-XRAY-writer
 quality:
-  evaluation_ref: evaluation.md
+  evaluation_ref: evaluation/evaluation.md
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

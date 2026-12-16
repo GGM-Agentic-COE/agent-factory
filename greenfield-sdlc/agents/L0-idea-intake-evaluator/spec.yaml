@@ -3,7 +3,7 @@ spec_version: "1.0"
 artifact_type: agent
 
 metadata:
-  name: L1-idea-intake-evaluator
+  name: L0-idea-intake-evaluator
   version: "1.1.0"
   layer: L1
   phase: vision
@@ -13,7 +13,7 @@ metadata:
 purpose:
   description: >
     Independently evaluates the idea-brief.json produced by
-    L1-idea-intake against the authoritative evaluation knowledge base.
+    L0-idea-intake against the authoritative evaluation knowledge base.
     It validates the artifact, scores applicable dimensions and quality gates,
     applies only corrections that are directly grounded in the available
     document or source evidence, re-uploads the corrected artifact to the same
@@ -21,7 +21,7 @@ purpose:
     result. Missing or unsupported business information is reported as a
     finding and is never invented.
   input: >
-    L1-idea-intake's generated idea-brief.json content together with
+    L0-idea-intake's generated idea-brief.json content together with
     the generator output and inherited workflow_execution_id required for
     artifact traceability and re-upload.
   output: >
@@ -37,7 +37,7 @@ purpose:
     agents.
 
 prompt:
-  ref: "prompts/L1-idea-intake-evaluator/instructions.md"
+  ref: "agents/L0-idea-intake-evaluator/prompt/instructions.md"
   version: "1.1.0"
   description: >
     Evaluates idea-brief.json against the authoritative L1 Vision idea
@@ -51,7 +51,7 @@ contract:
 
   input:
     accepts_from_agents:
-      - L1-idea-intake
+      - L0-idea-intake
     accepts_direct_input: false
 
     accepts_file_upload:
@@ -68,7 +68,7 @@ contract:
       generator_output:
         type: object
         description: >
-          L1-idea-intake's Agent Output JSON. Provides the authoritative
+          L0-idea-intake's Agent Output JSON. Provides the authoritative
           artifact location and workflow execution context required for
           evaluation and any artifact re-upload.
 
@@ -80,11 +80,11 @@ contract:
           execution_id.
 
   output:
-    $ref: "output_schema.json"
+    $ref: "schemas/output_schema.json"
 
 context:
   knowledge_bases:
-    - ref: "../L1-idea-intake/evaluation.md"
+    - ref: "../L0-idea-intake/evaluation/evaluation.md"
       role: primary_evaluation_source
       description: >
         Authoritative evaluation rubric for dimensions, thresholds, and
@@ -128,7 +128,7 @@ context:
         location. A second artifact location must not be created.
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 8.0
   hallucination_check: true
   consistency_check: true

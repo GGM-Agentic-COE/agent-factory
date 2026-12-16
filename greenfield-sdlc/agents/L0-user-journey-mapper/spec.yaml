@@ -19,7 +19,7 @@ purpose:
   business_value: "Each feature reaches its wireframes, UI design and tests with one closed list of the screens it adds, tied to its requirements and acceptance criteria, ready before the cycle that builds it. Shared personas and screens are defined once and reused, so features stay consistent without one product-wide document that every feature has to rewrite."
 
 prompt:
-  ref: "prompts/L0-user-journey-mapper/instructions.md"
+  ref: "agents/L0-user-journey-mapper/prompt/instructions.md"
   version: "2.0.0"
   description: >
     Resolves one feature and its requirements (Rn by position), reuses the
@@ -36,7 +36,7 @@ contract:
   output_schema: "$ref: schemas/agent-output-schema.json"
 
   input:
-    accepts_from_agents: [L0-prd-composer, L0-feature-decomposer, L0-jira-epic-formatter-and-uploader, L0-user-journey-mapper, L0-user-journey-mapper-evaluator]
+    accepts_from_agents: [L0-prd-composer, L0-feature-decomposer, L0-jira-epic-uploader, L0-user-journey-mapper, L0-user-journey-mapper-evaluator]
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
@@ -55,7 +55,7 @@ contract:
       workflow_execution_id: { type: string, description: "Inherited from the upstream output" }
 
   output:
-    $ref: "output_schema.json"
+    $ref: "schemas/output_schema.json"
 
 context:
   knowledge_bases:
@@ -75,7 +75,7 @@ context:
     - tool-L0-s3-writer                # ONE call: <Product>/<workflow_execution_id>/user-journeys-<feature id>.md
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 7.0        # self-check bar. Real gates: UX Lead and Product Owner, per feature
   hallucination_check: true
   consistency_check: true

@@ -31,19 +31,9 @@ Independently evaluate and safely correct Features against their evaluator-appro
 ```text
 agents/L0-feature-decomposer-evaluator/
 ├── spec.yaml
-├── evaluation.md
-├── output_schema.json
 ├── README.md
-├── examples/
-│   ├── input-01-happy-path.json
-│   ├── output-01-happy-path.json
-│   ├── input-02-insufficient-context.json
-│   └── output-02-insufficient-context.json
-└── golden/v1.0.0/
-    ├── input-golden-01-happy-path.json
-    ├── golden-01-happy-path.json
-    ├── input-golden-02-failure.json
-    └── golden-02-failure.json
-prompts/L0-feature-decomposer-evaluator/
-└── instructions.md
+├── evaluation/
+│   └── evaluation.md
+└── prompt/
+    └── instructions.md
 ```

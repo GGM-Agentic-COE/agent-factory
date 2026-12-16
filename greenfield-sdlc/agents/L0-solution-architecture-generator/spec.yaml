@@ -19,7 +19,7 @@ purpose:
   business_value: "Turns 'did we think about platform?' into a lookup. The capability register is what every later impact assessment checks, and each NOT PRESENT row it hits raises the change to Tier 2 before work is committed rather than mid-build. The satisfaction index is what lets conformance report a target demand as NOT-YET-BUILT instead of silently unmet. Deciding only what Cycle 0 needs, and recording a trigger for the rest, keeps platform decisions from being made under delivery pressure or guessed against requirements that do not exist yet."
 
 prompt:
-  ref: "prompts/L0-solution-architecture-generator/instructions.md"
+  ref: "agents/L0-solution-architecture-generator/prompt/instructions.md"
   version: "1.0.0"
   description: >
     Validates that the target is APPROVED, decides only the capabilities
@@ -55,7 +55,7 @@ contract:
       workflow_execution_id: { type: string, description: "Inherited from the upstream output (or generated). Names the S3 run folder <Product>/<workflow_execution_id>; the evaluator finds it in artifacts[0].storage" }
 
   output:
-    defined_in: "prompts/L0-solution-architecture-generator/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
+    defined_in: "agents/L0-solution-architecture-generator/prompt/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
 
 context:
   # The three KBs are the knowledge bases attached to this agent in AAVA, never page ids. The agent

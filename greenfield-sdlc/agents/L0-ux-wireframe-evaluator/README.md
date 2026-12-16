@@ -1,7 +1,7 @@
 # L0-ux-wireframe-evaluator
 
 > **Status: built, version 1.0.** `spec.yaml`, `output_schema.json`,
-> `evaluation.md`, `prompts/L0-ux-wireframe-evaluator/instructions.md` and three examples exist. The examples
+> `evaluation.md`, `agents/L0-ux-wireframe-evaluator/prompt/instructions.md` and three examples exist. The examples
 > were produced by a script that implements the evaluator's checks (rules 2–8): it finds nothing in the clean F-01.1
 > and F-01.4 files, finds both defects seeded in the F-01.1 drafts (the two real defects caught while building the
 > wireframe agent), and finds nothing in the corrected files. Both outputs validate against the generator's schema

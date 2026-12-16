@@ -16,7 +16,7 @@ purpose:
   business_value: "A PRD says what the product must do and binding principles say what the enterprise permits; neither says how the system is divided or who owns each fact. This document is the bridge that solution architecture, HLDs and interface specifications are written against and that conformance is assessed against at every release."
 
 prompt:
-  ref: "prompts/L0-target-architecture-generator/instructions.md"
+  ref: "agents/L0-target-architecture-generator/prompt/instructions.md"
   version: "1.0.0"
   description: "Fills kb-L0-target-architecture-template section by section: decomposes by reason-for-change (PAT-01) into bounded contexts with single ownership (PAT-06), decides request vs event per interaction (RULE-01) with DEV cover, budget and failure mode, derives invariants, standing constraints, demands, PRD/KB-sourced quality targets (else 'Requires validation' + OI), security controls and ADRs; maps every principle verdict unchanged; carries a baseline verbatim with an Appendix B change register; writes the markdown to S3."
 
@@ -45,7 +45,7 @@ contract:
       epics_and_features: { type: object, default: null, description: "Capability map, used for the feature coverage check only" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "target-architecture" with items + artifacts[].storage (provider: s3) — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "target-architecture" with items + artifacts[].storage (provider: s3) — schema file not yet created
 
 context:
   knowledge_bases:
@@ -68,7 +68,7 @@ context:
     - tool-L0-s3-writer                     # writes the document once, after it is final
 
 quality:
-  evaluation_ref: "evaluation.md"   # generator rubric loaded by L0-target-architecture-generator-evaluator (S6) — not yet present in this folder
+  evaluation_ref: "evaluation/evaluation.md"   # generator rubric loaded by L0-target-architecture-generator-evaluator (S6) — not yet present in this folder
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

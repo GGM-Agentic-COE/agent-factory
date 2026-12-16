@@ -86,11 +86,13 @@ INSTRUCTIONS:
 ## Composition
 
 ```
-prompts/L0-nfr-classifier-evaluator/instructions.md
 agents/L0-nfr-classifier-evaluator/
-├── evaluation.md
+├── README.md
 ├── spec.yaml
-└── README.md
+├── prompt/
+│   └── instructions.md
+└── evaluation/
+    └── evaluation.md
 ```
 
 Upstream: `L0-nfr-classifier`.

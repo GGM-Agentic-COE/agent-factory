@@ -16,7 +16,7 @@ purpose:
   business_value: "A vision is not buildable until it is broken into singular, testable, traceable requirements. This agent opens Phase 1 and refuses to run without a recorded human approval of the vision, so nothing downstream is built on an unapproved direction."
 
 prompt:
-  ref: "prompts/L0-requirements-elicitor/instructions.md"
+  ref: "agents/L0-requirements-elicitor/prompt/instructions.md"
   version: "1.0.0"
   description: "Reads every section of the vision, generates the workflow_execution_id, extracts one atomic FR per testable capability, splits compound clauses, cites every FR to its vision.md section, runs a mechanical self-check against kb-L0-requirements-quality-standard, and writes the requirement set to S3."
 
@@ -36,7 +36,7 @@ contract:
       github-requirements-elicitor-kb-branch: { type: string, description: "GitHub branch holding kb-L0-requirements-quality-standard" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "requirements" — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "requirements" — schema file not yet created
 
 context:
   knowledge_bases:
@@ -55,7 +55,7 @@ context:
     - tool-L0-s3-writer                  # writes <workflow_execution_id>/{product_name}-requirements.json once; the output JSON carries meta points and the location only
 
 quality:
-  evaluation_ref: "evaluation.md"   # generator rubric loaded by L0-requirements-elicitor-evaluator (S6) — not yet present in this folder
+  evaluation_ref: "evaluation/evaluation.md"   # generator rubric loaded by L0-requirements-elicitor-evaluator (S6) — not yet present in this folder
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

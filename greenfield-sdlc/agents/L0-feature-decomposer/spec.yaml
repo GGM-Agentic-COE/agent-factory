@@ -15,7 +15,7 @@ purpose:
   business_value: Creates the missing capability layer between coarse Epics and detailed
     Stories while preserving lineage.
 prompt:
-  ref: prompts/L0-feature-decomposer/instructions.md
+  ref: agents/L0-feature-decomposer/prompt/instructions.md
   version: 1.0.0
   description: Decompose approved Jira Epics into the minimum grounded set of independently
     shippable Features.
@@ -24,7 +24,7 @@ contract:
   output_schema: '$ref: schemas/agent-output-schema.json'
   input:
     accepts_from_agents:
-    - L0-epics-creator-evaluator
+    - L0-epics-generator-evaluator
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
@@ -38,7 +38,7 @@ contract:
         description: Source content and workflow lineage required by the prompt.
     optional_parameters: {}
   output:
-    $ref: output_schema.json
+    $ref: schemas/output_schema.json
 context:
   knowledge_bases:
   - kb-L0-feature-best-practices.md
@@ -54,7 +54,7 @@ context:
   tools:
   - tool-L0-github-reader
 quality:
-  evaluation_ref: evaluation.md
+  evaluation_ref: evaluation/evaluation.md
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

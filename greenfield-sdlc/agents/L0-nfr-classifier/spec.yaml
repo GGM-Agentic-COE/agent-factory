@@ -16,7 +16,7 @@ purpose:
   business_value: "Fabricated NFR numbers become fake commitments in the PRD. This agent makes every boundary condition either traceable to requirements or vision.md, or openly TBD — and resolves TBDs the vision already answers."
 
 prompt:
-  ref: "prompts/L0-nfr-classifier/instructions.md"
+  ref: "agents/L0-nfr-classifier/prompt/instructions.md"
   version: "1.0.0"
   description: "Walks the six taxonomy categories per FR, applies only relevant ones, looks for a grounded number/rule in a fixed source order, and otherwise writes TBD; mechanical self-check only."
 
@@ -37,7 +37,7 @@ contract:
       github-nfr-classifier-kb-branch: { type: string, description: "GitHub branch holding kb-L0-nfr-classification-taxonomy" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "nfr_classification" — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "nfr_classification" — schema file not yet created
 
 context:
   knowledge_bases:
@@ -57,7 +57,7 @@ context:
     - tool-L0-s3-writer                  # writes <workflow_execution_id>/{product_name}-nfr-classification.json once; the output JSON carries meta points and the location only
 
 quality:
-  evaluation_ref: "evaluation.md"   # generator rubric loaded by L0-nfr-classifier-evaluator (S6) — not yet present in this folder
+  evaluation_ref: "evaluation/evaluation.md"   # generator rubric loaded by L0-nfr-classifier-evaluator (S6) — not yet present in this folder
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

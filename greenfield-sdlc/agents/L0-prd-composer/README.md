@@ -99,10 +99,13 @@ INSTRUCTIONS:
 ## Composition
 
 ```
-prompts/L0-prd-composer/instructions.md
 agents/L0-prd-composer/
+├── README.md
 ├── spec.yaml
-└── README.md
+├── prompt/
+│   └── instructions.md
+└── templates/
+    └── prd-template.md
 greenfield-sdlc-kbs/kb-L0-prd-template/content/prd-template.md
 ```
 

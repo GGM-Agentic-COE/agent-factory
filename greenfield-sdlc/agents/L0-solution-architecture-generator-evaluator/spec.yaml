@@ -16,7 +16,7 @@ purpose:
   business_value: "The generator's own Reflection block covers what the agent thought it did — not whether every target entity, edge, demand, constraint and security control actually made it in. A reversed INT-1 edge direction, a dropped REQ-* in the satisfaction index, or a technology marked DECIDED when EA11 was absent are all schema-valid and undetectable without an independent pass. This agent catches those before the Solution Architect and Platform Lead gates."
 
 prompt:
-  ref: "prompts/L0-solution-architecture-generator-evaluator/instructions.md"
+  ref: "agents/L0-solution-architecture-generator-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Scores against L0-solution-architecture-generator/evaluation.md (read from GitHub); independently builds entity, edge, REQ-*, CON-*, capability-class and SEC/TB sets from the original target and checks each by set membership against the generator's output — never trusts the generator's self-check counts."
 
@@ -36,7 +36,7 @@ contract:
     # Not inputs: the three KBs are the knowledge attached in AAVA; the rubric is read from aava-skills / main / L0-solution-architect/evaluation.
 
   output:
-    defined_in: "prompts/L0-solution-architecture-generator-evaluator/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
+    defined_in: "agents/L0-solution-architecture-generator-evaluator/prompt/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
 
 context:
   # The KBs are the knowledge bases attached to this agent in AAVA, the SAME three the generator has.

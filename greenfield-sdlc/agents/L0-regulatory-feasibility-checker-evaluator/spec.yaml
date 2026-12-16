@@ -17,7 +17,7 @@ purpose:
   business_value: "This is the highest-stakes evaluator in Phase 0 — a false negative here (a Red constraint that slips through unmitigated, or gets quietly relabeled Amber) is a compliance risk that reaches a human decision-maker as if it were already handled. Since v2.0 it also holds the gate number itself: the viability score it approves is what qg-L0-viability-score thresholds and what L0-vision-statement-generator receives, so a severity fix that fails to move the score would let a blocked idea auto-publish."
 
 prompt:
-  ref: "prompts/L0-regulatory-feasibility-checker-evaluator/instructions.md"
+  ref: "agents/L0-regulatory-feasibility-checker-evaluator/prompt/instructions.md"
   version: "2.0.0"
   description: "Scores against L0-regulatory-feasibility-checker/evaluation.md; re-derives severity, category coverage, and the viability score independently rather than trusting the generator's own classification or arithmetic at face value."
 
@@ -39,7 +39,7 @@ contract:
       # The KBs are NOT a request parameter either — they are the knowledge bases attached in AAVA (context.knowledge_bases).
 
   output:
-    $ref: "output_schema.json"
+    $ref: "schemas/output_schema.json"
 
 context:
   # Both regulatory KBs are ATTACHED to this agent in AAVA — the SAME two KBs
@@ -61,7 +61,7 @@ context:
     - tool-L0-confluence-writer      # ONLY for rule 6a: every escalate_to_hitl run → "<idea title> - Regulatory Feasibility - Need Review" page, in the confluence-space-key input
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 8.5   # highest bar of any Phase 0 evaluator, matching the generator's own zero-tolerance requirement
   hallucination_check: true
   consistency_check: true

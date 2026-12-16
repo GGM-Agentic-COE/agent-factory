@@ -113,10 +113,11 @@ characters or fewer) and the S3 location.
 ```
 agents/L0-target-architecture-generator/
 ├── spec.yaml
-└── README.md
-
-prompts/L0-target-architecture-generator/
-└── instructions.md
+├── README.md
+├── prompt/
+│   └── instructions.md
+└── templates/
+    └── target-architecture-template.md
 ```
 
 Upstream: `L0-binding-principles-generator-evaluator` (evaluated binding

@@ -17,7 +17,7 @@ purpose:
   business_value: "A frame missing a state, a screen drawn that the journeys never defined, a class the design system doesn't have, a broken link or an annotation strip missing its frontend task are invisible to the generator's own check and land directly in a developer's build. This agent catches them before the UX Lead and Product Owner gates, and puts the reviewed screens in front of the people who build them."
 
 prompt:
-  ref: "prompts/L0-ux-wireframe-evaluator/instructions.md"
+  ref: "agents/L0-ux-wireframe-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Scores against L0-ux-wireframe/evaluation/evaluation.md (read from GitHub, aava-skills); independently rebuilds the section, state, class, link, task and component sets from the journeys, the design system and Jira, compares each with both files, fixes mechanical gaps, escalates the rest, and publishes."
 
@@ -41,7 +41,7 @@ contract:
       task_keys: { type: array, description: "The feature's design and frontend task keys; absent → found from the feature's Jira key" }
 
   output:
-    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-ux-wireframe/output_schema.json
+    $ref: "schemas/output_schema.json"   # items.evaluation; the generator's items are validated by L0-ux-wireframe/schemas/output_schema.json
 
 context:
   knowledge_bases: []
@@ -63,7 +63,7 @@ context:
     - tool-L0-confluence-attach-from-s3 # ONE call after the last chunk: attaches the prototype of record to the page as wireframes.html, copied from S3 server side (the HTML never passes through the agent), plus one "Clickable prototype" link at the top
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 8.0
   hallucination_check: true
   consistency_check: true

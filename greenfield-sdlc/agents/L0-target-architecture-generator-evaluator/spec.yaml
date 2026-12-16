@@ -16,7 +16,7 @@ purpose:
   business_value: "Solution architecture, HLDs and interface specifications cite the target architecture's keys; a dangling key, a twice-owned entity, an unsourced budget or a quietly altered verdict becomes a defect in every document that follows. This agent rebuilds ownership, the key index and budget sources independently and publishes the result with its verdict for human approval."
 
 prompt:
-  ref: "prompts/L0-target-architecture-generator-evaluator/instructions.md"
+  ref: "agents/L0-target-architecture-generator-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Checks template and blockquote-callout conformance, rebuilds the key index, entity-ownership set and FR coverage by set membership, compares Section 3 against input verdicts, validates every R-NN/event/read model and every numeric target's source, checks standing CON/SEC/APP/INV/ADR content, technology neutrality and baseline fidelity; patches document and items together; always publishes the corrected Draft to Confluence."
 
@@ -47,11 +47,11 @@ contract:
       epics_and_features: { type: object, default: null, description: "Capability map, used for the feature coverage check only" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "target-architecture-evaluation" + evaluation block + artifacts[].storage (provider: confluence) — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "target-architecture-evaluation" + evaluation block + artifacts[].storage (provider: confluence) — schema file not yet created
 
 context:
   knowledge_bases:
-    - ref: "evaluation.md"                  # THIS evaluator's meta-quality bar, retrieved from GitHub at runtime
+    - ref: "evaluation/evaluation.md"                  # THIS evaluator's meta-quality bar, retrieved from GitHub at runtime
     - kb-L0-target-architecture-template    # section, callout and column conformance (read from GitHub)
     - kb-L0-architecture-patterns           # PAT and RULE keys the checks apply
     - kb-L0-enterprise-architecture         # EA keys for dereferencing citations
@@ -71,7 +71,7 @@ context:
     - tool-L0-confluence-writer             # publishes the corrected document as Draft, always, whatever final_decision is
 
 quality:
-  evaluation_ref: "evaluation.md"   # THIS evaluator's own meta-quality bar, not the generator's rubric
+  evaluation_ref: "evaluation/evaluation.md"   # THIS evaluator's own meta-quality bar, not the generator's rubric
   min_score: 8.0   # evaluators are held to a higher bar than generators — a wrong finding is worse than a wrong section
   hallucination_check: true
   consistency_check: true

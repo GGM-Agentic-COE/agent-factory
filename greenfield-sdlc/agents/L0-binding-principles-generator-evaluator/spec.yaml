@@ -16,7 +16,7 @@ purpose:
   business_value: "A wrong verdict, an unbounded deviation or a silently-resolved PRD/KB conflict propagates into every design written against the binding principles. This agent re-asks each principle's question independently rather than re-reading the generator's answer, so the target architecture is built on a verified baseline."
 
 prompt:
-  ref: "prompts/L0-binding-principles-generator-evaluator/instructions.md"
+  ref: "agents/L0-binding-principles-generator-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Compares AP2 and document principle IDs by set membership, diffs statement/kind verbatim, dereferences every evidence locator, re-derives each verdict, checks deviation records against RULE-03/RULE-04, confirms conflicts were surfaced and baselines carried faithfully, applies grounded fixes to document and items together, and always writes the evaluated document back to S3 with a review object."
 
@@ -43,11 +43,11 @@ contract:
       reviewer_notes: { type: string, default: null, description: "Human decisions the document was told to honour" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "binding-principles" + evaluation block + artifacts[].storage (provider: s3) — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "binding-principles" + evaluation block + artifacts[].storage (provider: s3) — schema file not yet created
 
 context:
   knowledge_bases:
-    - ref: "evaluation.md"               # THIS evaluator's meta-quality bar, retrieved from GitHub at runtime
+    - ref: "evaluation/evaluation.md"               # THIS evaluator's meta-quality bar, retrieved from GitHub at runtime
     - kb-L0-architecture-patterns        # AP2 catalogue, RULE-03 approver roles, RULE-04 verdicts — source of truth for the checks
     - kb-L0-enterprise-architecture      # EA section keys for dereferencing evidence
     - kb-L0-enterprise-security          # ES section keys and floors for conflict surfacing
@@ -66,7 +66,7 @@ context:
     - tool-L0-s3-writer                  # writes the corrected document back to the same path, whatever final_decision is
 
 quality:
-  evaluation_ref: "evaluation.md"   # THIS evaluator's own meta-quality bar, not the generator's rubric
+  evaluation_ref: "evaluation/evaluation.md"   # THIS evaluator's own meta-quality bar, not the generator's rubric
   min_score: 8.0   # evaluators are held to a higher bar than generators — a wrong finding is worse than a wrong verdict
   hallucination_check: true
   consistency_check: true

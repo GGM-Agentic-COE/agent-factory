@@ -127,20 +127,7 @@ so the coverage audit reads the same sweep list.
 ```
 agents/L0-regulatory-feasibility-checker-evaluator/
 ├── spec.yaml
-├── evaluation.md
-├── output_schema.json
 ├── README.md
-├── examples/
-│   ├── input-01-mislabeled-severity.json
-│   ├── output-01-mislabeled-severity.json
-│   ├── input-02-invalid-discount.json
-│   └── output-02-invalid-discount.json
-└── golden/v1.0.0/
-    ├── input-golden-01-harvestlink.json
-    ├── golden-01-harvestlink.json
-    ├── input-golden-02-unmitigated-red.json
-    └── golden-02-unmitigated-red.json
-
-prompts/L0-regulatory-feasibility-checker-evaluator/
-└── instructions.md
+└── prompt/
+    └── instructions.md
 ```

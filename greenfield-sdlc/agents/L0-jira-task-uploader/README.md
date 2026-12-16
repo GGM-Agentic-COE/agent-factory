@@ -29,7 +29,7 @@ Everything else is derived. The project key comes from the Epic key, else from t
 
 ## Output
 
-- **Type:** `jira_task_upload_status`, same envelope as `L0-jira-epic-formatter-and-uploader` (`input_summary`, then everything under `content.items`)
+- **Type:** `jira_task_upload_status`, same envelope as `L0-jira-epic-uploader` (`input_summary`, then everything under `content.items`)
 - **Items:** `agent_status`, `failure_reason`, `tool_call`, `jira_space`, `issue_counts`, `created_issues[]` (with labels, Feature parent, Epic link and URL), `link_failures[]`, `failed_issues[]`, `dropped_tasks[]`
 - **agent_status:** `success`, `partial_success` or `failed`, with `failure_reason` `INSUFFICIENT_CONTEXT`, `UPSTREAM_REJECTED`, `SOURCE_UNAVAILABLE` or `TOOL_FATAL_ERROR`
 
@@ -37,8 +37,7 @@ Everything else is derived. The project key comes from the Epic key, else from t
 
 ```
 agents/L0-jira-task-uploader/
-└── README.md
-
-prompts/L0-jira-task-uploader/
-└── instructions.md
+├── README.md
+└── prompt/
+    └── instructions.md
 ```

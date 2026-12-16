@@ -16,7 +16,7 @@ purpose:
   business_value: Prevents broken Feature-to-Epic lineage, unsupported corrections,
     and invalid downstream handoff.
 prompt:
-  ref: prompts/L0-feature-decomposer-evaluator/instructions.md
+  ref: agents/L0-feature-decomposer-evaluator/prompt/instructions.md
   version: 1.0.0
   description: Independently evaluate and safely correct Features against their evaluator-approved
     parent Epics.
@@ -25,7 +25,7 @@ contract:
   output_schema: '$ref: schemas/agent-output-schema.json'
   input:
     accepts_from_agents:
-    - L0-feature-decomposer and L0-epics-creator-evaluator
+    - L0-feature-decomposer and L0-epics-generator-evaluator
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
@@ -39,10 +39,10 @@ contract:
         description: Source content and workflow lineage required by the prompt.
     optional_parameters: {}
   output:
-    $ref: output_schema.json
+    $ref: schemas/output_schema.json
 context:
   knowledge_bases:
-  - ref: ../L0-feature-decomposer/evaluation.md
+  - ref: ../L0-feature-decomposer/evaluation/evaluation.md
   - kb-L0-feature-best-practices.md
   guardrails:
   - gr-L0-output-schema-validator
@@ -55,7 +55,7 @@ context:
   tools:
   - tool-L0-github-reader
 quality:
-  evaluation_ref: evaluation.md
+  evaluation_ref: evaluation/evaluation.md
   min_score: 8.0
   hallucination_check: true
   consistency_check: true

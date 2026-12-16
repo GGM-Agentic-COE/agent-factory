@@ -16,7 +16,7 @@ purpose:
   business_value: "Requirements and NFRs in separate JSON outputs aren't a document a team can review or approve. The PRD is the Phase 1 artifact of record that the planning agents read as their single source of truth, so nothing may be lost or re-interpreted in composing it."
 
 prompt:
-  ref: "prompts/L0-prd-composer/instructions.md"
+  ref: "agents/L0-prd-composer/prompt/instructions.md"
   version: "1.0.0"
   description: "Fills kb-L0-prd-template (read from GitHub): carries every FR and NFR boundary condition verbatim (TBDs as NQ rows), tags each FR's release with a traceable basis, builds the compliance (CON), metrics (NSM/LI), assumption (AS), dependency (DP) and risk (OR) tables from the vision, rolls coverage gaps into OQ rows, and writes the product summary last."
 
@@ -39,7 +39,7 @@ contract:
       OPTIONAL_vision_doc_confluence_link: { type: string, default: "link NA", description: "Confluence link to the vision document, shown in the PRD legend" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "prd" with items + artifacts[].storage (provider: s3) — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "prd" with items + artifacts[].storage (provider: s3) — schema file not yet created
 
 context:
   knowledge_bases:
@@ -57,7 +57,7 @@ context:
     - tool-L0-s3-writer                     # writes <workflow_execution_id>/{product_name}-prd.md once; publishing to Confluence is L0-prd-composer-evaluator's job
 
 quality:
-  evaluation_ref: "evaluation.md"   # generator rubric loaded by L0-prd-composer-evaluator (S6) — not yet present in this folder
+  evaluation_ref: "evaluation/evaluation.md"   # generator rubric loaded by L0-prd-composer-evaluator (S6) — not yet present in this folder
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

@@ -102,11 +102,13 @@ INSTRUCTIONS:
 ## Composition
 
 ```
-prompts/L0-prd-composer-evaluator/instructions.md
 agents/L0-prd-composer-evaluator/
-├── evaluation.md
+├── README.md
 ├── spec.yaml
-└── README.md
+├── prompt/
+│   └── instructions.md
+└── evaluation/
+    └── evaluation.md
 ```
 
 Upstream: `L0-prd-composer`.

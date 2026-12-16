@@ -81,10 +81,13 @@ INSTRUCTIONS:
 ## Composition
 
 ```
-prompts/L0-nfr-classifier/instructions.md
 agents/L0-nfr-classifier/
+├── README.md
 ├── spec.yaml
-└── README.md
+├── prompt/
+│   └── instructions.md
+└── standards/
+    └── nfr-classification-taxonomy.md
 ```
 
 Upstream: `L0-requirements-elicitor-evaluator`.

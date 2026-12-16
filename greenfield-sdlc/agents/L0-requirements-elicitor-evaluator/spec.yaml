@@ -16,7 +16,7 @@ purpose:
   business_value: "The elicitor's self-check only covers Singular and Unambiguous. This evaluator covers the remaining ISO/IEC/IEEE 29148 characteristics, and its corrected file, not the raw elicitor file, is what the NFR classifier and PRD composer build on."
 
 prompt:
-  ref: "prompts/L0-requirements-elicitor-evaluator/instructions.md"
+  ref: "agents/L0-requirements-elicitor-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Re-derives coverage by set membership against vision.md, checks every FR is verifiable and consistent, spot-checks the elicitor's mechanical self-check, fixes grounded gaps, and escalates anything needing new scope judgment."
 
@@ -40,11 +40,11 @@ contract:
       github-requirements-elicitor-kb-branch: { type: string, description: "GitHub branch holding kb-L0-requirements-quality-standard" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "requirements" + evaluation block — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "requirements" + evaluation block — schema file not yet created
 
 context:
   knowledge_bases:
-    - ref: "../L0-requirements-elicitor/evaluation.md"   # source of truth for scoring, retrieved from GitHub at runtime — never duplicated in this agent's prompt
+    - ref: "../L0-requirements-elicitor/evaluation/evaluation.md"   # source of truth for scoring, retrieved from GitHub at runtime — never duplicated in this agent's prompt
     - kb-L0-requirements-quality-standard               # full ISO/IEC/IEEE 29148 characteristics (Complete, Verifiable, Consistent, Feasible, Correct)
   guardrails:
     - gr-L0-output-schema-validator
@@ -61,7 +61,7 @@ context:
     - tool-L0-s3-writer                  # overwrites <workflow_execution_id>/{product_name}-requirements.json once with the corrected version
 
 quality:
-  evaluation_ref: "evaluation.md"   # THIS evaluator's own meta-quality bar, not the elicitor's rubric
+  evaluation_ref: "evaluation/evaluation.md"   # THIS evaluator's own meta-quality bar, not the elicitor's rubric
   min_score: 8.0   # evaluators are held to a higher bar than generators — a wrong finding is worse than a wrong requirement
   hallucination_check: true
   consistency_check: true

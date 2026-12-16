@@ -27,7 +27,7 @@ purpose:
     and proving cycle_check / critical_path by traversal before backlog prioritisation.
 
 prompt:
-  ref: "prompts/L0-impact-assessor/instructions.md"
+  ref: "agents/L0-impact-assessor/prompt/instructions.md"
   version: "1.0.0"
   description: >
     Two-part prompt: Part 1 impact assessment (capability check, technical impact, FR→component
@@ -47,7 +47,7 @@ contract:
         description: "Confluence space key containing the PRD and target architecture pages"
   output:
     type: impact_assesment
-    schema_ref: "output_schema.json"
+    schema_ref: "schemas/output_schema.json"
     artifacts:
       - name: "<ProductName>-impact-assessment.md"
         storage: s3
@@ -63,7 +63,7 @@ context:
       usage: "Write <ProductName>-impact-assessment.md to folder_name=<workflow_execution_id>."
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

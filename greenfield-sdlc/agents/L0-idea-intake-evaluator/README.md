@@ -1,11 +1,11 @@
-# L1-idea-intake-evaluator
+# L0-idea-intake-evaluator
 
 ## Purpose
 
 Letting a generator grade its own homework defeats the point of a quality
 gate. This agent is the independent, different-prompt check the
 Generator→Evaluator pattern (S6) requires. It scores the `idea-brief.json`
-produced by `L1-idea-intake` against the enterprise evaluation rubric,
+produced by `L0-idea-intake` against the enterprise evaluation rubric,
 applies only corrections the document itself supports, and reports a finding
 for everything else, rather than trusting the generator's own self-assessment
 or filling gaps with invented content.
@@ -65,7 +65,7 @@ retrieval, one artifact read, and one re-upload.
 
 ## Input
 
-- **Source:** idea brief and agent output from `L1-idea-intake`
+- **Source:** idea brief and agent output from `L0-idea-intake`
 - **Required:** `document_content` (full `idea-brief.json`, preferably inline
   or as a file upload) and `generator_output` (the generator's Agent Output
   JSON, which provides the workflow ID and artifact location)
@@ -91,11 +91,15 @@ retrieval, one artifact read, and one re-upload.
 ## Composition
 
 ```
-agents/L1-idea-intake-evaluator/
+agents/L0-idea-intake-evaluator/
 ├── spec.yaml
-├── evaluation.md
-├── output_schema.json
 ├── README.md
+├── prompt/
+│   └── instructions.md
+├── evaluation/
+│   └── evaluation.md
+├── schemas/
+│   └── output_schema.json
 ├── examples/
 │   ├── input-01-minor-fix.json
 │   ├── output-01-minor-fix.json
@@ -106,7 +110,4 @@ agents/L1-idea-intake-evaluator/
     ├── golden-01-harvestlink.json
     ├── input-golden-02-unfixable.json
     └── golden-02-unfixable.json
-
-prompts/L1-idea-intake-evaluator/
-└── instructions.md
 ```

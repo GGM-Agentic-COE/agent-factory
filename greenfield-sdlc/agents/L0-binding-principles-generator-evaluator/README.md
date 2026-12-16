@@ -103,12 +103,12 @@ Reads `{product_name}-binding-principles.json` from S3 and produces:
 
 ```
 agents/L0-binding-principles-generator-evaluator/
-├── evaluation.md
 ├── spec.yaml
-└── README.md
-
-prompts/L0-binding-principles-generator-evaluator/
-└── instructions.md
+├── README.md
+├── evaluation/
+│   └── evaluation.md
+└── prompt/
+    └── instructions.md
 ```
 
 Upstream: `L0-binding-principles-generator`.

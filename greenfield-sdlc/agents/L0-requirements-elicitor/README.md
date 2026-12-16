@@ -77,10 +77,13 @@ INSTRUCTIONS:
 ## Composition
 
 ```
-prompts/L0-requirements-elicitor/instructions.md
 agents/L0-requirements-elicitor/
+├── README.md
 ├── spec.yaml
-└── README.md
+├── prompt/
+│   └── instructions.md
+└── standards/
+    └── requirements-quality-standard.md
 ```
 
 Upstream: the vision's human approval gate (approved vision in Confluence).

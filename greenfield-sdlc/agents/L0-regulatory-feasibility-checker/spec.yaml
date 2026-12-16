@@ -17,7 +17,7 @@ purpose:
   business_value: "A viable-looking idea can be dead on arrival for regulatory reasons — this must surface before roadmap commitment, not after. Zero tolerance for omitting a Red-classified constraint: a false negative here is a compliance risk, not a quality nuance. Owning the viability score here keeps the gate with the agent that holds the blocking evidence, and out of the agent whose auto-publish depends on it."
 
 prompt:
-  ref: "prompts/L0-regulatory-feasibility-checker/instructions.md"
+  ref: "agents/L0-regulatory-feasibility-checker/prompt/instructions.md"
   version: "2.0.0"
   description: "Walks the coverage-category sweep list held in the regulatory frameworks index KB — both regulatory KBs are the knowledge bases attached to the agent in AAVA — against a domain-specific regulatory KB; every constraint is cited, every Amber/Red carries a mitigation or legal-review flag, and the viability score is derived from the regulatory posture plus idea clarity with unresolved blockers applied as hard caps. The sweep list lives in the KB so the evaluator's coverage audit reads the identical list; the scenario-pattern behaviours stay in the prompt."
 
@@ -48,7 +48,7 @@ contract:
       value_proposition: { type: string, default: null, description: "Value proposition from idea-brief.json — feeds claim-substantiation constraints and the idea_clarity viability component" }
 
   output:
-    $ref: "output_schema.json"
+    $ref: "schemas/output_schema.json"
 
 context:
   # Jurisdiction is NOT set here. The agent is jurisdiction-neutral: each KB
@@ -79,7 +79,7 @@ context:
     - tool-L0-s3-writer              # writes regulatory-feasibility.md to the run folder <product>/<workflow_execution_id>/ — one call; the evaluator and the vision generator read it from there
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

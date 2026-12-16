@@ -121,10 +121,9 @@ Attached KBs: `kb-L0-enterprise-architecture`, `kb-L0-enterprise-security` and `
 ```
 agents/L0-solution-architecture-generator-evaluator/
 ├── spec.yaml
-└── README.md
-
-prompts/L0-solution-architecture-generator-evaluator/
-└── instructions.md        # the prompt; EXPECTED OUTPUT defines the output
+├── README.md
+└── prompt/
+    └── instructions.md    # the prompt; EXPECTED OUTPUT defines the output
 ```
 
 The rubric it scores against, L0-solution-architecture-generator's `evaluation.md`,

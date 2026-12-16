@@ -16,7 +16,7 @@ purpose:
   business_value: "A TBD left open when a real source already answers it, or a number cited to a source that doesn't support it, flows straight into the PRD. This evaluator catches both, and its corrected file — not the raw classifier file — is what L0-prd-composer builds on."
 
 prompt:
-  ref: "prompts/L0-nfr-classifier-evaluator/instructions.md"
+  ref: "agents/L0-nfr-classifier-evaluator/prompt/instructions.md"
   version: "1.0.0"
   description: "Re-asks every taxonomy category per FR, verifies each cited source actually supports its boundary condition, checks each TBD against the vision document, fixes grounded gaps, and escalates anything needing new stakeholder input."
 
@@ -40,11 +40,11 @@ contract:
       github-nfr-classifier-kb-branch: { type: string, description: "GitHub branch holding kb-L0-nfr-classification-taxonomy" }
 
   output:
-    $ref: "output_schema.json"   # content.type: "nfr_classification" + evaluation block — schema file not yet created
+    $ref: "schemas/output_schema.json"   # content.type: "nfr_classification" + evaluation block — schema file not yet created
 
 context:
   knowledge_bases:
-    - ref: "../L0-nfr-classifier/evaluation.md"   # source of truth for scoring, retrieved from GitHub at runtime — never duplicated in this agent's prompt
+    - ref: "../L0-nfr-classifier/evaluation/evaluation.md"   # source of truth for scoring, retrieved from GitHub at runtime — never duplicated in this agent's prompt
     - kb-L0-nfr-classification-taxonomy         # used to independently re-ask each category's question per FR
   guardrails:
     - gr-L0-output-schema-validator
@@ -61,7 +61,7 @@ context:
     - tool-L0-s3-writer                  # overwrites <workflow_execution_id>/{product_name}-nfr-classification.json once with the corrected version
 
 quality:
-  evaluation_ref: "evaluation.md"   # THIS evaluator's own meta-quality bar, not the classifier's rubric
+  evaluation_ref: "evaluation/evaluation.md"   # THIS evaluator's own meta-quality bar, not the classifier's rubric
   min_score: 8.0   # evaluators are held to a higher bar than generators — a wrong finding is worse than a wrong classification
   hallucination_check: true
   consistency_check: true

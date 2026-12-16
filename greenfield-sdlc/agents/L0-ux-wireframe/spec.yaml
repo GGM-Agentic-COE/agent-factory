@@ -18,7 +18,7 @@ purpose:
   business_value: "Each feature's frontend task starts from a reviewed, clickable picture of exactly the screens the feature needs, in every state, built only from the design system and tied to its journeys, requirements, acceptance criteria and Jira tasks. Missing design-system parts surface as named gaps instead of improvised UI."
 
 prompt:
-  ref: "prompts/L0-ux-wireframe/instructions.md"
+  ref: "agents/L0-ux-wireframe/prompt/instructions.md"
   version: "1.0.0"
   description: >
     Resolves the feature and its journeys, reads the feature's design and
@@ -53,7 +53,7 @@ contract:
       workflow_execution_id: { type: string, description: "Inherited from the upstream output" }
 
   output:
-    $ref: "output_schema.json"
+    $ref: "schemas/output_schema.json"
 
 context:
   knowledge_bases: []
@@ -76,7 +76,7 @@ context:
     - tool-L0-s3-writer                # the first feature's whole wireframes.html (PAGE FRAME from the instructions + design-system.css + its tab), and every run's wireframes-<feature id>.md. Each artifact gets url = https://<bucket>.s3.amazonaws.com/<key>
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 7.0        # self-check bar. Real gates: UX Lead and Product Owner, per feature. Workflow gate: qg-L0-ux-completeness
   hallucination_check: true
   consistency_check: true

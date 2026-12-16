@@ -16,7 +16,7 @@ purpose:
   business_value: "Every downstream Phase 0 agent (market analysis, regulatory feasibility, vision synthesis) needs the same structured starting facts. Without this agent, each would re-interpret the raw idea text independently and drift."
 
 prompt:
-  ref: "prompts/L0-idea-intake/instructions.md"
+  ref: "agents/L0-idea-intake/prompt/instructions.md"
   version: "1.0.0"
   description: "Extracts problem statement, target users, value proposition, and success metrics from a raw idea; classifies metrics as stated or suggested; flags anything missing rather than inventing it; runs the quality gate once and stores the validated brief in Amazon S3."
 
@@ -37,7 +37,7 @@ contract:
       stakeholder_list: { type: array, default: [], description: "Sponsoring stakeholder names/roles, if known. Never used to infer target users." }
 
   output:
-    $ref: "output_schema.json"   # envelope with content.items {problem_statement, target_users, value_proposition, success_metrics, open_questions}, document_reference, execution_summary; failed envelope uses classification + reason
+    $ref: "schemas/output_schema.json"   # envelope with content.items {problem_statement, target_users, value_proposition, success_metrics, open_questions}, document_reference, execution_summary; failed envelope uses classification + reason
 
 context:
   knowledge_bases: []   # idea-brief structure is embedded in instructions.md per S4 — no KB needed
@@ -51,7 +51,7 @@ context:
     - tool-L0-s3-store-object   # TODO: confirm actual tool/integration name. Writes idea-brief.json (exactly content.items) to the configured bucket only after the quality gate passes; no retry unless runtime storage policy allows
 
 quality:
-  evaluation_ref: "evaluation.md"
+  evaluation_ref: "evaluation/evaluation.md"
   min_score: 7.0
   hallucination_check: true
   consistency_check: true

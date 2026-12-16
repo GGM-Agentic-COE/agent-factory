@@ -1,7 +1,7 @@
 # L0-ux-wireframe
 
 > **Status: built, version 1.1 (one feature per run; one tabbed prototype per product).** `spec.yaml`, `output_schema.json`, `evaluation.md`,
-> `prompts/L0-ux-wireframe/instructions.md`, the two templates (`wireframes-template.md`,
+> `agents/L0-ux-wireframe/prompt/instructions.md`, the two templates (`wireframes-template.md`,
 > `wireframes-tab-template.md`), the generic design system KB and three examples exist: HarvestLink `F-01.1` (first
 > feature; three screens drawn, the sign-in method a marked placeholder), HarvestLink `F-01.4` (scoped from Jira by its feature key; one reused reference frame) and
 > `INSUFFICIENT_CONTEXT` (another feature's journeys supplied). Both happy-path outputs validate against
@@ -77,15 +77,14 @@ the summary as `<product_name>-wireframes-<feature id>` and names the prototype 
 
 ```
 greenfield-sdlc/agents/L0-ux-wireframe/
-├── spec.yaml · output_schema.json · evaluation.md · README.md
-└── examples/
-    └── artifacts/wireframes-after-F-01.1.html   # the product file after F-01.1's run (created, one tab)
-                  wireframes-after-F-01.4.html   # after F-01.4's run (its tab merged in; F-01.1 unchanged)
-                  wireframes-F-01.1.md, wireframes-F-01.4.md
+├── spec.yaml · README.md
+├── prompt/
+│   └── instructions.md
+└── schemas/
+    └── output_schema.json
 
 tools/s3/tool-L0-wireframe-tab-merger/          # merges a feature's tab into the product file (12 offline tests)
 
-greenfield-sdlc/prompts/L0-ux-wireframe/instructions.md
 greenfield-sdlc/example-artifacts/Harvestlink-use-case/HarvestLink-jira-linked-reader-F-01.4.json   # the two Jira calls
 aava-skills (branch main)/L0-ux-wireframe/
 ├── design-system/generic/design-system.md, design-system.css      # read at runtime by both agents

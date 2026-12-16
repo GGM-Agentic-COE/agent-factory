@@ -113,12 +113,12 @@ Reads `{product_name}-target-architecture.md` and
 
 ```
 agents/L0-target-architecture-generator-evaluator/
-├── evaluation.md
 ├── spec.yaml
-└── README.md
-
-prompts/L0-target-architecture-generator-evaluator/
-└── instructions.md
+├── README.md
+├── evaluation/
+│   └── evaluation.md
+└── prompt/
+    └── instructions.md
 ```
 
 Upstream: `L0-target-architecture-generator`.
