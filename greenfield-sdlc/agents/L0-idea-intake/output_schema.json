@@ -1,73 +1,225 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "L0-idea-intake-output-schema-v1.0",
+  "$id": "L0-idea-intake-output-schema-v1.1",
   "title": "IdeaIntakeItems",
-  "description": "Shape of content.items for L0-idea-intake, nested inside the standard AgentOutput envelope (schemas/agent-output-schema.json). There is no separate idea-brief.md document — this agent produces no artifact. 'statement' fields here ARE the full, authoritative content (the complete problem statement, the complete value proposition, each target user's complete description), grounded via traced_to — not a distillation of something fuller stored elsewhere. Structured/classificatory fields (ids, status, confidence) are likewise kept in full. No citation objects — this agent grounds against the raw input text, not a knowledge base, so each item carries traced_to (the input excerpt supporting it) instead of a KB citation.",
+  "description": "Shape of content.items for L0-idea-intake, nested inside the standard AgentOutput envelope (schemas/agent-output-schema.json). The same object is stored as idea-brief.json and follows the Idea Brief Template (agentic-sdlc-knowledge-bases, architecture-kb, agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json): these keys, in this order, and no others. Each narrative item is grounded by traced_to, a verbatim idea-note excerpt.",
   "type": "object",
-  "required": ["problem_statement", "target_users", "value_proposition", "candidate_success_metrics", "open_questions"],
+  "required": [
+    "product_name",
+    "problem_statement",
+    "target_users",
+    "value_proposition",
+    "jurisdiction",
+    "success_metrics",
+    "open_questions"
+  ],
   "properties": {
-    "problem_statement": { "$ref": "#/$defs/TracedSummary" },
+    "product_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The product-name workflow input, verbatim; also the first segment of the blob folder"
+    },
+    "problem_statement": {
+      "$ref": "#/$defs/TracedText"
+    },
     "target_users": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/TargetUser" }
+      "items": {
+        "$ref": "#/$defs/TargetUser"
+      }
     },
-    "value_proposition": { "$ref": "#/$defs/TracedSummary" },
-    "candidate_success_metrics": {
+    "value_proposition": {
+      "$ref": "#/$defs/TracedText"
+    },
+    "jurisdiction": {
+      "$ref": "#/$defs/Jurisdiction"
+    },
+    "success_metrics": {
       "type": "array",
-      "items": { "$ref": "#/$defs/SuccessMetric" }
+      "items": {
+        "$ref": "#/$defs/SuccessMetric"
+      }
     },
     "open_questions": {
       "type": "array",
-      "items": { "$ref": "#/$defs/OpenQuestion" }
+      "items": {
+        "$ref": "#/$defs/OpenQuestion"
+      }
     }
   },
   "$defs": {
-    "TracedSummary": {
+    "TracedText": {
       "type": "object",
-      "required": ["statement", "confidence", "reasoning", "traced_to"],
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "traced_to",
+        "confidence"
+      ],
       "properties": {
-        "statement": { "type": "string", "description": "The full statement text (no separate idea-brief.md document exists — this field IS the authoritative record), grounded via traced_to" },
-        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0, "description": "0.9+ explicit in input, 0.7-0.8 inferred, <0.7 uncertain" },
-        "reasoning": { "type": "string", "minLength": 20, "description": "Why this was extracted/synthesized this way" },
-        "traced_to": { "type": "string", "description": "The specific input excerpt this is grounded in" }
+        "text": {
+          "type": "string",
+          "description": "The full statement, grounded via traced_to"
+        },
+        "traced_to": {
+          "type": "string",
+          "description": "Verbatim idea-note excerpt, at most 50 words"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "0.90-1.00 explicit, 0.70-0.89 inferred, below 0.70 weak or ambiguous"
+        }
       }
     },
     "TargetUser": {
       "type": "object",
-      "required": ["id", "statement", "confidence", "reasoning", "traced_to"],
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "segment",
+        "description",
+        "traced_to",
+        "confidence"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^TU-[0-9]{2}$" },
-        "statement": { "type": "string", "description": "The full description of this target user segment (no separate idea-brief.md document exists — this field IS the authoritative record), grounded via traced_to" },
-        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-        "reasoning": { "type": "string", "minLength": 20 },
-        "traced_to": { "type": "string" }
+        "id": {
+          "type": "string",
+          "pattern": "^TU-[0-9]{2}$"
+        },
+        "segment": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "traced_to": {
+          "type": "string",
+          "description": "Verbatim idea-note excerpt, at most 50 words"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "0.90-1.00 explicit, 0.70-0.89 inferred, below 0.70 weak or ambiguous"
+        }
       }
+    },
+    "Jurisdiction": {
+      "type": "object",
+      "required": [
+        "country",
+        "iso_code",
+        "basis",
+        "traced_to",
+        "confidence"
+      ],
+      "description": "The one country whose law governs the idea, decided only from the idea text. Read by L0-regulatory-feasibility-checker to match its KB jurisdiction.",
+      "properties": {
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "English country name, e.g. India. Never a region, city or global. null when the text gives no single country"
+        },
+        "iso_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z]{2}$",
+          "description": "ISO 3166-1 alpha-2 code matching country, e.g. IN"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "stated",
+            "inferred",
+            "not_stated"
+          ],
+          "description": "stated = text names the country or a place in it; inferred = single-country signal such as a national regulator (confidence below 0.90, plus an open question); not_stated = country null plus an open question"
+        },
+        "traced_to": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Verbatim excerpt naming the country or the signal; null when not_stated"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
     },
     "SuccessMetric": {
       "type": "object",
-      "required": ["id", "metric", "status", "confidence", "reasoning"],
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "metric",
+        "target",
+        "classification",
+        "traced_to",
+        "confidence"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^SM-[0-9]{2}$" },
-        "metric": { "type": "string", "description": "Metric names are already short — not narrative prose, kept in full" },
-        "status": {
+        "id": {
           "type": "string",
-          "enum": ["stated", "suggested"],
-          "description": "stated = explicit in input; suggested = inferred, must read 'suggested — pending stakeholder validation' downstream"
+          "pattern": "^SM-[0-9]{2}$"
         },
-        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-        "reasoning": { "type": "string", "minLength": 20 },
-        "traced_to": { "type": "string" }
+        "metric": {
+          "type": "string"
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Explicit target from the idea note, else null; never invented"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "stated",
+            "suggested"
+          ],
+          "description": "stated = explicit in the idea note; suggested = derived, confidence below 0.90"
+        },
+        "traced_to": {
+          "type": "string",
+          "description": "Verbatim idea-note excerpt, at most 50 words"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "0.90-1.00 explicit, 0.70-0.89 inferred, below 0.70 weak or ambiguous"
+        }
       }
     },
     "OpenQuestion": {
       "type": "object",
-      "required": ["id", "question", "reasoning"],
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "question"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^OQ-[0-9]{2}$" },
-        "question": { "type": "string", "description": "Already a short, self-contained question — not narrative prose, kept in full" },
-        "reasoning": { "type": "string", "minLength": 10, "description": "Why this is unresolved from the input as given" }
+        "id": {
+          "type": "string",
+          "pattern": "^OQ-[0-9]{2}$"
+        },
+        "question": {
+          "type": "string"
+        }
       }
     }
-  }
+  },
+  "additionalProperties": false
 }

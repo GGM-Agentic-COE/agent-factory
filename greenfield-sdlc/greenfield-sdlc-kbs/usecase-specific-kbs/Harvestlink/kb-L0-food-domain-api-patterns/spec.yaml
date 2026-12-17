@@ -19,7 +19,7 @@ purpose:
     what their degraded mode must be, what regulatory change does to
     contract versioning, the governed pattern for unavoidable file exchange,
     and the duplicate/idempotency/replay rules that evidence records impose.
-    This is the swappable domain half of L0-solution-architect: the agent is
+    This is the swappable domain half of L0-solution-architecture-generator: the agent is
     domain-agnostic, this KB is what makes its output domain-aware. States
     patterns and their rationale only — it names no bus, gateway or broker
     product, which belong to the approved platform catalogue.
@@ -35,8 +35,8 @@ content:
 
 consumers:
   agents:
-    - L0-solution-architect             # FD3, FD4, FD5, FD7, FD8 for its INT-1..INT-3 sections and PLT-4
-    - L0-solution-architect-evaluator   # checks INT-1 styles and degraded modes against FD4
+    - L0-solution-architecture-generator             # FD3, FD4, FD5, FD7, FD8 for its INT-1..INT-3 sections and PLT-4
+    - L0-solution-architecture-generator-evaluator   # checks INT-1 styles and degraded modes against FD4
   usage: >
     solution-architect reads FD4 for every synchronous decision and its
     degraded mode in INT-1, including the domain's standing rule that an
@@ -51,7 +51,7 @@ consumers:
     (domain_api_patterns_kb_page_id).
 
 grounding_rules:
-  accessed_by: [L0-solution-architect, L0-solution-architect-evaluator]
+  accessed_by: [L0-solution-architecture-generator, L0-solution-architecture-generator-evaluator]
   visibility: "Domain KB — the food supply chain / producer marketplace domain; not an enterprise-wide standard"
   boundary: >
     Domain patterns only. Enterprise integration rules live in

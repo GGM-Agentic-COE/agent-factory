@@ -77,15 +77,20 @@ inputJSON = {
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| Jira base URL | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `base_url` | e.g. `https://<your-domain>.atlassian.net`. Can be overridden by `baseUrl` in the input. |
-| Jira account email | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `id` | Atlassian account used for Basic auth. Cannot be overridden. |
-| Jira API token | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `api_key` | Cannot be overridden; no environment variable fallback. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Replace it with the secret's name. The pod's IAM role needs `secretsmanager:GetSecretValue` on it. |
-| AWS region | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` defaults to `us-east-1`. Set it to the secret's region. |
-| `ISSUE_TYPE_MAP` | Code — module configuration | `SETUP-REQUIRED:` defaults to `{}` (types sent unchanged). Map payload types to the types your project offers, e.g. `{"Epic": "Task", "Story": "Task"}`. |
-| `DEFAULT_ISSUE_TYPE` | Code — module configuration | Defaults to `"Epic"`. Used when neither the payload nor the issue sets `issueType`. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
+
+| Value | Description |
+|-------|-------------|
+| `atlassian_sa_base_url` | Jira site root, e.g. `https://<your-domain>.atlassian.net`. A trailing `/` is removed. The caller can override it with `baseUrl`; the account's credentials are then sent to that URL. |
+| `atlassian_sa_id` | Email of the Atlassian account that owns the token; sent as the Basic Auth user name. Cannot be overridden from the input. |
+| `atlassian_sa_api_key` | Atlassian API token; sent as the Basic Auth password. Cannot be overridden from the input; no environment variable fallback. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `ISSUE_TYPE_MAP` | Set in code as module configuration. `SETUP-REQUIRED:` defaults to `{}` (types sent unchanged). Map payload types to the types your project offers, e.g. `{"Epic": "Task", "Story": "Task"}`. |
+| `DEFAULT_ISSUE_TYPE` | Set in code as module configuration. Defaults to `"Epic"`; used when neither the payload nor the issue sets `issueType`. |
 
 Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-jira-epics-uploader.py`.
 
@@ -96,13 +101,12 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 | Module | Package | Used for |
 |--------|---------|----------|
 | `re` | stdlib | Logical-ID and custom field key matching, heading formatting |
-| `json` | stdlib | Parsing the secret and stringifying description values |
+| `json` | stdlib | Stringifying description values |
 | `requests` | `requests` | Jira REST calls and Basic auth (`requests.auth.HTTPBasicAuth`) |
 | `typing` | stdlib | Type hints |
 | `pydantic` | `pydantic` | Input schema (`BaseModel`, `Field`) |
 | `crewai.tools` | `crewai` | `BaseTool` base class |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` handling |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 
@@ -161,9 +165,9 @@ Per-issue `Failed:` lines appear among the success lines. A `Fatal error:` strin
 | `Fatal error: 'issues' must be a non-empty list.` | `issues` missing, empty or not a list | Pass at least one issue in a list |
 | `Fatal error: <exception>` | Unexpected error, e.g. an `issues` item is not a dict | Fix the payload shape; check Jira for issues already created |
 | `Failed: <summary> -> HTTP 400 \| Detail: ...` | Invalid or missing custom field, unknown issue type, or unresolved parent key | Read the detail; check custom fields (6.1), issue order (6.2) and `ISSUE_TYPE_MAP` (6.6) |
-| `Failed: <summary> -> HTTP 401 \| Detail: ...` | Wrong email or API token | Check keys `id` and `api_key` in the secret |
+| `Failed: <summary> -> HTTP 401 \| Detail: ...` | Wrong email or API token | Check keys `atlassian_sa_id` and `atlassian_sa_api_key` in the secret |
 | `Failed: <summary> -> HTTP 403 \| Detail: ...` | Account cannot create issues in the project | Grant "Create issues" permission in the project |
-| `Failed: <summary> -> <exception> \| Detail: No response received` | Network error reaching Jira | Check `base_url` and network access from the pod |
+| `Failed: <summary> -> <exception> \| Detail: No response received` | Network error reaching Jira | Check `atlassian_sa_base_url` and network access from the pod |
 | `RuntimeError: Error retrieving secret: ...` / `RuntimeError: Unexpected error: ...` | Secret missing, access denied or not valid JSON (raised at import; the tool does not load) | Check `SECRET_NAME`, region and the pod's IAM role |
 
 ### 7.3 Known limitations

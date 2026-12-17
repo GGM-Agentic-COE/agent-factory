@@ -43,12 +43,17 @@ folder_name = {{folder_name}}
 
 ## 4. Secrets & configuration
 
-| Value | Source | Notes |
-|-------|--------|-------|
-| `azure_connection_string` | AWS Secrets Manager — the secret named in `SECRET_NAME`, key `azure_connection_string` | Azure Storage account connection string. Read once, when the module is imported, using the pod's IAM role (Pod Identity). The role needs `secretsmanager:GetSecretValue` on the secret. |
-| `SECRET_NAME` | Code — `AWSSecretReaderPodIdentity` | `SETUP-REQUIRED:` placeholder `<name-of-secret-in-aws-secrets-manager>`. Replace it with the name of your secret. |
-| `region_name` | Code — `AWSSecretReaderPodIdentity._run` | `SETUP-REQUIRED:` defaults to `us-east-1`. Set it to the region the secret lives in. |
-| `container_name` | Code — module level | `SETUP-REQUIRED:` placeholder `<your-azure-container-name>`. Replace it with the container to read from. |
+Credentials are read at run time with **AVASecret**, the AAVA platform's built-in secret manager library, which connects to AWS Secrets Manager or Azure Key Vault using the pod's own identity, so no passwords, secret names or regions are set in the tool. The tool calls `AVASecret.getValue("<key>")` for each value below, and AVASecret searches every secret bundle listed in the pod's `AAVA_SECRETS_BUNDLE_NAME` environment variable and returns the first match. Each key below must exist in one of those bundles, and key names must be unique across bundles.
+
+| Value | Description |
+|-------|-------------|
+| `azure_connection_string` | Azure Storage account connection string, e.g. `DefaultEndpointsProtocol=https;AccountName=<account>;AccountKey=<key>;EndpointSuffix=core.windows.net`. |
+
+**Other configuration**
+
+| Value | Description |
+|-------|-------------|
+| `container_name` | Set in code at module level. `SETUP-REQUIRED:` placeholder `<your-azure-container-name>`. Replace it with the container to read from. |
 
 Before deploying to a new environment, review every value tagged `SETUP-REQUIRED:` in `tool-L0-azure-blob-reader.py`.
 
@@ -64,10 +69,7 @@ Before deploying to a new environment, review every value tagged `SETUP-REQUIRED
 | `logging` | stdlib | Writes operations and errors to `azure_blob_operations.log` |
 | `re` | stdlib | Imported, not used |
 | `os` | stdlib | Imported, not used |
-| `json` | stdlib | Parses the secret string |
-| `boto3` | `boto3` | Secrets Manager client |
-| `botocore.exceptions` | `botocore` | `ClientError` when reading the secret |
-| `typing` | stdlib | Type hints |
+| `AVASecret` | AAVA platform (built into the platform image) | Reading secrets with `AVASecret.getValue()` |
 
 ---
 

@@ -1,69 +1,44 @@
-import os
 import re
-import json
 import requests
 from typing import Any, Type, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
 from crewai.tools import BaseTool
 from requests.auth import HTTPBasicAuth
-import boto3
-from botocore.exceptions import ClientError
+import AVASecret
 
-
-class AWSSecretReaderPodIdentitySchema(BaseModel):
-    """Input schema for AWSSecretReaderPodIdentity. """
-    pass
-
-
-class AWSSecretReaderPodIdentity(BaseTool):
-    """
-    AWSSecretReaderPodIdentity - Reads a AWS Secret using Pod Identity
-    and returns the full key-value dict.
-    """
-    name: str = "AWS Secret Reader with Pod Identity"
-    description: str = "Reads a fixed AWS Secret (set in code) using Pod Identity, and returns all key-value pairs as a dict."
-    args_schema: Type[BaseModel] = AWSSecretReaderPodIdentitySchema
-
-    # Review every line tagged "SETUP-REQUIRED:" below before deploying this tool to a new environment or client.
-    # SETUP-REQUIRED: must match the secret name created in your AWS Secrets Manager
-    SECRET_NAME: str = "your-aws-secret-name"
-
-    def _run(self) -> Dict[str, Any]:
-        try:
-            # SETUP-REQUIRED: AWS region where that secret lives (us-east-1 or us-east-2 depending on deployment)
-            client = boto3.client('secretsmanager', region_name='us-east-2')
-            get_secret_value_response = client.get_secret_value(SecretId=self.SECRET_NAME)
-            secret_string = get_secret_value_response.get('SecretString', '{}')
-            secret_dict = json.loads(secret_string)
-            if not isinstance(secret_dict, dict):
-                raise ValueError(f"Secret value is not a JSON object: {secret_dict}")
-            return secret_dict
-        except ClientError as e:
-            raise RuntimeError(f"Error retrieving secret: {str(e)}")
-        except Exception as ex:
-            raise RuntimeError(f"Unexpected error: {str(ex)}")
-
-
-reader = AWSSecretReaderPodIdentity()
-secrets = reader._run()
 
 # ============================================================================
-# CONFIGURATION  --  Jira connection values are read from AWS Secrets Manager
+# CONFIGURATION -- Jira connection values are read from AVASecret
 # ============================================================================
-JIRA_BASE_URL     = secrets.get("base_url")                     # from AWS Secrets Manager
-JIRA_USER_EMAIL   = secrets.get("id")                           # from AWS Secrets Manager
-JIRA_API_TOKEN    = secrets.get("api_key")                      # from AWS Secrets Manager
-DEFAULT_LINK_TYPE  = "Relates"                                  # Jira link type used to relate a Task to its IssueID
+JIRA_BASE_URL = None    # from AVASecret
+JIRA_USER_EMAIL = None  # from AVASecret
+JIRA_API_TOKEN = None   # from AVASecret
+DEFAULT_LINK_TYPE = "Relates"  # Jira link type used to relate an issue to its SourceIssueId
+# Matches Jira custom field keys supplied at top level or per issue, e.g. customfield_10244
+_CUSTOMFIELD_RE = re.compile(r'^customfield_\d+$')
 # ============================================================================
 
 
 class JiraTasksUploaderSchema(BaseModel):
-    inputJSON: Dict[str, Any] = Field(...)
+    inputJSON: Dict[str, Any] = Field(
+        ...,
+        description=(
+            "A dictionary containing Jira issue creation and linking parameters. "
+            "May include Jira custom fields as 'customfield_<id>' keys (either at the "
+            "top level as batch defaults, per issue, or inside a 'customFields' dict; "
+            "e.g. \"customfield_10244\": {\"value\": \"Functional\"}). "
+            "Null values omit or clear a field."
+        ),
+    )
 
 
 class JiraTasksUploader(BaseTool):
     name: str = "Jira Tasks Uploader"
-    description: str = "Creates Jira issues of the issueType given in the payload and links each one to the IssueID given by IssueID as a related issue"
+    description: str = (
+        "Creates Jira issues of the issueType given in the payload (forwarding any "
+        "customfield_<id> custom fields) and links each one to the source issue given by "
+        "SourceIssueId as a related issue"
+    )
     args_schema: Type[BaseModel] = JiraTasksUploaderSchema
     base_url: str = JIRA_BASE_URL
     post_url: str = ""
@@ -154,6 +129,27 @@ class JiraTasksUploader(BaseTool):
                                        for item in bullet_buffer]})
         return {"type": "doc", "version": 1, "content": blocks}
 
+    @staticmethod
+    def _extract_custom_fields(
+        source: Dict[str, Any],
+        defaults: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Collect 'customfield_<id>' keys (under 'customFields' or top-level), overriding defaults.
+
+        Keys with a None value are omitted so an issue can clear a batch-level default.
+        """
+        merged: Dict[str, Any] = dict(defaults) if defaults else {}
+        for container in (source.get("customFields"), source):
+            if not isinstance(container, dict):
+                continue
+            for k, v in container.items():
+                if isinstance(k, str) and _CUSTOMFIELD_RE.match(k):
+                    if v is None:
+                        merged.pop(k, None)
+                    else:
+                        merged[k] = v
+        return merged
+
     def _link_to_SourceIssueId(self, issue_key: str, SourceIssueId: str, link_type: str, headers, auth):
         payload = {
             "type": {"name": link_type},
@@ -166,6 +162,15 @@ class JiraTasksUploader(BaseTool):
         return response
 
     def _run(self, inputJSON: Dict[str, Any]) -> str:
+        global JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN
+        # Secrets retrieved via AVASecret
+        try:
+            JIRA_BASE_URL = AVASecret.getValue("atlassian_sa_base_url")
+            JIRA_USER_EMAIL = AVASecret.getValue("atlassian_sa_id")
+            JIRA_API_TOKEN = AVASecret.getValue("atlassian_sa_api_key")
+        except Exception as e:
+            return f"Error retrieving secrets from AVASecret: {str(e)}"
+
         results = []
         id_map = {}
         try:
@@ -174,12 +179,13 @@ class JiraTasksUploader(BaseTool):
             self.post_url = base_url + "/rest/api/3/issue"
             self.link_url = base_url + "/rest/api/3/issueLink"
             jira_user = inputJSON.get("userEmail") or JIRA_USER_EMAIL
-            jira_token = JIRA_API_TOKEN or os.environ.get("JIRA_API_TOKEN", "")
+            jira_token = JIRA_API_TOKEN
             headers = {"Content-Type": "application/json", "Accept": "application/json"}
             auth = HTTPBasicAuth(jira_user, jira_token)
             project_key = inputJSON.get("projectKey")
             default_type = inputJSON.get("issueType")
             default_SourceIssueId = inputJSON.get("SourceIssueId")
+            default_custom_fields = self._extract_custom_fields(inputJSON)
             link_type = inputJSON.get("linkType") or DEFAULT_LINK_TYPE
             issues = inputJSON.get("issues", [])
             for issue in issues:
@@ -204,6 +210,8 @@ class JiraTasksUploader(BaseTool):
                         "labels": labels,
                         "description": description_adf,
                     }
+                    custom_fields = self._extract_custom_fields(issue, default_custom_fields)
+                    fields.update(custom_fields)
                     response = requests.post(self.post_url, json={"fields": fields},
                                              headers=headers, auth=auth)
                     print("Status:", response.status_code)

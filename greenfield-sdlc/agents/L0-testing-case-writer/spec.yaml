@@ -12,9 +12,10 @@ purpose:
     test cases solely on the basis of supplied Jira Test Scenarios (using Jira Feature
     data strictly as supporting context), decide each case's test representation,
     and write test-case.json plus per-Feature Gherkin files to S3.
-  input: Jira Test Scenarios (generation basis), Jira Features (supporting context
-    and per-Feature file grouping), Test Strategy document (Confluence), and Test
-    Case Best Practices KB (GitHub).
+  input: ProductName ({{ProductName}} or upstream output), Jira Test Scenarios (generation
+    basis), Jira Features (supporting context and per-Feature file grouping), Test Strategy
+    document (<ProductName>-test-strategy from Confluence {{confluence-space-key}}),
+    and Test Case Best Practices KB (GitHub aava-skills@main:L0-testing-case-writer/standards).
   output: AgentOutput content.type=test_case_artifacts referencing test-case.json
     and per-Feature <FeatureID>-test-cases.feature files in S3 storage.
   business_value: Translates approved behavioural test scenarios into atomic, citation-grounded
@@ -38,26 +39,23 @@ contract:
       enabled: false
       formats: []
     required_parameters:
+      ProductName:
+        type: string
+        description: Product name supplied at runtime ({{ProductName}}) or copied from
+          upstream agent output; used for Confluence title (<ProductName>-test-strategy)
+          and input_summary.ProductName.
       jira-source-issue-id:
         type: array
         description: List of Jira Feature issue keys (supporting context and per-Feature
           file grouping only).
-      ira-test-scenario-issueId-list:
+      jira-test-scenario-issueId-list:
         type: array
         description: List of Jira Test Scenario issue keys (sole basis for test case
           generation).
-      confluence-test-strategy-page-id:
+      confluence-space-key:
         type: string
-        description: Confluence page ID of the Test Strategy document.
-      test_case_best_practices_github_folder_name_string_true:
-        type: string
-        description: GitHub folder location of the Test Case Best Practices KB.
-      test_case_best_practices_github_repository_name_string_true:
-        type: string
-        description: GitHub repository containing the Test Case Best Practices KB.
-      test_case_best_practices_github_branch_name_string_true:
-        type: string
-        description: GitHub branch containing the Test Case Best Practices KB.
+        description: Confluence space key containing the <ProductName>-test-strategy
+          document.
     optional_parameters: {}
   output:
     type: test_case_artifacts
@@ -72,7 +70,7 @@ context:
   knowledge_bases:
   - kb-test-case-authoring-standards.md
   tools:
-  - tool-L0-confluence-reader
+  - tool-L0-confluence-reader-using-page-title
   - tool-L0-github-reader-using-PAT
   - tool-L0-jira-reader
   - tool-L0-s3-writer

@@ -12,22 +12,22 @@ mandatory, structured, and impossible to silently drop a serious finding.
 ## Jurisdiction
 
 **The agent is jurisdiction-neutral. The KBs are not.** Nothing in the prompt
-names a country. Both KBs are **read from Confluence** with
-`tool-L0-confluence-reader`, two calls, `page_id = 518422550` and `page_id = 519012353`, fixed in the
-prompt. The pages hold the content of `kb-L0-regulatory-frameworks-index-ind`
-and `kb-L0-domain-regulatory-ind`. They are not attached at runtime and not read
-from GitHub. This agent reads nothing from GitHub. The two KBs are told apart
+names a country. Both KBs, the Regulatory Frameworks Index KB and
+the Domain Regulatory KB, are **attached to the agent in AAVA**. Their sections arrive as excerpts in the
+agent's context, and a knowledge search is used only for a section the excerpts lack:
+no page id, no Confluence read, and no regulatory lookup tool. The two KBs are told apart
 by their anchors, never by name, and are kept separate so their jurisdiction
 declarations can be compared. Each regulatory KB declares the jurisdiction it
 covers in its own `#jurisdiction` section, and the agent resolves that at
-runtime against the brief's `target_geography` **before assessing anything**.
+runtime against the brief's `jurisdiction.country` (written by `L0-idea-intake`;
+an older brief's `target_geography`) **before assessing anything**.
 
 | Case | Behaviour |
 |---|---|
 | Brief's country = KB's declared country | Proceed |
 | Brief names a state/province/city within the KB's country | Proceed — assess national law, raise the sub-national layer separately |
 | Brief names a country the KBs don't declare | **Fail**: `JURISDICTION_MISMATCH`, naming both |
-| Brief names several countries, some covered | Assess the covered ones; the rest go to the lookup tool with `requires_legal_review`, or become open items |
+| Brief names several countries, some covered | Assess the covered ones; the rest become open items, with nothing cited for them |
 | Brief is vague ("global") | The KBs' jurisdiction is the assessable scope; state it as the basis, open item for the rest |
 | The two KBs declare different countries | **Fail**: `JURISDICTION_MISMATCH` |
 | A KB declares no jurisdiction | Don't guess — lower confidence and flag the limitation |
@@ -107,29 +107,30 @@ be the agent that sets it.
      intake's output — one id for the whole run, never a second — and saves
      `regulatory-feasibility.md` in that same folder, next to the brief. A
      brief that reaches the checker is already approved, so its status is
-     not checked.
-   - **Standalone** (no intake output): normalizes the optional `folder_name`
+     not checked. After the intake, a brief pasted or uploaded as well is
+     ignored: the checker records `brief_source: intake` in its storage, and
+     the three later agents read the same intake brief.
+   - **Standalone** (no intake output): normalizes the optional `s3-idea-brief-folder-path`
      input into **source_folder** — a bare name (`HarvestLink`), a path
      (`HarvestLink/wf-<earlier id>`), only a workflow id (`wf-1a2b`) or a full
-     location (`s3://<bucket>/…/idea-brief.json`). It generates a workflow id
-     and writes to a new run folder `<product>/<new id>`, never to the
-     earlier folder. With the brief pasted as direct input and **no folder**,
-     `<product>` comes from the brief's product name or idea title, so the
-     document is still saved; source_folder is then null, and the later
-     agents take the same brief from their own `idea-brief.json` input.
+     location (`s3://<bucket>/…/idea-brief.json`). It takes the workflow id
+     from the run id in AAVA's `/app/<run-id>/` upload path (or a fresh one) and
+     writes to a new run folder `<product-name>/<workflow-execution-id>`, never to
+     the earlier folder. Without the `product-name` input, the product comes from
+     the brief's product name or idea title, so the document is still saved; source_folder is then null, and the later
+     agents take the same brief from the `OPTIONAL-idea-brief-json` input, or the same uploaded
+     `idea-brief.json`: a paste and an upload count the same.
    Either way it reads and parses `idea-brief.json` from source_folder
    (`tool-L0-s3-files-reader`) — by key path, never scanned as markdown
 1b. Reads the Document Template, `regulatory-feasibility-template.md`, from
-   GitHub with `tool-L0-github-reader-using-app` — `template_repo` /
-   `template_branch` / `regulatory_feasibility_template_folder`, in this
-   deployment `agentic-sdlc-knowledge-bases`, `main`,
-   `0. planning/vision-regulatory-feasibility/templates`. The template is not
+   GitHub with `tool-L0-github-reader-using-app` at a fixed location in the
+   prompt (not an input): repo `aava-skills`, branch `main`, folder
+   `agent/agent-skills/L0-regulatory-feasibility-checker/templates`. The template is not
    embedded in the prompt; changing the document layout means editing that
    file. Unreadable → `REFERENCE_UNAVAILABLE`
 1a. Reads the two knowledge bases (the frameworks index and the domain
-   regulatory facts) from **Confluence** — `tool-L0-confluence-reader`,
-   `page_id = 518422550` and `page_id = 519012353`, one call per page, each retried once on failure. The return is
-   Confluence XHTML, so anchors are matched as headings. They are identified by their anchors —
+   regulatory facts), the knowledge bases **attached in AAVA**, from the excerpts AAVA supplies, with a
+   search only for a missing section; anchors are matched as headings. They are identified by their anchors —
    `#coverage-categories` / `#cross-domain-index` for the index, domain facts
    for the other — never by name, and are never merged, since each declares its
    own `#jurisdiction`. The sweep list must be retrieved in full; a fragment is
@@ -137,7 +138,7 @@ be the agent that sets it.
    or `#jurisdiction` fails the run with `REFERENCE_UNAVAILABLE` rather than
    falling back on remembered categories; the index KB alone is a degraded run,
    with `requires_legal_review: true` on every affected constraint.
-   Confluence is read-only here: `regulatory-feasibility.md` goes to S3
+   The only output is `regulatory-feasibility.md` in S3
 2. Uses the regulatory frameworks index KB to identify which regulator
    categories apply at all
 3. Walks the **sweep list** in that KB's `#coverage-categories` section —
@@ -149,8 +150,9 @@ be the agent that sets it.
    recorded as assessed-and-not-applicable, never silently dropped.
    The list lives in the KB, not this prompt, so the evaluator's coverage
    audit reads the identical list — see below
-4. Reads the domain regulatory KB (and `tool-L0-regulatory-db-lookup`
-   for anything beyond the KBs) for the specific applicable rules
+4. Reads the domain regulatory KB for the specific applicable rules. A category the
+   KBs say nothing about becomes `requires_legal_review` plus an open item: there is
+   no lookup tool, and nothing is cited from memory
 5. Classifies each constraint Green/Amber/Red with a citation, applying the
    scenario patterns in the prompt's Edge Cases Section D — rules not yet in
    force, transition and grandfathering, unresolved thresholds, de minimis
@@ -177,14 +179,46 @@ be the agent that sets it.
    there, reading the document from the run folder and the brief from its
    original folder
 
-## Input
+## Inputs
 
-- **Source:** `idea-brief.json` from `L0-idea-intake` — uploaded with
-  the request, or read from S3. **JSON, not markdown:** it is
-  parsed and read by key path
-- **Required:** `problem_statement`, `target_geography`
-- **Optional:** `product_category`, `target_users`, `value_proposition` —
-  narrow the regulator lookup and feed the `idea_clarity` component
+| Input | Required | Value | Used for |
+|---|---|---|---|
+| `product-name` | Yes | The product name, e.g. `HarvestLink` | The S3 run folder `<product-name>/<workflow-execution-id>`, where this agent and the later ones save their documents. Empty → the brief's product name or idea title |
+| `OPTIONAL-idea-brief-json` | No | The idea brief JSON, pasted, or `idea-brief.json` uploaded instead (an upload counts the same). Leave empty after `L0-idea-intake` | The brief, when it is not read from S3. Ignored after the intake: the intake's brief is used |
+| `s3-idea-brief-folder-path` | No | The S3 folder holding `idea-brief.json`, e.g. `HarvestLink/wf-1a2b`, `wf-001` or `s3://<bucket>/HarvestLink/wf-1a2b/idea-brief.json` | Standalone runs only: where the brief is read from. Ignored after the intake |
+
+Give the brief one way: from `L0-idea-intake`, pasted or uploaded, or as a folder. The brief must carry
+`problem_statement` and `jurisdiction.country` (`target_geography` in a brief written before the intake carried jurisdiction). `product_category`, `target_users` and `value_proposition` are optional:
+they narrow the regulator categories and feed the `idea_clarity` component.
+
+Passed by the workflow: `L0-idea-intake`'s output (`workflow_execution_id`, `document_reference.folder`), when the
+intake runs first.
+
+Not inputs:
+- **KBs:** the Regulatory Frameworks Index KB and the Domain Regulatory KB, attached in AAVA.
+- **Template:** read from a fixed location, `aava-skills`, branch `main`, `agent/agent-skills/L0-regulatory-feasibility-checker/templates`.
+- **Run folder:** `<product-name>/<workflow-execution-id>`: the intake's folder after the intake, otherwise a new one.
+- **Workflow id:** copied from the intake; without it, `wf-` plus the run id from AAVA's `/app/<run-id>/` path, or a fresh one.
+- **Run date:** from the current date tool.
+
+## Tools (names as attached in AAVA)
+
+| Tool | Calls per run | What it does here |
+|---|---|---|
+| `tool-L1-s3-files-reader` | At most 2 | Reads `idea-brief.json` from the source folder, only when it was not pasted or uploaded |
+| `tool-L1-current-date` | 1 | The run date for the document's Generated row |
+| `tool-L1-github-reader-secrets-manager-using-app` | At most 2 | Reads `regulatory-feasibility-template.md` from `aava-skills` / `main` / `agent/agent-skills/L0-regulatory-feasibility-checker/templates` |
+| `tool-L1-s3-writer` | At most 2 | Saves `regulatory-feasibility.md` to the run folder |
+
+There is no regulatory lookup tool: an obligation the two KBs do not cover becomes `requires_legal_review` plus an
+open item, never a citation from memory.
+
+Attached KBs, both also attached to the evaluator:
+
+| KB | Must contain |
+|---|---|
+| the Regulatory Frameworks Index KB | "Jurisdiction" (India, IN), "Cross-Domain Index" and "Coverage Categories" (the sweep list) |
+| the Domain Regulatory KB | "Jurisdiction", then Registration and Licensing, Food Hygiene and Safety, Labelling, Distribution and Cold Chain, Cross-Cutting |
 
 ## Output
 

@@ -1,0 +1,93 @@
+# Agent Specification Document
+spec_version: "1.0"
+artifact_type: agent
+metadata:
+  name: L0-solution-architecture-generator
+  version: "1.0.0"
+  layer: L0
+  phase: design
+  owner: agentic-ai-coe
+  created: "2026-10-15"
+  regime_step: "Cycle 0 — platform and data foundation (greenfield). Architecture in the ADLC § 6"
+  invocation: "foundational (runs once per greenfield project, at Cycle 0). The per-change invocation — editing sections in place on a change branch (Step 2) — is NOT built here. See README."
+  supersedes_when_adopted: [L0-design-data-architect, L0-design-integration-architect, L0-design-platform-architect]   # v2 regime: one file, one agent. See README "Relationship to the three viewpoint architects"
+
+purpose:
+  description: "Writes solution-architecture.md: DAT-1..4 (entity model, event envelope, classification policy, planes), INT-1..4 (protocol decisions per edge, contract rules, event topology, flows), PLT-1..6 (runtime, environments, pipeline and Cycle 0 exit proof, observability, resilience, capability register) and the implemented security controls. Each section carries satisfies/realises links back to the target."
+  input: "target-architecture.md (required; a draft gives a dry run): an uploaded file (.md, .json or a Confluence .html/.xml export), else the Confluence page <product-name>-target-architecture read by title in the confluence-space-key space. No direct (pasted) input and no PRD. The three KBs are attached in AAVA. The Document Template is read from GitHub at a fixed location (aava-skills, main, agents/L0-solution-architecture-generator/templates)."
+  output: "solution-architecture.md saved to S3 at <product-name>/<workflow-execution-id>/solution-architecture.md (the run folder, never an input), with the S3 key in artifacts[0].storage (returned in artifacts[0].content only when it could not be saved; not published — L0-solution-architecture-generator-evaluator reads it from S3, evaluates it and publishes it to Confluence) as a DRAFT for the Solution Architect and Platform Lead gates, plus structured items: entity ownership, classification, events, per-edge protocol decisions, contracts, topics, technology selections, capability register, satisfaction index, pending decisions and the Cycle 0 exit proof."
+  business_value: "Turns 'did we think about platform?' into a lookup. The capability register is what every later impact assessment checks, and each NOT PRESENT row it hits raises the change to Tier 2 before work is committed rather than mid-build. The satisfaction index is what lets conformance report a target demand as NOT-YET-BUILT instead of silently unmet. Deciding only what Cycle 0 needs, and recording a trigger for the rest, keeps platform decisions from being made under delivery pressure or guessed against requirements that do not exist yet."
+
+prompt:
+  ref: "prompts/L0-solution-architecture-generator/instructions.md"
+  version: "1.0.0"
+  description: >
+    Validates that the target is APPROVED, decides only the capabilities
+    Cycle 0 needs (band First, High lead time, exit-proof needs, cross-context
+    policies) and defers the rest as NOT PRESENT. Selects technology in the
+    order estate mandate → EA11 adopt → PROPOSED (lifecycle
+    unverified), never retire. Writes one rule per invariant or constraint
+    that needs a mechanism, one INT-1 decision per APP-2.3 edge, and a
+    satisfaction index covering every target REQ-*. The
+    solution-architecture.md Document Template is read from GitHub
+    at a fixed location (aava-skills, main, agents/L0-solution-architecture-generator/templates),
+    not embedded and not an input.
+
+contract:
+  input_schema: "$ref: schemas/agent-input-contract-schema.json"
+  output_schema: "$ref: schemas/agent-output-schema.json"
+
+  input:
+    accepts_from_agents: [L0-design-target-architect]
+    accepts_direct_input: false   # no pasted target, no PRD
+    accepts_file_upload:
+      enabled: true
+      formats: [".md", ".json", ".html", ".xml"]   # .html/.xml = a Confluence page export (storage format)
+      identified_by: "file name (target-architecture.md), else content: the title '# <Product> Target Architecture', front matter 'document: target-architecture' or the APP/CON/REQ spine"
+    input_precedence: [file_upload, confluence_page]   # the page is read only when no target was uploaded
+    required_parameters:      # the target IS also required, by upload or the page <product-name>-target-architecture. Neither -> INSUFFICIENT_CONTEXT
+      product-name: { type: string, description: "The product's name exactly as the other agents used it in their Confluence page titles. The target page is read by title: <product-name>-target-architecture. It is also the first part of the S3 run folder <product-name>/<workflow-execution-id>" }
+      confluence-space-key: { type: string, description: "Confluence space key the target page is read from, passed with the title to the title-reading Confluence reader. The evaluator uses the same value" }
+      # Not inputs: the three KBs are attached in AAVA; the template is read from aava-skills / main / agents/L0-solution-architecture-generator/templates;
+      # workflow-execution-id is "wf-" + the run id from the /app/<run-id>/ upload path (or an explicit id, or generated).
+
+  output:
+    defined_in: "prompts/L0-solution-architecture-generator/instructions.md, EXPECTED OUTPUT"   # no separate output_schema.json
+
+context:
+  # The three KBs are the knowledge bases attached to this agent in AAVA, never page ids. The agent
+  # tells them apart by content (catalogue / security standards / sync-async table).
+  # L0-solution-architecture-generator-evaluator has the SAME three attached.
+  knowledge_bases:
+      - "Enterprise Architecture KB"    # EA11 approved platform catalogue (STD-TECH-01) + approved regions; BP8 PRIN-07 lifecycle rule, PRIN-08 operability; EA2 estate, EA3/EA4 integration routes, EA6 SLA tiers, EA9 mandates (API gateway), EA10 governance triggers
+      - "Enterprise Security KB"        # ES1 external identity, ES3 retention, ES4 availability tiers, ES5 secure SDLC, ES9 residency regions, ES10 encryption and keys
+      - "Food Domain API Patterns KB"   # swappable domain half: FD3 event taxonomy, FD4 sync/async decision table, FD5 versioning under regulatory change, FD7 idempotency, FD8 domain observability
+  guardrails:
+    - gr-L0-output-schema-validator
+    - gr-L0-hallucination-check        # no technology, number or region that no source supports
+    - gr-L0-consistency-check          # entity set and edge set match the target; satisfaction index total
+    - gr-L0-pii-detection
+    - gr-L0-secret-scanner             # not built — listed because this document is where connection details tend to leak
+  tools:   # names as attached in AAVA
+    - tool-L0-confluence-reader-using-page-title        # ONE read (+1 retry): page_title <product-name>-target-architecture, space_key confluence-space-key; only when no target was uploaded. No KB is read through it
+    - tool-L1-github-reader-secrets-manager-using-app   # the Document Template only: aava-skills / main / agents/L0-solution-architecture-generator/templates
+    - tool-L1-s3-writer                                 # ONE call: <product-name>/<workflow-execution-id>/solution-architecture.md (1 MB max, overwrites)
+  # The only write is the S3 save. The final JSON carries the S3 location in artifacts[0].storage
+  # (the document itself only when it was not saved). L0-solution-architecture-generator-evaluator reads it
+  # from S3, evaluates it and publishes it to Confluence.
+
+quality:
+  evaluation_ref: "aava-skills/main/agents/L0-solution-architecture-generator-evaluator/evaluation/evaluation.md"   # read by the evaluator at runtime
+  min_score: 7.0        # self-check bar. Real gates: Solution Architect (DAT/INT/SEC),
+                        # Platform Lead (PLT and the Cycle 0 exit proof).
+  hallucination_check: true
+  consistency_check: true
+
+performance:
+  target_latency_seconds: 600
+  max_token_budget: 40000      # the reference-style document is ~19k tokens; items add ~8k. One long final answer: raise the platform's execution/response timeouts accordingly
+
+versioning:
+  input_version: "1.0"
+  output_version: "1.0"
+  instruction_hash: "sha256:pending"

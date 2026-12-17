@@ -29,7 +29,8 @@ contract:
     accepts_from_agents: [L0-idea-intake, L0-vision-market-analyzer, L0-regulatory-feasibility-checker, L0-regulatory-feasibility-checker-evaluator]   # the checker evaluator's output carries workflow_execution_id
     accepts_direct_input: false
     accepts_file_upload:
-      enabled: false
+      enabled: true
+      formats: [".json", ".md"]   # idea-brief.json, regulatory-feasibility.md, market-analysis.md — an upload counts the same as its -optional input
     required_parameters:
       idea_brief_items: { type: object, description: "Full items object from L0-idea-intake, sourced from idea-brief.json (JSON, parsed by key path — never scanned as markdown). Its generated_date, where present, is only the fallback run date: the agent has no clock and takes the run date from tool-L0-system-current-date (timezone UTC). With neither available it writes \"not available\" in the header and completes the vision — a missing date never halts the run, and is never filled from an example, a fixture, or training data" }
       regulatory_feasibility_items: { type: object, description: "Full items object from L0-regulatory-feasibility-checker as corrected by its evaluator, including its viability object" }
@@ -39,9 +40,8 @@ contract:
       #   source_folder (idea-brief.json and any market-analysis.md). The run folder's first segment is the product name.
       # Run on its own, the agent takes the folders from the request text. No run folder -> the document is
       # returned in artifacts[0].content instead (write_mode not_saved).
-      template_repo: { type: string, description: "GitHub repository holding the Document Template, e.g. agentic-sdlc-knowledge-bases" }
-      template_branch: { type: string, description: "Branch of template_repo, e.g. main" }
-      vision_statement_template_folder: { type: string, description: "Folder holding vision-template.md, e.g. '0. planning/vision-statement-generator/template'. Unreadable -> REFERENCE_UNAVAILABLE" }
+      # The Document Template is NOT a request parameter. It is read from GitHub at a fixed location in the prompt:
+      #   repo aava-skills, branch main, folder agent/agent-skills/L0-vision-statement-generator/template (vision-template.md).
     optional_parameters:
       market_analysis_items: { type: object, description: "Full items object from L0-vision-market-analyzer. OPTIONAL — the market analyzer may not have run. When absent, vision.md's Market Context reads 'Not assessed', items.market_context is emitted with confidence 0 and traced_to 'none', and no market-sourced open risks are carried. The viability score is unaffected: it carries no market component" }
 
@@ -56,8 +56,8 @@ context:
     - gr-L0-hallucination-check
     - gr-L0-consistency-check   # checks reconciliation: no upstream Amber/Red item silently dropped
   tools:
-    - tool-L0-github-reader-using-app  # reads the Document Template (vision-template.md) ONLY — template_repo / template_branch / vision_statement_template_folder; one call
-    - tool-L0-s3-files-reader        # reads regulatory-feasibility.md from the run folder, idea-brief.json/market-analysis.md from the source folder (the brief only when not given directly as idea-brief.json) — both folders from the checker evaluator's artifacts[0].storage
+    - tool-L0-github-reader-using-app  # reads the Document Template (vision-template.md) ONLY — aava-skills, main, agent/agent-skills/L0-vision-statement-generator/template, fixed in the prompt; one call
+    - tool-L0-s3-files-reader        # reads regulatory-feasibility.md from the run folder, idea-brief.json/market-analysis.md from the source folder (the brief only when not given directly (OPTIONAL-idea-brief-json input, or an uploaded idea-brief.json)) — both folders from the checker evaluator's artifacts[0].storage
     - tool-L0-s3-writer              # writes vision.md to the S3 run folder — the evaluator reads it from there
 
 quality:

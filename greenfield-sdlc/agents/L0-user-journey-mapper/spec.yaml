@@ -1,0 +1,90 @@
+# Agent Specification Document
+spec_version: "1.0"
+artifact_type: agent
+metadata:
+  name: L0-user-journey-mapper
+  version: "2.0.0"
+  layer: L0
+  phase: design
+  owner: agentic-ai-coe
+  created: "2026-11-19"
+  updated: "2026-12-02"
+  regime_step: "Phase 4 — design, step 1 (L0-WF-design-stories-to-lld), ONE RUN PER FEATURE, in feature-cycle-plan order. Runs after the PRD and the feature backlog exist; may run in parallel with the architecture agents"
+  invocation: "per feature: once for each feature with a user interface, earliest cycle first; re-run when the feature, its requirements or a screen it reuses changes"
+
+purpose:
+  description: "Writes user-journeys-<feature id>.md for ONE feature: the personas who use it (defined here, or reused from an earlier feature), the journeys that realise its requirements and acceptance criteria with steps, emotion and alternate and error paths, the closed list of screens (SCR-<n>-nn) and messages (MSG-<n>-nn) the feature adds, the screens it reuses from earlier features, its requirement and acceptance-criteria coverage, and the open items the journeys depend on. Ids are feature-scoped (P-01.4-01, J-01.4-01, SCR-01.4-01, UQ-01.4-01)."
+  input: "feature_key (required): one feature, always its Jira key, read with tool-L0-jira-linked-issue-reader (Jira is the feature's only stored copy; acceptance criteria are not available from it). product_name (required): every Confluence page is found by title from it — <product_name>-prd (required; an upload only if that read fails) and <product_name>-user-journeys-<feature id> for earlier features (optional, for reuse; the ids from prior_feature_ids, else the feature's dependencies). The vision and the target architecture are not read (they would overload the run). The method KB (and, optionally, a user-context KB) is the knowledge attached to the agent in AAVA. The Document Template is read from GitHub at a fixed location (aava-skills, main, L0-user-journey-mapper/templates)."
+  output: "user-journeys-<feature id>.md saved to S3 at <Product>/<workflow_execution_id>/user-journeys-<feature id>.md (derived, never passed), with the key in artifacts[0].storage (the document goes in artifacts[0].content only when it could not be saved; L0-user-journey-mapper-evaluator reads it, evaluates it and publishes it to Confluence as <product>-user-journeys-<feature id>), plus structured items: the feature block, personas defined and reused, journeys, steps, paths, screens and messages defined, touchpoints reused, requirement and acceptance coverage, open items and assumptions."
+  business_value: "Each feature reaches its wireframes, UI design and tests with one closed list of the screens it adds, tied to its requirements and acceptance criteria, ready before the cycle that builds it. Shared personas and screens are defined once and reused, so features stay consistent without one product-wide document that every feature has to rewrite."
+
+prompt:
+  ref: "prompts/L0-user-journey-mapper/instructions.md"
+  version: "2.0.0"
+  description: >
+    Resolves one feature and its requirements (Rn by position), reuses the
+    personas and screens earlier features define, extracts actors from the
+    feature's FR statements, Usability conditions and acceptance criteria,
+    cuts one journey per persona goal, writes steps on a five-stage model
+    with a 1–5 emotion score, derives the paths the feature handles, builds
+    the feature's screen inventory, and classifies every requirement and
+    acceptance criterion. The Document Template is read from GitHub, not
+    embedded.
+
+contract:
+  input_schema: "$ref: schemas/agent-input-contract-schema.json"
+  output_schema: "$ref: schemas/agent-output-schema.json"
+
+  input:
+    accepts_from_agents: [L0-prd-composer, L0-feature-decomposer, L0-jira-epic-formatter-and-uploader, L0-user-journey-mapper, L0-user-journey-mapper-evaluator]
+    accepts_direct_input: true
+    accepts_file_upload:
+      enabled: true
+      formats: [".md", ".json", ".html", ".xml"]   # .html/.xml = a Confluence page export (storage format)
+      identified_by: "file name (prd.md / *-prd.md, user-journeys-F-*.md), else content: FR-nnn with NFR tables for the PRD; '# <Product> User Journeys: F-…' for an earlier feature's journeys"
+    input_precedence: [confluence_page_or_jira, file_upload]   # an upload only when the read fails
+    required_parameters:
+      feature_key: { type: string, description: "The ONE feature this run maps: its Jira key (HL-104), read with tool-L0-jira-linked-issue-reader; acceptance criteria are not available (they sit in customfield_10240, which the reader does not return). Not supplied, not found, or a feature id (F-01.4) → INSUFFICIENT_CONTEXT" }
+      product_name: { type: string, description: "The product's name exactly as the other agents used it in their Confluence page titles, e.g. HarvestLink. Pages are read by title: <product_name>-prd and <product_name>-user-journeys-<feature id>; never the vision or target architecture. Spaces removed, it is also the S3 folder's product part" }
+      confluence_space_key: { type: string, description: "Confluence space key the pages are read from. Passed with each title to the title-reading Confluence reader. Never a page id. Not supplied → no Confluence read" }
+      # The PRD is also required: the page <product_name>-prd (an upload only if that read fails). None → INSUFFICIENT_CONTEXT.
+      # Not inputs: the method KB is the knowledge attached in AAVA; the template is read from aava-skills / main / L0-user-journey-mapper/templates.
+      # No S3 folder parameter: the folder is <Product>/<workflow_execution_id>, derived.
+    optional_parameters:
+      prior_feature_ids: { type: string, description: "Comma-separated ids of earlier features whose journeys this feature may reuse (F-01.1, F-01.2); each is read from the page <product_name>-user-journeys-<feature id>. Absent → the feature ids the feature's dependencies name; none found → first feature mapped" }
+      workflow_execution_id: { type: string, description: "Inherited from the upstream output" }
+
+  output:
+    $ref: "output_schema.json"
+
+context:
+  knowledge_bases:
+    - kb-L0-ux-journey-mapping-standard   # attached in AAVA, REQUIRED. UJ1–UJ12; UJ9 inventory and UJ10 coverage are per feature
+    - kb-L1-<usecase>-user-context        # attached in AAVA, optional
+  knowledge_base_sources:
+    github_template: "aava-skills@main/L0-user-journey-mapper/templates/user-journeys-template.md"   # fixed in the prompt, not an input
+  guardrails:
+    - gr-L0-output-schema-validator
+    - gr-L0-hallucination-check        # no persona context, channel, option or rule that no source supports
+    - gr-L0-consistency-check          # every touchpoint defined or reused; every FR and criterion of the feature covered once
+    - gr-L0-pii-detection              # personas are roles; no real names
+  tools:
+    - tool-L0-jira-linked-issue-reader              # the feature, when feature_key is a Jira key: {"keys": [key], "includeChildren": false}
+    - tool-L0-confluence-reader        # BY TITLE + space_key (the title-reading version): <product_name>-prd and <product_name>-user-journeys-<feature id>, when not passed or uploaded. No KB is read through it
+    - tool-L0-github-reader-using-app  # the Document Template only, at its fixed location
+    - tool-L0-s3-writer                # ONE call: <Product>/<workflow_execution_id>/user-journeys-<feature id>.md
+
+quality:
+  evaluation_ref: "evaluation.md"
+  min_score: 7.0        # self-check bar. Real gates: UX Lead and Product Owner, per feature
+  hallucination_check: true
+  consistency_check: true
+
+performance:
+  target_latency_seconds: 240
+  max_token_budget: 16000      # one feature: document ~4–8k tokens; items ~3k
+
+versioning:
+  input_version: "2.0"
+  output_version: "2.0"
+  instruction_hash: "sha256:pending"

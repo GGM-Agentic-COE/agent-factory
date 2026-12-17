@@ -20,15 +20,15 @@ interface:
         Dictionary with the following fields:
           projectKey  (string, required in practice) - Jira project key; no fallback in code.
           issueType   (string, optional, default 'Epic') - default issue type for all issues.
-          baseUrl     (string, optional) - overrides base_url from the secret.
-          userEmail   (string, optional) - overrides id from the secret.
+          baseUrl     (string, optional) - overrides atlassian_sa_base_url from AVASecret.
+          userEmail   (string, optional) - overrides atlassian_sa_id from AVASecret.
           issues      (array, optional, default []) - issues created in order, each with:
             summary     (string, required)
             description (string | object, required) - string with '- ' bullets, **bold**, *italic*; an object is rendered as headed sections.
             issueType   (string, optional) - overrides the default issue type.
             label       (array[string], optional) - sent as Jira labels; label[0] is the logical ID used for cross-linking.
             parentKey   (string, optional) - real Jira key of the parent issue.
-        An apiToken field is not read; the token always comes from the secret (or JIRA_API_TOKEN env var).
+        An apiToken field is not read; the token always comes from atlassian_sa_api_key via AVASecret (or JIRA_API_TOKEN env var).
 
   returns:
     type: string
@@ -40,16 +40,15 @@ interface:
       returns a single "Fatal error: <detail>" and discards the result lines collected so far.
 
 credentials:
-  source: aws-secrets-manager
-  secret_name: "<name-of-secret-in-aws-secrets-manager>"
-  access_method: pod-identity
-  fields_used: [base_url, id, api_key]
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
+  fields_used: [atlassian_sa_base_url, atlassian_sa_id, atlassian_sa_api_key]
 
 configuration:
-  setup_required: [SECRET_NAME, secrets-manager region_name]
+  setup_required: []
   defaults:
-    SECRET_NAME: "<name-of-secret-in-aws-secrets-manager>"
-    secrets-manager region_name: "us-east-1"
     DEFAULT_ISSUE_TYPE: "Epic"
 
 identity:
@@ -78,4 +77,4 @@ security:
   input_validation: "None beyond Pydantic requiring inputJSON to be a dict; summary/description presence is only enforced by the KeyError that ends the run"
   output_sanitization: "Jira HTTP status and raw response body returned on per-issue failure; other exceptions returned as a 'Fatal error' string with the exception text"
   logging: "Prints the HTTP status and full Jira response body to stdout for every create call; credentials are not printed"
-  credential_handling: "Jira base URL, account email and API token read once at module import from AWS Secrets Manager via Pod Identity; caller may override baseUrl and userEmail but not the token"
+  credential_handling: "Jira base URL, account email and API token read via AVASecret on each call (secret errors returned as 'Error retrieving secrets from AVASecret: <detail>'); caller may override baseUrl and userEmail but not the token"

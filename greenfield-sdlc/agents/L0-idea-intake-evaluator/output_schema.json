@@ -1,35 +1,633 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "L1-idea-intake-evaluator-output-schema-v1.0",
-  "title": "EvaluatorItems",
-  "description": "Shared shape across all Phase 0 evaluator agents (S6 pattern). Scores are read from the paired generator's evaluation.md at runtime — this schema does not duplicate the rubric, only the result shape.",
+  "$id": "L0-idea-intake-evaluator-output-schema-v1.3",
+  "title": "IdeaIntakeEvaluatorItems",
+  "description": "Shape of content.items for L0-idea-intake-evaluator in L0-WF-idea-vision. The same envelope is saved as idea-brief-evaluation.json in the folder idea-brief.json was read from. Dimensions, thresholds and gates come from the rubric read from GitHub (agentic-sdlc-knowledge-bases, architecture-kb, agent/agent-skills/L0-idea-intake/evaluation/evaluation.md); this schema holds only the result shape.",
   "type": "object",
-  "required": ["scores", "overall_score", "pass", "findings", "fixes_applied", "final_decision"],
+  "required": [
+    "source_folder",
+    "product_name",
+    "evaluation_kb",
+    "threshold_used",
+    "scores",
+    "overall_score",
+    "pass",
+    "quality_gates",
+    "findings",
+    "fixes_applied",
+    "artifact_reupload",
+    "evaluation_output",
+    "tools_invoked",
+    "guardrails_evaluated",
+    "unresolved_gaps",
+    "final_decision"
+  ],
   "properties": {
-    "scores": {
+    "source_folder": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Copied from L0-idea-intake content.document_reference.folder"
+    },
+    "product_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The product-name workflow input"
+    },
+    "evaluation_kb": {
       "type": "object",
-      "required": ["faithfulness", "hallucination", "consistency", "relevance", "reasoning_quality"],
+      "required": [
+        "name",
+        "source",
+        "retrieval_status"
+      ],
       "properties": {
-        "faithfulness": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-        "hallucination": { "type": "number", "minimum": 0.0, "maximum": 1.0, "description": "Lower is better — this is a rate, not a pass score" },
-        "consistency": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-        "relevance": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-        "reasoning_quality": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-        "citation_completeness": { "type": ["number", "null"], "minimum": 0.0, "maximum": 1.0, "description": "null if the generator's evaluation.md marks this N/A" }
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "template": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retrieval_status": {
+          "type": "string",
+          "enum": [
+            "success",
+            "failed",
+            "not_attempted"
+          ]
+        }
       }
     },
-    "overall_score": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
-    "pass": { "type": "boolean", "description": "overall_score >= the paired generator's spec.yaml quality.min_score" },
+    "threshold_used": {
+      "type": "object",
+      "required": [
+        "min_score",
+        "source"
+      ],
+      "properties": {
+        "min_score": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "scores": {
+      "type": "object",
+      "required": [
+        "accuracy",
+        "fix_quality",
+        "completeness",
+        "grounding",
+        "schema_compliance",
+        "traceability",
+        "metric_classification",
+        "execution_reporting"
+      ],
+      "properties": {
+        "accuracy": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "fix_quality": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "completeness": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "grounding": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "schema_compliance": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "traceability": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "metric_classification": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        },
+        "execution_reporting": {
+          "type": "object",
+          "required": [
+            "score",
+            "status"
+          ],
+          "properties": {
+            "score": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail",
+                "not_evaluated",
+                "not_applicable"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "overall_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 10.0
+    },
+    "pass": {
+      "type": "boolean"
+    },
+    "dimensions_evaluated": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "quality_gates": {
+      "type": "object",
+      "required": [
+        "input_content_sufficient",
+        "all_dimensions_evaluated",
+        "findings_have_category_description",
+        "findings_have_rubric_criterion",
+        "findings_have_fix_applied",
+        "scores_valid_range",
+        "no_unsupported_content_introduced",
+        "problem_statement_grounded",
+        "target_users_grounded",
+        "value_proposition_grounded",
+        "metrics_correctly_classified",
+        "citations_valid",
+        "schema_valid",
+        "template_conformant",
+        "product_name_matches_input",
+        "jurisdiction_valid",
+        "no_agent_output_metadata_embedded",
+        "execution_summary_accurate",
+        "tools_reported_actually_invoked",
+        "knowledge_sources_actually_used",
+        "guardrail_reporting_accurate",
+        "reupload_to_same_location_if_fixed",
+        "verdict_consistent_with_scores"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "input_content_sufficient": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "all_dimensions_evaluated": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "findings_have_category_description": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "findings_have_rubric_criterion": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "findings_have_fix_applied": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "scores_valid_range": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "no_unsupported_content_introduced": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "problem_statement_grounded": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "target_users_grounded": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "value_proposition_grounded": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "metrics_correctly_classified": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "citations_valid": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "schema_valid": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "template_conformant": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "product_name_matches_input": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "jurisdiction_valid": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "no_agent_output_metadata_embedded": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "execution_summary_accurate": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "tools_reported_actually_invoked": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "knowledge_sources_actually_used": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "guardrail_reporting_accurate": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "reupload_to_same_location_if_fixed": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        },
+        "verdict_consistent_with_scores": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "not_evaluated",
+            "not_applicable"
+          ]
+        }
+      }
+    },
     "findings": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "gate", "status", "detail"],
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "gate",
+          "rubric_criterion",
+          "status",
+          "affected_content",
+          "detail",
+          "fix_applied",
+          "fix_description"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^FND-[0-9]{2}$" },
-          "gate": { "type": "string", "description": "Which evaluation.md Quality Gate or Reflection Checklist item this finding is about" },
-          "status": { "type": "string", "enum": ["pass", "fail"] },
-          "detail": { "type": "string", "minLength": 10 }
+          "id": {
+            "type": "string",
+            "pattern": "^FND-[0-9]{2}$"
+          },
+          "category": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "major",
+              "minor",
+              "informational"
+            ]
+          },
+          "gate": {
+            "type": "string"
+          },
+          "rubric_criterion": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          },
+          "affected_content": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 10
+          },
+          "fix_applied": {
+            "type": "boolean"
+          },
+          "fix_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
         }
       }
     },
@@ -37,20 +635,125 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "finding_id", "description", "before", "after"],
+        "required": [
+          "id",
+          "finding_id",
+          "description",
+          "affected_content",
+          "before",
+          "after",
+          "grounded_by"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^FIX-[0-9]{2}$" },
-          "finding_id": { "type": "string", "pattern": "^FND-[0-9]{2}$" },
-          "description": { "type": "string" },
-          "before": { "type": "string" },
-          "after": { "type": "string" }
+          "id": {
+            "type": "string",
+            "pattern": "^FIX-[0-9]{2}$"
+          },
+          "finding_id": {
+            "type": "string",
+            "pattern": "^FND-[0-9]{2}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "affected_content": {
+            "type": "string"
+          },
+          "before": {},
+          "after": {},
+          "grounded_by": {
+            "type": "string"
+          }
         }
       }
     },
+    "artifact_reupload": {
+      "type": "object",
+      "required": [
+        "status",
+        "file_name",
+        "location",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "file_name": {
+          "type": "string"
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "evaluation_output": {
+      "type": "object",
+      "required": [
+        "status",
+        "file_name",
+        "location",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "file_name": {
+          "type": "string"
+        },
+        "location": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "tools_invoked": {
+      "type": "array"
+    },
+    "guardrails_evaluated": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          }
+        }
+      }
+    },
+    "unresolved_gaps": {
+      "type": "array"
+    },
     "final_decision": {
       "type": "string",
-      "enum": ["approved", "fixed_and_approved", "escalate_to_hitl"],
-      "description": "approved = passed with no fixes needed; fixed_and_approved = failed findings were fixed and now pass; escalate_to_hitl = could not fix to a passing score"
+      "enum": [
+        "approved",
+        "fixed_and_approved",
+        "escalate_to_hitl"
+      ]
     }
   }
 }

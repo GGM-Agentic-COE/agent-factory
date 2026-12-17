@@ -1,0 +1,78 @@
+spec_version: "1.0"
+artifact_type: tool
+metadata:
+  name: tool-L0-confluence-reader-using-page-title
+  version: "1.0.0"
+  layer: L0
+  owner: agentic-ai-coe
+
+purpose:
+  description: "Reads one Confluence page found by its space key and exact title via the REST API v1 and returns the page title and body converted from Confluence storage format (XHTML) to Markdown."
+  platform: confluence
+  operation: read
+
+interface:
+  parameters:
+    space_key:
+      type: string
+      required: true
+      description: "The key of the Confluence space that holds the page, e.g. 'ENG'"
+    page_title:
+      type: string
+      required: true
+      description: "The exact title of the Confluence page, e.g. 'Release Notes 2.0'"
+
+  returns:
+    type: string
+    description: >
+      On success: "# <page title>\n \n <body as Markdown>". Conversion rules are identical to
+      tool-L0-confluence-reader (headings, paragraphs, lists, tables, links, bold/italic/inline code,
+      <pre> blocks, macro titles as "### <title>"; other macro parameters, CDATA bodies, images and
+      script/style are dropped). Output longer than 80,000 characters ends with "_[Truncated.]_".
+      Empty page body: "# <title>\n\n_(Page <page_id> in space <space_key> has an empty body.)_".
+      On failure: "Error reading Confluence page: <detail>" (missing input, no page with that title
+      in the space, more than one match, requests exception or invalid JSON) or
+      "Error converting page to Markdown: <ExceptionType>: <detail>".
+      Secret errors are returned, not raised: "Error retrieving secrets from AVASecret: <detail>" or
+      "Error: AVASecret is missing keys: [...]".
+
+credentials:
+  source: avasecret
+  backend: "AWS Secrets Manager or Azure Key Vault, via AVASecret"
+  access_method: "AVASecret.getValue(<key>) inside _run(), using the pod identity"
+  bundle_config: "AAVA_SECRETS_BUNDLE_NAME env var on the pod"
+  fields_used: [atlassian_sa_api_key, atlassian_sa_id, atlassian_sa_confluence_base_url]
+
+configuration:
+  setup_required: [secret_key_names]
+  defaults:
+    max_chars: 80000
+    http_timeout_seconds: 30
+
+identity:
+  tool_id: "tool-L0-confluence-reader-using-page-title-001"
+  role: tool-executor
+
+  invocable_by:
+    roles: [content-generator, orchestrator]
+    agents: [any-agent-with-read-permission]
+
+  permissions:
+    operation: read
+    platform: confluence
+    scope: "org-level"
+
+  credential_scoping:
+    method: org-from-context
+    vault_path_template: "/secrets/{org_id}/confluence"
+
+resilience:
+  timeout_seconds: 30
+  retry: {max: 2, backoff: exponential, retry_on: [timeout, 429, 502, 503]}
+  circuit_breaker: {failure_threshold: 5, reset_seconds: 60}
+
+security:
+  input_validation: "space_key and page_title trimmed and required to be non-empty; sent as URL-encoded query parameters (not placed in the path). Secret keys checked for presence on each call; base_url trailing slash stripped"
+  output_sanitization: "requests exceptions and conversion errors caught and returned as a labelled string; the exception text may include the request URL"
+  logging: "No dedicated log file; errors are returned directly to the caller rather than logged separately"
+  credential_handling: "Email (key 'atlassian_sa_id') and API token (key 'atlassian_sa_api_key') read via AVASecret on each call and sent as HTTP Basic Auth; never returned or logged"

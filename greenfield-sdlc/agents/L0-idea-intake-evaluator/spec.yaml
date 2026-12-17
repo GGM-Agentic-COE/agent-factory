@@ -3,31 +3,37 @@ spec_version: "1.0"
 artifact_type: agent
 
 metadata:
-  name: L1-idea-intake-evaluator
-  version: "1.1.0"
-  layer: L1
+  name: L0-idea-intake-evaluator
+  version: "1.3.0"
+  layer: L0
   phase: vision
   owner: agentic-ai-coe
   created: "2026-10-28"
 
 purpose:
   description: >
-    Independently evaluates the idea-brief.json produced by
-    L1-idea-intake against the authoritative evaluation knowledge base.
-    It validates the artifact, scores applicable dimensions and quality gates,
-    applies only corrections that are directly grounded in the available
-    document or source evidence, re-uploads the corrected artifact to the same
-    location when fixes are applied, and returns a single structured evaluation
-    result. Missing or unsupported business information is reported as a
-    finding and is never invented.
+    Independently evaluates the idea-brief.json produced by L0-idea-intake,
+    read from blob storage (the folder L0-idea-intake reported), against the evaluation
+    rubric and the Idea Brief Template read from GitHub. Second agent of
+    the L0-WF-idea-vision workflow. It validates the artifact, scores applicable
+    dimensions and quality gates, applies only corrections that are directly
+    grounded in the available document or source evidence, writes the
+    corrected brief back to the same blob folder when fixes are applied,
+    always writes the evaluation result to that folder, and returns a single
+    structured evaluation result. Missing or unsupported business
+    information is reported as a finding and is never invented.
   input: >
-    L1-idea-intake's generated idea-brief.json content together with
-    the generator output and inherited workflow_execution_id required for
-    artifact traceability and re-upload.
+    The workflow inputs product-name and idea-note (shared with
+    L0-idea-intake), and L0-idea-intake's agent output, whose
+    document_reference gives the blob storage folder holding idea-brief.json.
+    idea-note, plus the uploaded idea file when present, is the source
+    evidence.
   output: >
     A single JSON evaluation result containing verdict, scores, quality-gate
-    results, findings, grounded fixes applied, knowledge-base retrieval status,
-    artifact re-upload status, and actual runtime tools/guardrails used.
+    results, findings, grounded fixes applied, rubric retrieval status, blob
+    write status for the corrected brief and the evaluation result, and
+    actual runtime tools/guardrails used. The same JSON is saved as
+    idea-brief-evaluation.json in the input folder.
   business_value: >
     Provides an independent post-generation quality gate for the Vision
     pipeline. It prevents the generator from grading its own output, detects
@@ -37,13 +43,14 @@ purpose:
     agents.
 
 prompt:
-  ref: "prompts/L1-idea-intake-evaluator/instructions.md"
-  version: "1.1.0"
+  ref: "prompts/L0-idea-intake-evaluator/instructions.md"
+  version: "1.3.0"
   description: >
-    Evaluates idea-brief.json against the authoritative L1 Vision idea
-    evaluation knowledge base, applies only grounded corrections, records
-    unfixable gaps as findings, preserves workflow traceability, and re-uploads
-    the corrected artifact to its original location when applicable.
+    Reads idea-brief.json from the blob folder L0-idea-intake reported, evaluates it against
+    the rubric and template read from the agentic-sdlc-knowledge-bases
+    GitHub repo, branch architecture-kb (no evaluation KB attached), applies only grounded corrections, records
+    unfixable gaps as findings, and writes the corrected brief and the
+    evaluation result back to the same blob folder.
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -51,81 +58,74 @@ contract:
 
   input:
     accepts_from_agents:
-      - L1-idea-intake
-    accepts_direct_input: false
+      - L0-idea-intake
+    accepts_direct_input: true   # the workflow inputs product-name and idea-note
 
     accepts_file_upload:
-      enabled: false
+      enabled: true
+      required: false
+      description: >
+        The original idea file uploaded to the run, used only as source evidence for
+        traced_to checks. Never treated as the brief.
 
     required_parameters:
-      document_content:
-        type: object
+      product-name:
+        type: string
         description: >
-          Full parsed content of idea-brief.json. If not supplied directly,
-          it may be resolved from the artifact location provided by the
-          generator output using an available file-read capability.
-
+          Workflow input shared with L0-idea-intake. product_name and the
+          folder's first segment must equal it.
+      idea-note:
+        type: string
+        description: >
+          Workflow input shared with L0-idea-intake: the idea as typed text,
+          the source evidence for traced_to checks. May be empty when an
+          idea file is uploaded.
       generator_output:
         type: object
         description: >
-          L1-idea-intake's Agent Output JSON. Provides the authoritative
-          artifact location and workflow execution context required for
-          evaluation and any artifact re-upload.
+          L0-idea-intake's Agent Output JSON, passed by the workflow.
+          Supplies the blob folder (content.document_reference.folder, or
+          key minus file name) and workflow_execution_id.
 
-      workflow_execution_id:
-        type: string
-        description: >
-          Workflow execution identifier inherited from generator_output.
-          It must never be generated, substituted, or replaced with an
-          execution_id.
+    derived_values:
+      source_folder: >
+        generator_output content.document_reference.folder (or key minus
+        file name); missing → input failure.
+      workflow_execution_id: >
+        Copied from generator_output when present, otherwise the folder's
+        last segment when it starts with wf-, otherwise wf- plus the run id
+        from the /app/<run-id>/ path, otherwise null. Never
+        generated or replaced with an execution_id.
 
   output:
     $ref: "output_schema.json"
 
 context:
-  knowledge_bases:
-    - ref: "../L1-idea-intake/evaluation.md"
-      role: primary_evaluation_source
-      description: >
-        Authoritative evaluation rubric for dimensions, thresholds, and
-        quality gates. The evaluator must load the applicable evaluation
-        knowledge before scoring and must not invent missing rubric criteria,
-        gates, or thresholds.
+  knowledge_bases: []   # none attached; the rubric is read from GitHub
+
+  rubric:
+    source: github
+    repo: agentic-sdlc-knowledge-bases
+    branch: architecture-kb
+    folder_location: agent/agent-skills/L0-idea-intake   # read recursively; one call returns both files
+    file: evaluation/evaluation.md
+    template: templates/idea-brief-template.json
+    role: primary_evaluation_source
+    description: >
+      Authoritative evaluation rubric for dimensions, thresholds, and
+      quality gates, plus the Idea Brief Template the brief must follow.
+      Fixed in the prompt; not an input. Scoring must not proceed when the
+      rubric cannot be read.
 
   guardrails:
     - gr-L1-output-schema-validator
     - gr-L1-pii-detection
     - gr-L1-idea-intake-quality-gate
 
-  tools:
-    - capability: directory_read
-      required_when: >
-        document_content is unavailable and fallback artifact discovery
-        is required.
-      usage: >
-        Lists candidate files only. It must not be treated as a source of
-        artifact content.
-
-    - capability: file_read
-      required_when: >
-        document_content is not supplied inline and the generated artifact
-        must be read from its known or unambiguously discovered location.
-      usage: >
-        Reads idea-brief.json using the exact resolved artifact path.
-
-    - capability: evaluation_kb_read
-      required_when: evaluation begins after successful input validation.
-      usage: >
-        Retrieves the configured evaluation knowledge base. Scoring must not
-        proceed when the required evaluation rubric cannot be loaded.
-
-    - capability: artifact_write
-      required_when: >
-        grounded fixes were applied and the evaluator has sufficient workflow
-        and artifact-location information to leave read-only mode.
-      usage: >
-        Writes the corrected idea-brief.json back to the same artifact
-        location. A second artifact location must not be created.
+  tools:   # names as attached in AAVA
+    - blob-storage-files-reader                    # reads idea-brief.json from the resolved folder; one call
+    - tool-L1-github-reader-secrets-manager-using-app  # params repo, branch, folder_location; reads the rubric and the template; one call
+    - blob-storage-writer                              # params folder_name, file_name, content (or contents); corrected idea-brief.json (only when fixed) + idea-brief-evaluation.json (always), to the resolved folder
 
 quality:
   evaluation_ref: "evaluation.md"
@@ -148,19 +148,18 @@ quality:
 
   evaluation_dimensions:
     - input_grounding_and_accuracy
-    - problem_statement_quality
-    - pain_point_identification
-    - target_user_identification
-    - value_proposition_quality
-    - business_benefits
+    - product_name
+    - problem_statement
+    - target_users
+    - value_proposition
+    - jurisdiction
     - success_metrics
-    - constraints_risks_dependencies
     - open_questions
-    - confidence_and_reasoning
-    - traceability_and_citations
-    - schema_and_structure_compliance
-    - execution_summary_accuracy
-    - guardrail_compliance
+    - confidence
+    - traceability
+    - schema_and_template
+    - execution_reporting
+    - failure_handling
     - artifact_integrity
 
   default_thresholds:
@@ -174,8 +173,7 @@ quality:
     execution_reporting: 0.90
 
   threshold_policy: >
-    Thresholds defined by the authoritative evaluation knowledge base take
-    precedence over defaults declared in this specification.
+    Thresholds defined by the GitHub rubric take precedence over defaults declared in this specification.
 
   quality_gates:
     - input_content_sufficient
@@ -191,6 +189,9 @@ quality:
     - metrics_correctly_classified
     - citations_valid
     - schema_valid
+    - template_conformant
+    - product_name_matches_input
+    - jurisdiction_valid
     - no_agent_output_metadata_embedded
     - execution_summary_accurate
     - tools_reported_actually_invoked
@@ -267,68 +268,54 @@ runtime:
 
     resolution:
       - priority: 1
-        source: document_content
-        action: use_inline_content_when_available
+        source: generator_output.content.document_reference.folder
+        action: read_idea_brief_json_with_blob_storage_files_reader
 
-      - priority: 2
-        source: generator_output_artifact_location
-        action: read_using_available_file_read_capability
-
-      - priority: 3
-        source: working_directory
-        action: >
-          Discover and read only when exactly one unambiguous
-          idea-brief*.json candidate exists.
-
-    invalid_or_unavailable_document:
+    missing_folder_or_unreadable_or_invalid_document:
       action: stop
-      retrieve_evaluation_kb: false
+      retrieve_rubric: false
       evaluate: false
       apply_fixes: false
+      write_evaluation_result: true   # when the folder is known
       verdict: fail
       result_mode: input_failure
 
-    missing_generator_context:
-      mode: read_only
-      evaluate: true
-      apply_fixes: false
-      reupload: false
-      artifact_reupload_status: not_attempted
-      finding_severity: major
-
-  knowledge_base:
+  rubric:
     retrieve_after_input_validation: true
     retrieval_failure:
       verdict: fail
       apply_fixes: false
       scores_status: not_evaluated
 
-  artifact_update:
-    condition: >
-      Perform only when one or more grounded fixes were actually applied
-      and evaluator is not operating in read-only mode.
-    destination: same_artifact_location
-    create_second_location: false
-    write_content: corrected_artifact_verbatim
-    no_fixes:
-      reupload: false
-    writer_unavailable:
-      artifact_reupload_status: failed
+  blob_output:
+    folder: source_folder   # generator_output content.document_reference.folder
+    corrected_brief:
+      file_name: idea-brief.json
+      condition: one or more grounded fixes changed the brief
+      write_content: corrected_artifact_verbatim
+      create_second_location: false
+      writer_failed:
+        artifact_reupload_status: failed
+    evaluation_result:
+      file_name: idea-brief-evaluation.json
+      condition: always
 
   retry_policy:
     max_attempts_per_tool: 2
     after_max_attempts: stop_retrying_and_apply_defined_fallback
 
   invocation_limits:
-    evaluation_kb_retrieval: 1
-    artifact_read: 1
-    artifact_reupload: 1
+    blob_storage_files_reader: 1
+    github_reader: 1
+    blob_storage_writer: 2
+    directory_read: 1
+    file_read: 1
 
 performance:
   target_latency_seconds: 15
   max_token_budget: 5000
 
 versioning:
-  input_version: "1.1"
-  output_version: "1.1"
+  input_version: "1.3"
+  output_version: "1.3"
   instruction_hash: "sha256:pending"

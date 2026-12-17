@@ -1,0 +1,78 @@
+# Agent Specification Document
+spec_version: "1.0"
+artifact_type: agent
+metadata:
+  name: L0-ux-wireframe-evaluator
+  version: "1.0.0"
+  layer: L0
+  phase: design
+  owner: agentic-ai-coe
+  created: "2026-12-02"
+  regime_step: "Phase 4 — design, step 2b, ONE RUN PER FEATURE, immediately after L0-ux-wireframe. Workflow gate: qg-L0-ux-completeness"
+
+purpose:
+  description: "Independently re-verifies ONE feature's tab in the product's wireframes.html and its summary — every other tab unchanged against the file it was merged into, the tab's sections against the screens the feature's published journeys define and reuse, each screen's states against its inventory row, every class against the design system, every link, every input's label, the design tasks against Jira, and the summary and annotation strips against the prototype — none accepted on the generator's self-check. Fixes what is mechanically recoverable, publishes the summary to Confluence, merges a corrected tab into a copy of the product file beside the draft when it changed (the next feature builds on that copy), and embeds the feature's design and frontend tasks in the page as Jira issue macros, so each task links back to it without a Jira write."
+  input: "wireframes.html (the product prototype holding the feature's tab) and wireframes-<feature id>.md, from the first of: S3 (the folder in the generator JSON's artifacts storage), the generator JSON's artifacts content, or uploads; product_name; the feature's evaluated journeys (the Confluence page <product_name>-user-journeys-<feature id>, read by title; an upload only if that read fails); the feature's tasks from Jira; design-system.md and design-system.css (upload, or GitHub fixed: aava-skills, main, L0-ux-wireframe/design-system/generic; no template is read); the rubric (GitHub fixed: aava-skills, main, L0-ux-wireframe/evaluation)."
+  output: "Scores, findings, fixes, Jira link outcomes and a final decision (approved | fixed_and_approved | escalate_to_hitl) in items.evaluation beside the generator's items with fixes applied. The summary is published to Confluence as '<Product>-wireframes-<feature id>' on every run, with the prototype of record attached to that page as wireframes.html; a changed tab is merged into wireframes-evaluated.html beside the generator's file, which becomes the prototype of record."
+  business_value: "A frame missing a state, a screen drawn that the journeys never defined, a class the design system doesn't have, a broken link or an annotation strip missing its frontend task are invisible to the generator's own check and land directly in a developer's build. This agent catches them before the UX Lead and Product Owner gates, and puts the reviewed screens in front of the people who build them."
+
+prompt:
+  ref: "prompts/L0-ux-wireframe-evaluator/instructions.md"
+  version: "1.0.0"
+  description: "Scores against L0-ux-wireframe/evaluation/evaluation.md (read from GitHub, aava-skills); independently rebuilds the section, state, class, link, task and component sets from the journeys, the design system and Jira, compares each with both files, fixes mechanical gaps, escalates the rest, and publishes."
+
+contract:
+  input_schema: "$ref: schemas/agent-input-contract-schema.json"
+  output_schema: "$ref: schemas/agent-output-schema.json"
+
+  input:
+    accepts_from_agents: [L0-ux-wireframe]
+    accepts_direct_input: true
+    accepts_file_upload:
+      enabled: true
+      formats: [".html", ".md", ".json", ".css", ".xml"]
+    required_parameters:
+      product_name: { type: string, description: "The product's name exactly as used in the Confluence page titles, e.g. HarvestLink. Reads <product_name>-user-journeys-<feature id>; publishes <product_name>-wireframes-<feature id>. Not supplied → INSUFFICIENT_CONTEXT" }
+      confluence_space_key: { type: string, description: "Confluence space key: the journeys page is read from it (with its title) and the summary is published to it. Never a page id. Empty → no read, and ARTIFACT_WRITE_FAILED" }
+      # The generator's JSON (generator_output) names the S3 folder; the feature's journeys are required by any route.
+      # Not inputs: the rubric is read from aava-skills / main / L0-ux-wireframe/evaluation, design-system.md from aava-skills / main / L0-ux-wireframe/design-system/generic.
+    optional_parameters:
+      generator_output: { type: object, description: "L0-ux-wireframe's JSON output: the S3 folder and file names, the feature, the items to correct" }
+      task_keys: { type: array, description: "The feature's design and frontend task keys; absent → found from the feature's Jira key" }
+
+  output:
+    $ref: "output_schema.json"   # items.evaluation; the generator's items are validated by L0-ux-wireframe/output_schema.json
+
+context:
+  knowledge_bases: []
+  knowledge_base_sources:
+    github: ["aava-skills@main/L0-ux-wireframe/design-system/generic"]               # design-system.md and design-system.css; fixed in the prompt, not an input
+    github_rubric: "aava-skills@main/L0-ux-wireframe/evaluation/evaluation.md"      # fixed in the prompt, not an input
+  guardrails:
+    - gr-L0-output-schema-validator
+    - gr-L0-hallucination-check        # no fix draws a screen, state, component or value
+    - gr-L0-consistency-check
+    - gr-L0-pii-detection              # sample data fictional
+  tools:
+    - tool-L0-s3-files-reader          # ONE call: the generator's wireframes.html and wireframes-<feature id>.md
+    - tool-L0-confluence-reader        # BY TITLE + space_key (the title-reading version): <product_name>-user-journeys-<feature id>
+    - tool-L0-jira-linked-issue-reader # the feature's tasks: feature key → linked tasks → their labels. Read-only
+    - tool-L0-github-reader-using-app  # the rubric, design-system.md and design-system.css; no template
+    - tool-L0-confluence-writer        # publishes '<Product>-wireframes-<feature id>' in chunks, every run; Section 2's task keys as Jira issue macros, so Confluence links the page from each task (no Jira write tool)
+    - tool-L0-wireframe-tab-merger     # ONE call, only when the tab changed: merges the corrected tab into the generator's wireframes.html, written as wireframes-evaluated.html beside it (the prototype of record); never overwrites the generator's file
+    - tool-L0-confluence-attach-from-s3 # ONE call after the last chunk: attaches the prototype of record to the page as wireframes.html, copied from S3 server side (the HTML never passes through the agent), plus one "Clickable prototype" link at the top
+
+quality:
+  evaluation_ref: "evaluation.md"
+  min_score: 8.0
+  hallucination_check: true
+  consistency_check: true
+
+performance:
+  target_latency_seconds: 300
+  max_token_budget: 36000      # reads the prototype; re-emits it only when it changed
+
+versioning:
+  input_version: "1.0"
+  output_version: "1.0"
+  instruction_hash: "sha256:pending"

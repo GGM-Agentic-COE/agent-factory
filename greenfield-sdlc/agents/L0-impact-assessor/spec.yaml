@@ -12,14 +12,16 @@ purpose:
   description: >
     Assesses PRD requirements against the enterprise estate and builds a traversal-verified
     dependency graph from the same findings in one run. Fetches PRD and target architecture
-    from Confluence and document template from GitHub; uploads the completed assessment to S3.
+    from Confluence by space key and page title and document template from GitHub; uploads the
+    completed assessment to S3.
   input: >
-    PRD from Confluence ({{confluence-prd-page-id}}),
-    target architecture from Confluence ({{confluence-target-architecture-page-id}}),
-    document template from GitHub ({{github-impact-assessor-template}}, {{github-repo-name}}, {{github-branch-name}}).
+    ProductName ({{ProductName}}),
+    PRD from Confluence (space_key={{confluence-space-key}}, title='<ProductName>-prd'),
+    target architecture from Confluence (space_key={{confluence-space-key}}, title='<ProductName>-target-architecture'),
+    document template from GitHub (repo=aava-skills, branch=main, folder=L0-impact-assessor/templates).
   output: >
     AgentOutput (content.type: impact_assesment) with impact_assessment + dependency_graph items
-    and <product_name>-impact-assessment.md uploaded to S3 under <workflow_execution_id>/.
+    and <ProductName>-impact-assessment.md uploaded to S3 under <workflow_execution_id>/.
   business_value: >
     Prevents duplicate builds and wrong build sequencing by grounding every FR in the real estate
     and proving cycle_check / critical_path by traversal before backlog prioritisation.
@@ -37,37 +39,28 @@ contract:
     accepts_from_agents: []
     accepts_direct_input: true
     runtime_variables:
-      confluence-prd-page-id:
+      ProductName:
         type: string
-        description: "Confluence page ID of the PRD"
-      confluence-target-architecture-page-id:
+        description: "Product name supplied at runtime ({{ProductName}}), used for Confluence page titles (<ProductName>-prd, <ProductName>-target-architecture), S3 artifact naming, and items.impact_assessment.ProductName"
+      confluence-space-key:
         type: string
-        description: "Confluence page ID of the target architecture"
-      github-impact-assessor-template:
-        type: string
-        description: "GitHub folder location of the impact assessment document template"
-      github-repo-name:
-        type: string
-        description: "GitHub repository name"
-      github-branch-name:
-        type: string
-        description: "GitHub branch name"
+        description: "Confluence space key containing the PRD and target architecture pages"
   output:
     type: impact_assesment
     schema_ref: "output_schema.json"
     artifacts:
-      - name: "<product_name>-impact-assessment.md"
+      - name: "<ProductName>-impact-assessment.md"
         storage: s3
         folder: "<workflow_execution_id>"
 
 context:
   tools:
-    - name: confluence-reader
-      usage: "Read-only. Two calls: PRD ({{confluence-prd-page-id}}) and target architecture ({{confluence-target-architecture-page-id}})."
+    - name: tool-L0-confluence-reader-using-page-title
+      usage: "Read-only. Two calls: PRD (space_key={{confluence-space-key}}, title='<ProductName>-prd') and target architecture (space_key={{confluence-space-key}}, title='<ProductName>-target-architecture')."
     - name: github-reader
-      usage: "Read-only. Fetch document template from {{github-impact-assessor-template}} on {{github-repo-name}}@{{github-branch-name}}."
+      usage: "Read-only. Fetch document template from folder_location='L0-impact-assessor/templates' on repo_name='aava-skills', branch_name='main'."
     - name: s3-writer
-      usage: "Write <product_name>-impact-assessment.md to folder_name=<workflow_execution_id>."
+      usage: "Write <ProductName>-impact-assessment.md to folder_name=<workflow_execution_id>."
 
 quality:
   evaluation_ref: "evaluation.md"

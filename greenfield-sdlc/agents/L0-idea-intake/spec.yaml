@@ -3,22 +3,22 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-idea-intake
-  version: "1.0.0"
+  version: "1.1.0"
   layer: L0
   phase: vision
   owner: agentic-ai-coe
   created: "2026-08-02"
 
 purpose:
-  description: "Structures a raw idea into a problem statement, target users, value proposition, and candidate success metrics, without inventing anything the input does not support."
-  input: "Raw idea brief text (direct input) or a Confluence page reference, plus an optional stakeholder list. The source filename and workflow ID are read from runtime metadata."
-  output: "Structured items (problem statement, target users, value proposition, success metrics, open questions), each carried in full and grounded via a verbatim traced_to excerpt, returned in a success/failed envelope. On success the items are also persisted as idea-brief.json in Amazon S3 (<product-name>/wf-<workflow-id>/idea-brief.json) and referenced via document_reference. No separate narrative document artifact."
+  description: "Structures a raw idea into a problem statement, target users, value proposition, jurisdiction (one country), and candidate success metrics, without inventing anything the input does not support."
+  input: "Two workflow inputs of L0-WF-idea-vision: product-name and idea-note (typed text). An uploaded idea file is optional and is read as the idea note, or added to it. The run id comes from the /app/<run-id>/ path."
+  output: "Structured items (problem statement, target users, value proposition, jurisdiction, success metrics, open questions), each carried in full and grounded via a verbatim traced_to excerpt, returned in a success/failed envelope. On success the items are also persisted as idea-brief.json in blob storage (<product-name>/wf-<run-id>/idea-brief.json), shaped by the Idea Brief Template read from GitHub, and referenced via document_reference. No separate narrative document artifact."
   business_value: "Every downstream Phase 0 agent (market analysis, regulatory feasibility, vision synthesis) needs the same structured starting facts. Without this agent, each would re-interpret the raw idea text independently and drift."
 
 prompt:
   ref: "prompts/L0-idea-intake/instructions.md"
-  version: "1.0.0"
-  description: "Extracts problem statement, target users, value proposition, and success metrics from a raw idea; classifies metrics as stated or suggested; flags anything missing rather than inventing it; runs the quality gate once and stores the validated brief in Amazon S3."
+  version: "1.1.0"
+  description: "Extracts problem statement, target users, value proposition, and success metrics from a raw idea; classifies metrics as stated or suggested; flags anything missing rather than inventing it; self-checks and stores the validated brief in blob storage."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -29,26 +29,31 @@ contract:
     accepts_direct_input: true
     accepts_file_upload:
       enabled: true
-      formats: [".md", ".txt"]   # source filename (minus extension and version/timestamp suffix) becomes the product name used in the S3 key
-    required_parameters: {}   # exactly one of idea_brief_text / confluence_page_ref is required — see optional_parameters and instructions.md's Input Ingestion validation
-    optional_parameters:
-      idea_brief_text: { type: string, default: null, description: "Raw free-text idea brief. Takes precedence when non-blank (Confluence is then not invoked). Required unless confluence_page_ref is given." }
-      confluence_page_ref: { type: string, default: null, description: "Confluence page URL/ID to fetch the raw brief from. Used only when idea_brief_text is blank. Required unless idea_brief_text is given." }
-      stakeholder_list: { type: array, default: [], description: "Sponsoring stakeholder names/roles, if known. Never used to infer target users." }
+      required: false
+      formats: [".md", ".txt"]   # optional; its text is the idea note, or is added to typed idea-note text
+    required_parameters:
+      product-name: { type: string, description: "Product name, used verbatim as product_name and as the first segment of the blob folder <product-name>/wf-<run-id>." }
+      idea-note: { type: string, description: "The idea as typed text. May be left empty only when an idea file is uploaded." }
+    optional_parameters: {}
 
   output:
-    $ref: "output_schema.json"   # envelope with content.items {problem_statement, target_users, value_proposition, success_metrics, open_questions}, document_reference, execution_summary; failed envelope uses classification + reason
+    $ref: "output_schema.json"   # envelope with content.items {product_name, problem_statement, target_users, value_proposition, jurisdiction, success_metrics, open_questions}, document_reference, execution_summary; failed envelope uses classification + reason
 
 context:
-  knowledge_bases: []   # idea-brief structure is embedded in instructions.md per S4 — no KB needed
+  knowledge_bases: []
+  template:
+    repo: agentic-sdlc-knowledge-bases
+    branch: architecture-kb
+    folder_location: agent/agent-skills/L0-idea-intake/templates
+    file: idea-brief-template.json
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
     - gr-L0-hallucination-check
-    - gr-L0-consistency-check   # quality gate runs exactly once on the final candidate, before S3 storage; its failure message is passed through in the failed envelope
+    - gr-L0-consistency-check   # AAVA guardrail, runs automatically on the final answer; the agent does not invoke it
   tools:
-    - tool-L0-confluence-fetch-page   # read-only; invoked directly, only when idea_brief_text is blank and confluence_page_ref is present
-    - tool-L0-s3-store-object   # TODO: confirm actual tool/integration name. Writes idea-brief.json (exactly content.items) to the configured bucket only after the quality gate passes; no retry unless runtime storage policy allows
+    - tool-L1-github-reader-secrets-manager-using-app   # params repo, branch, folder_location; reads the Idea Brief Template
+    - blob-storage-writer   # the writer attached in AAVA; params folder_name, file_name, content (or contents). Writes idea-brief.json (exactly content.items, one JSON object) to <product-name>/wf-<run-id> after the self-check
 
 quality:
   evaluation_ref: "evaluation.md"
