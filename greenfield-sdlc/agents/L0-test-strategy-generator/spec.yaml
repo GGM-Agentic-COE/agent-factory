@@ -1,0 +1,71 @@
+spec_version: '1.0'
+artifact_type: agent
+metadata:
+  name: L0-test-strategy-generator
+  version: 1.0.0
+  layer: L0
+  phase: testing
+  owner: agentic-ai-coe
+  created: '2026-11-27'
+purpose:
+  description: Establish the Programme Increment (PI) architecture-level testing strategy
+    (<product-name>-test-strategy.md) from Target and Solution Architecture documents, PRD,
+    and a GitHub-hosted document template.
+  input: product-name ({{product-name}} or upstream output), Target Architecture (<product-name>-target-architecture),
+    Solution Architecture (<product-name>-solution-architecture), and PRD (<product-name>-prd)
+    from Confluence ({{confluence-space-key}}), Test Strategy document template from GitHub
+    (aava-skills@main:agent-skills/L0-test-strategy-generator/templates), best practices knowledge
+    base from GitHub (aava-skills@main:agent-skills/L0-test-strategy-generator/standards), and
+    optional interface locations ({{wireframe-location}}, {{api-spec-location}}; recorded only, never read).
+  output: AgentOutput content.type=test_strategy referencing <product-name>-test-strategy.md
+    in S3 (<product-name>/<workflow_execution_id>/<product-name>-test-strategy.md).
+  business_value: Ensures every testing threshold, tier, stub, environment, data rule,
+    and pack policy is grounded in the approved architecture without invented numbers
+    or roadmap coupling.
+prompt:
+  ref: prompts/L0-test-strategy-generator/instructions.md
+  version: 1.0.0
+  description: Establish the PI architecture-level testing strategy from Confluence architecture
+    documents and GitHub template, writing <product-name>-test-strategy.md to S3.
+contract:
+  input_schema: '$ref: schemas/agent-input-contract-schema.json'
+  output_schema: '$ref: schemas/agent-output-schema.json'
+  input:
+    accepts_from_agents:
+    - any
+    accepts_direct_input: true
+    accepts_file_upload:
+      enabled: false
+      formats: []
+    required_parameters:
+      product-name:
+        type: string
+        description: Product name supplied at runtime ({{product-name}}) or copied from
+          upstream agent output; used for Confluence page titles, S3 path,
+          and input_summary.product-name.
+      confluence-space-key:
+        type: string
+        description: Confluence space key containing <product-name>-target-architecture,
+          <product-name>-solution-architecture, and <product-name>-prd.
+    optional_parameters: {}
+  output:
+    type: test_strategy
+    artifact:
+      name: <product-name>-test-strategy.md
+      provider: s3
+      folder_name: <product-name>/<workflow_execution_id>
+context:
+  knowledge_bases: []
+  tools:
+  - tool-L0-confluence-reader-using-page-title
+  - tool-L0-github-reader
+  - tool-L0-s3-writer
+quality:
+  evaluation_ref: evaluation.md
+  min_score: 7.0
+  hallucination_check: true
+  consistency_check: true
+versioning:
+  input_version: '1.0'
+  output_version: '1.0'
+  instruction_hash: sha256:404d5c52b718ea2c0cffd3cf81a59aae24065956630479065923e918ed608ddc

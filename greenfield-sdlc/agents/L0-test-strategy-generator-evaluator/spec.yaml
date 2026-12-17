@@ -1,7 +1,7 @@
 spec_version: '1.0'
 artifact_type: agent
 metadata:
-  name: L0-testing-strategy-evaluator
+  name: L0-test-strategy-generator-evaluator
   version: 1.0.0
   layer: L0
   phase: testing
@@ -9,30 +9,33 @@ metadata:
   created: '2026-11-27'
 purpose:
   description: Independently verify every section of the 12-section Test Strategy
-    document (test-strategy.md) against freshly fetched architecture documents and optional
+    document (<product-name>-test-strategy.md) against freshly fetched architecture documents and optional
     PRD, evaluate gates G1-G10 per evaluation.md, fix mechanically-recoverable gaps,
     and publish the evaluated document to Confluence.
-  input: generator_output from L0-testing-strategy-architect (with workflow_execution_id
-    and ProductName), test-strategy.md (blob storage), Target Architecture (<ProductName>-target-architecture),
-    Solution Architecture (<ProductName>-solution-architecture), and optional PRD (<ProductName>-prd)
-    from Confluence ({{confluence-space-key}}), plus evaluation.md rubric and Test Strategy
-    template from GitHub (aava-skills@main).
+  input: generator_output from L0-test-strategy-generator (with workflow_execution_id
+    and product-name), <product-name>-test-strategy.md (S3 at
+    <product-name>/<workflow_execution_id>/<product-name>-test-strategy.md), Target Architecture
+    (<product-name>-target-architecture), Solution Architecture (<product-name>-solution-architecture),
+    and optional PRD (<product-name>-prd) from Confluence ({{confluence-space-key}}), plus
+    evaluation.md rubric (agent-skills/L0-test-strategy-generator/evaluation), Test Strategy
+    template (agent-skills/L0-test-strategy-generator/templates), and best practices knowledge
+    base (agent-skills/L0-test-strategy-generator/standards) from GitHub (aava-skills@main).
   output: AgentOutput content.type=evaluation_result with scores, findings, fixes_applied,
     final_decision, and literal confluence_page_url.
   business_value: Acts as the sole quality gate for the PI testing strategy, preventing
     ungrounded thresholds, missed architecture obligations, or hallucinations from
     propagating across downstream test cycles.
 prompt:
-  ref: prompts/L0-testing-strategy-evaluator/instructions.md
+  ref: prompts/L0-test-strategy-generator-evaluator/instructions.md
   version: 1.0.0
   description: Independently evaluate gates G1-G10 against evaluation.md, fix mechanical
-    gaps, and unconditionally write the evaluated test-strategy.md to Confluence by folder name.
+    gaps, and unconditionally write the evaluated <product-name>-test-strategy.md to Confluence by folder name.
 contract:
   input_schema: '$ref: schemas/agent-input-contract-schema.json'
   output_schema: '$ref: schemas/agent-output-schema.json'
   input:
     accepts_from_agents:
-    - L0-testing-strategy-architect
+    - L0-test-strategy-generator
     accepts_direct_input: false
     accepts_file_upload:
       enabled: false
@@ -40,12 +43,13 @@ contract:
     required_parameters:
       generator_output:
         type: object
-        description: AgentOutput from L0-testing-strategy-architect containing workflow_execution_id,
-          input_summary (including ProductName), pending_decisions_open, and content.artifact.
+        description: AgentOutput from L0-test-strategy-generator containing workflow_execution_id,
+          input_summary (including product-name, wireframe_location, api_spec_location),
+          pending_decisions_open, and content.artifact.
       confluence-space-key:
         type: string
-        description: Confluence space key containing <ProductName>-target-architecture,
-          <ProductName>-solution-architecture, and optional <ProductName>-prd.
+        description: Confluence space key containing <product-name>-target-architecture,
+          <product-name>-solution-architecture, and optional <product-name>-prd.
       confluence-test-strategy-space-key:
         type: string
         description: Confluence space key where the evaluated Test Strategy page is written.
@@ -53,17 +57,17 @@ contract:
   output:
     type: evaluation_result
     confluence_target:
-      title: <ProductName>-test-strategy
+      title: <product-name>-test-strategy
       space_key: '{{confluence-test-strategy-space-key}}'
-      folder_name: <ProductName>
+      folder_name: <product-name>
 context:
   knowledge_bases:
   - kb-L0-testing-strategy-eval
   tools:
   - tool-L0-confluence-reader-using-page-title
   - tool-L0-confluence-writer-by-folder-name
-  - tool-L0-github-reader-using-PAT
-  - tool-L0-s3-reader
+  - tool-L0-github-reader
+  - tool-L0-s3-files-reader
 quality:
   evaluation_ref: evaluation.md
   min_score: 8.0
@@ -72,4 +76,4 @@ quality:
 versioning:
   input_version: '1.0'
   output_version: '1.0'
-  instruction_hash: sha256:797e4ef3a0e6d11d3be20dcd4b265b47152e8614679e4442c0be1ab4e6fcef1f
+  instruction_hash: sha256:1f3cbfc2a7670639dd97228c1484cb5dcc1197175db6d85cf25b0626dbf9316b
