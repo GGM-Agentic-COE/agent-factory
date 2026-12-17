@@ -2,7 +2,7 @@ spec_version: "1.0"
 artifact_type: tool
 metadata:
   name: tool-L0-jira-linked-issue-reader
-  version: "1.1.0"
+  version: "1.2.0"
   layer: L0
   owner: agentic-ai-coe
 purpose:
@@ -10,9 +10,13 @@ purpose:
     Fetches one or more Jira issues by key and returns a clean JSON tree per issue containing
     issueType, title, status, plain-text description (converted from ADF), labels, assignee, due
     date, reporter, populated custom fields (custom_fields with Jira field ID, display name,
-    and normalized value), all issue links (linked_issues — blocks, is blocked by, relates to,
-    clones, etc.), and the full recursive child hierarchy up to a configurable depth. Makes no
-    writes to Jira.
+    and normalized value), the requested issue's own issue links (linked_issues — blocks, is
+    blocked by, relates to, clones, etc.), and the full recursive child hierarchy up to a
+    configurable depth. Only the requested (root) issue carries linked_issues; child nodes return
+    an empty linked_issues list, and linked issues are never followed. So an epic returns the
+    epic, the epic's links and its child features (without the features' links); a feature
+    returns the feature and its links (e.g. tasks, tests) but not issues linked only to those
+    tests. Makes no writes to Jira.
   platform: jira
   operation: read
 interface:
@@ -47,7 +51,7 @@ interface:
         due_date            (string|null) - due date in YYYY-MM-DD format
         reporter            (string|null) - display name of the reporter
         custom_fields       (object)  - map of populated customfield_<id> -> { name, value } (empty/null custom fields omitted)
-        linked_issues       (array)   - each entry: { link_type, direction, issue_id, title, status }
+        linked_issues       (array)   - each entry: { link_type, direction, issue_id, title, status }; populated only on the root node, [] on child nodes
         child_work_item_ids (array)   - flat list of direct child keys
         children            (array)   - recursive nodes following the same schema
       An issue that cannot be fetched returns { "issue_id": "<KEY>", "error": "HTTP <status>", "detail": "<body>" }.
