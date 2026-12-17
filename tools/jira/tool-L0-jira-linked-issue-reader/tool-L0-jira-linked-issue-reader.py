@@ -62,7 +62,7 @@ class JiraIssueTreeFetcher(BaseTool):
     """Returns a clean, fixed-scheme JSON for a key/keys plus all nested child work items."""
 
     name: str = "Jira Issue Tree Fetcher"
-    description: str = "Fetches title/status/description/labels/assignee/due date/reporter/custom fields, linked issues (blocks, relates to, etc.), and nested children for a Jira key."
+    description: str = "Fetches title/status/description/labels/assignee/due date/reporter/custom fields, the requested issue's own linked issues (blocks, relates to, etc.), and nested children for a Jira key. Children's linked issues are not included."
     args_schema: Type[BaseModel] = JiraIssueTreeFetcherSchema
 
     base_url: str = JIRA_BASE_URL
@@ -232,15 +232,18 @@ class JiraIssueTreeFetcher(BaseTool):
         return custom_fields
 
     # ----------------------------- scheme builder -----------------------------
-    def _clean_node(self, raw: dict, child_nodes: List[dict]) -> dict:
+    def _clean_node(self, raw: dict, child_nodes: List[dict], include_links: bool = True) -> dict:
         f = raw.get("fields", {}) or {}
-        linked_issues = self._extract_linked_issues(f)
+        # Links are reported only for the requested (root) issue. A child's own links
+        # (e.g. tasks/tests linked to a feature under an epic) are left out, and linked
+        # issues are never followed, so links-of-links (e.g. scripts on a test) never appear.
+        linked_issues = self._extract_linked_issues(f) if include_links else []
         custom_fields = self._extract_custom_fields(f, raw.get("names"))
-        issuetype = f.get("issuetype")
-        issue_type = (issuetype.get("name") or None) if isinstance(issuetype, dict) else None
+        # issuetype = f.get("issuetype")
+        # issue_type = (issuetype.get("name") or None) if isinstance(issuetype, dict) else None
         return {
             "issue_id": raw.get("key"),
-            "issueType": issue_type,
+            # "issueType": issue_type,
             "title": f.get("summary", ""),
             "status": (f.get("status") or {}).get("name"),
             "description": self._adf_to_text(f.get("description")),
@@ -261,7 +264,7 @@ class JiraIssueTreeFetcher(BaseTool):
             self._visited.add(key)
             for child_raw in self._get_children(key):
                 child_nodes.append(self._build_tree(child_raw, depth + 1))
-        return self._clean_node(raw, child_nodes)
+        return self._clean_node(raw, child_nodes, include_links=(depth == 0))
 
     # ------------------------------- core -------------------------------
     def _run(self, inputJSON: Dict[str, Any]) -> str:

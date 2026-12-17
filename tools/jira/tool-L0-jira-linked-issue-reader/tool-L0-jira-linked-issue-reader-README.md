@@ -2,12 +2,13 @@
 
 ## 1. Summary
 
-You give the tool a Jira issue key (or a list of keys). It fetches the full issue fields for each key, recursively walks all child work items up to a configurable depth, and returns a clean JSON tree per issue containing the `issueType`, title, status, description (converted from ADF to plain text), labels, assignee, due date, reporter, populated **custom fields**, **linked issues** (blocks, is blocked by, relates to, clones, etc.), and the full nested child hierarchy. It makes no writes to Jira.
+You give the tool a Jira issue key (or a list of keys). It fetches the full issue fields for each key, recursively walks all child work items up to a configurable depth, and returns a clean JSON tree per issue containing the title, status, description (converted from ADF to plain text), labels, assignee, due date, reporter, populated **custom fields**, **linked issues** (blocks, is blocked by, relates to, clones, etc.), and the full nested child hierarchy. It makes no writes to Jira.
 
 **Key points** (details in Section 6):
 
 - A single key returns a JSON object; multiple keys return a JSON array (6.1).
 - `linked_issues` lists every inward and outward issue link with its `link_type`, `direction`, `issue_id`, `title` and `status`. No extra API calls are made — links come from the `issuelinks` field returned by `fields: *all` (6.2).
+- Only the issue you ask for gets its `linked_issues`; child nodes return `[]`, and linked issues are never followed. An epic key returns the epic, the epic's links and its features (without the features' links); a feature key returns the feature and its linked tasks/tests, but not issues linked only to those tests (6.2).
 - Children are found via a JQL `parent = "KEY"` query, not from the parent's `subtasks` field, so sub-tasks and next-gen children are both captured (6.3).
 - Circular references are avoided by a per-root visited set; a key already in the set is returned as a leaf (6.4).
 - ADF descriptions are converted to plain text covering paragraphs, headings, bullet lists, ordered lists and hard breaks; other node types are flattened by concatenating child text (6.5).
@@ -127,11 +128,20 @@ The `linked_issues` field is populated from the `issuelinks` array returned by J
 | `title` | The summary of the linked issue |
 | `status` | The status name of the linked issue |
 
-Each Jira link object can have an `outwardIssue` (this issue → other), an `inwardIssue` (other → this issue), or both. The tool adds one entry per populated direction. If a link has neither field, it is skipped. **Do:** confirm the linked issues' fields (`summary`, `status`) are visible to the authenticating account; restricted issues may return partial data.
+Each Jira link object can have an `outwardIssue` (this issue → other), an `inwardIssue` (other → this issue), or both. The tool adds one entry per populated direction. If a link has neither field, it is skipped.
+
+**Scope of links.** `linked_issues` is filled only on the root node, the issue key(s) you passed in. Every child node returns `linked_issues: []`. Linked issues are listed, not fetched, so their own links never appear. The rule depends on position in the tree, not on issue type:
+
+| Input | Returned |
+|---|---|
+| Epic key | Epic + issues linked to the epic + child features (each feature's `linked_issues` is `[]`) |
+| Feature key (or list of feature keys) | Each feature + issues linked to it (e.g. tasks, tests); issues linked only to those tests (e.g. scripts) are not included |
+
+To see a feature's links, pass that feature's key. **Do:** confirm the linked issues' fields (`summary`, `status`) are visible to the authenticating account; restricted issues may return partial data.
 
 ### 6.3 Child traversal
 
-Children are discovered by a JQL search (`parent = "KEY" ORDER BY created ASC`) against `POST /rest/api/3/search/jql`, using `nextPageToken` pagination. This captures both classic sub-tasks and next-gen children. If the search returns a non-OK status, the issue is treated as a leaf. Children returned by this search also have `fields: *all` requested, so their `issuelinks` are extracted in the same pass. **Do:** set `maxDepth` to `0` or `includeChildren` to `false` if you only need the root issue's fields and want to avoid the extra child search calls.
+Children are discovered by a JQL search (`parent = "KEY" ORDER BY created ASC`) against `POST /rest/api/3/search/jql`, using `nextPageToken` pagination. This captures both classic sub-tasks and next-gen children. If the search returns a non-OK status, the issue is treated as a leaf. Children returned by this search also have `fields: *all` requested, but their `issuelinks` are not reported (see 6.2). **Do:** set `maxDepth` to `0` or `includeChildren` to `false` if you only need the root issue's fields and want to avoid the extra child search calls.
 
 ### 6.4 Cycle prevention
 
@@ -169,7 +179,7 @@ A payload wrapped in a second `inputJSON` key (e.g. `{"inputJSON": {"key": "PROJ
 | 3 | `POST {base_url}/rest/api/3/search/jql` with `parent = "{KEY}"` | Once per node at each depth level (paginated) |
 | 4 | `GET {base_url}/rest/api/3/field` | At most once per call if a populated custom field's display name is missing from `names` |
 
-Step 2 runs once per root key; Step 3 repeats recursively for each child node up to `maxDepth` (child issues returned by Step 3 already include `*all` fields). The `linked_issues` field is populated from the response of step 2 (and each step-3 issue) with no additional calls.
+Step 2 runs once per root key; Step 3 repeats recursively for each child node up to `maxDepth` (child issues returned by Step 3 already include `*all` fields). The `linked_issues` field is populated from the response of step 2 only (the root issue) with no additional calls; child nodes from step 3 return `[]`.
 
 ### 7.2 Output schema
 
@@ -178,7 +188,6 @@ Each issue node in the returned JSON follows this fixed schema:
 ```json
 {
   "issue_id": "PROJ-101",
-  "issueType": "Feature",
   "title": "My Feature",
   "status": "In Progress",
   "description": "Plain text description...",
@@ -210,8 +219,8 @@ Each issue node in the returned JSON follows this fixed schema:
   ],
   "child_work_item_ids": ["PROJ-102", "PROJ-103"],
   "children": [
-    { "issue_id": "PROJ-102", "...": "..." },
-    { "issue_id": "PROJ-103", "...": "..." }
+    { "issue_id": "PROJ-102", "linked_issues": [], "...": "..." },
+    { "issue_id": "PROJ-103", "linked_issues": [], "...": "..." }
   ]
 }
 ```
