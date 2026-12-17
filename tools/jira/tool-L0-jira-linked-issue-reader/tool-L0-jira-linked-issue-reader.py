@@ -239,11 +239,11 @@ class JiraIssueTreeFetcher(BaseTool):
         # issues are never followed, so links-of-links (e.g. scripts on a test) never appear.
         linked_issues = self._extract_linked_issues(f) if include_links else []
         custom_fields = self._extract_custom_fields(f, raw.get("names"))
-        issuetype = f.get("issuetype")
-        issue_type = (issuetype.get("name") or None) if isinstance(issuetype, dict) else None
+        # issuetype = f.get("issuetype")
+        # issue_type = (issuetype.get("name") or None) if isinstance(issuetype, dict) else None
         return {
             "issue_id": raw.get("key"),
-            "issueType": issue_type,
+            # "issueType": issue_type,
             "title": f.get("summary", ""),
             "status": (f.get("status") or {}).get("name"),
             "description": self._adf_to_text(f.get("description")),
