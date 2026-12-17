@@ -2,15 +2,15 @@
 
 **Knowledge Base:** kb-L0-test-scenario-eval (retrieved from GitHub)
 
-**Consumed by:** L0-testing-scenario-evaluator
+**Consumed by:** L0-test-scenario-writer-evaluator
 
 **Companion KB:** Test Scenario Writer Best Practices KB (retrieved from GitHub; shared with L0-test-scenario-writer; detailed writing rules and examples, including Section 9 for level-api)
 
 **Purpose:** Rubric for independently evaluating Test Scenarios produced by L0-test-scenario-writer and L0-e2e-scenario-writer. Every criterion is binary pass/fail. The evaluator must re-derive results from freshly fetched Jira and Confluence data. Never trust the writer's Story inventory, AC inventory, scenario content, or self-assessment.
 
-**Source artifacts:** Scenario file from S3 (<workflow_execution_id>/test_scenarios.json), source Epic and its valid child Stories + Story ACs (Jira Reader), the Test Strategy (Confluence Reader: Test Levels table, Test Types Functional acceptance row, TP-04 only), and the Test Scenario Writer Best Practices KB (GitHub Reader).
+**Source artifacts:** Scenario file from S3 (<product-name>/<workflow_execution_id>/test_scenarios.json), source Epic and its valid child Stories + Story ACs (Jira Reader), the Test Strategy (Confluence Reader: Test Levels table, Test Types Functional acceptance row, TP-04, and the §4 interface label table only), and the Test Scenario Writer Best Practices KB (GitHub Reader).
 
-HLD, LLD, API contracts, and code are out of bounds.
+HLD, LLD, API contracts, API specifications, wireframes, and code are out of bounds.
 
 **Source authority:**
 
@@ -24,7 +24,10 @@ Story Acceptance Criteria
  -> sole authority for expected test behaviour
 
 Test Strategy
- -> testing-level authority
+ -> testing-level authority and interface-label rules (allowed labels and pairings)
+
+Best Practices KB
+ -> AC wording cues for interface and level-api selection
 
 Epic Acceptance Criteria, Story descriptions, Constraints, Dependencies, Risks, and MVP information must not independently create expected test behaviour.
 
@@ -54,13 +57,23 @@ issueType must always be exactly Task.
 
 | Level label | Source issue type | Produced by |
 |---|---|---|
-| level-story | Story | L0-test-scenario-writer |
+| level-feature | Story | L0-test-scenario-writer |
 | level-task | Task | L0-test-scenario-writer |
-| level-api | Story | L0-test-scenario-writer |
+| level-api | Story or Task | L0-test-scenario-writer |
 | level-e2e | Epic | L0-e2e-scenario-writer |
 | level-nfr | — | Reserved; always fails |
 
 The level label is independent of testing_level. Neither is derived from the other.
+
+**Interface labels:**
+
+| Interface label | Meaning | Allowed with |
+|---|---|---|
+| interface-ui | The cited AC states an actor acting on, entering, viewing or being shown something | level-feature, level-task |
+| interface-api | The cited AC states a system or component sending, verifying, creating, updating, exposing or receiving data or an event | level-feature, level-task, level-api (mandatory for level-api) |
+| interface-unresolved | The cited AC states no actor, screen or component, or supports both equally | level-feature, level-task |
+
+Every scenario carries exactly one interface label, chosen from the Story AC wording using Best Practices KB Section 10. The interface label is independent of testing_level and is never derived from it. Pairings follow the Test Strategy §4 interface label table.
 
 ---
 
@@ -107,7 +120,7 @@ The writer's stories_read output is informational only and is never authoritativ
 | Distinct behaviours covered | When a Story AC explicitly states multiple distinct behaviours, each is represented | Explicitly stated behaviour has no scenario |
 | Rejection-type ACs represented | If the Story AC states rejection/error/prohibition behaviour, that behaviour is represented | Rejection AC converted into an invented success scenario |
 | Epic ACs not independently expanded | Epic AC is treated as context and parent intent only | Additional scenario created solely because behaviour appears at Epic level |
-| Split ACs fully covered | When a Story AC describes both a user-visible outcome and a hand-off between two named components, both a level-story and a level-api scenario exist | One of the two scenarios is missing (coverage gap) |
+| Split ACs fully covered | When a Story AC describes both a user-visible outcome and a hand-off between two named components, both a level-feature (or level-task) scenario labelled interface-ui and a level-api scenario labelled interface-api exist | One of the two scenarios is missing (coverage gap) |
 
 **Evaluation method:** For every AC in the independently rebuilt Story AC inventory, count linked scenarios. Split Story AC text into explicitly stated behaviours and verify each is represented. For ACs that describe both a user-visible outcome and a hand-off, confirm both scenario levels exist.
 
@@ -146,9 +159,9 @@ Any expected behaviour not traceable to the Story AC is a fail.
 | No near-duplicates | No two scenarios represent materially the same AC behaviour | Near-duplicate scenarios present |
 | No test-case detail | Zero numbered execution steps, TC IDs, implementation assertions, or per-field validation lists | Test-case-level content present |
 | No Epic-derived scenarios | Every scenario originates from a Story AC | Scenario generated solely from Epic summary, Epic AC, pillar, constraint, risk, or other Epic content |
-| No implementation-derived behaviour | Nothing sourced from HLD, LLD, API contracts, or code | Implementation-derived scenario |
+| No implementation-derived behaviour | Nothing sourced from HLD, LLD, API contracts, API specifications, wireframes, or code | Implementation-derived scenario |
 
-**Evaluation method:** For each Story AC with >1 scenario, confirm every additional scenario maps to a separate behaviour explicitly present in the Story AC. A level-story + level-api pair for a split AC (G3) is not a near-duplicate. Scan for test-case patterns such as TC-, Step 1, or implementation assertions.
+**Evaluation method:** For each Story AC with >1 scenario, confirm every additional scenario maps to a separate behaviour explicitly present in the Story AC. A level-feature (or level-task) + level-api pair for a split AC (G3) is not a near-duplicate. Scan for test-case patterns such as TC-, Step 1, or implementation assertions.
 
 ---
 
@@ -212,18 +225,23 @@ testing_level is evaluated independently of the level label (G9). A level-api la
 | Source key consistent | The <KEY> in the source-* label is identical to the Jira key at the start of the trace-ID fingerprint | Key in source-* differs from the leading key in the fingerprint |
 | Source issue exists | The key in source-* resolves to a real Jira issue when re-fetched | Key does not resolve or Jira returns no issue |
 | Level label present | label contains exactly one level label | No level label present, or more than one level label present |
-| Level label allowed | The level label is one of level-story, level-task, level-api, level-e2e | level-nfr or any other value used as a level label |
-| Level matches source issue type | level-story ↔ Story; level-task ↔ Task; level-api ↔ Story; level-e2e ↔ Epic | Level label does not match the re-fetched source issue type |
+| Level label allowed | The level label is one of level-feature, level-task, level-api, level-e2e | level-story, level-nfr or any other value used as a level label |
+| Level matches source issue type | level-feature ↔ Story; level-task ↔ Task; level-api ↔ Story or Task; level-e2e ↔ Epic | Level label does not match the re-fetched source issue type |
+| Interface label present | label contains exactly one interface label | No interface label, or more than one |
+| Interface label allowed | The interface label is one of interface-ui, interface-api, interface-unresolved | Any other value |
+| Interface pairing valid | level-api ↔ interface-api only; level-feature and level-task ↔ interface-ui, interface-api or interface-unresolved; pairings match the Test Strategy interface label table | level-api with any label other than interface-api, or a pairing not allowed by the Test Strategy |
+| Interface matches AC wording | The label follows the Best Practices KB Section 10 wording cues for the cited Story AC: actor acts, enters, views or is shown → interface-ui; system or component sends, verifies, creates, updates, exposes, receives, triggers, records, delivers or retains → interface-api | Label contradicts the AC wording, or is justified only by a wireframe, API specification or product type |
+| Unresolved used genuinely | interface-unresolved only when the AC states no actor, screen or component, or supports both interfaces equally | interface-unresolved used where the AC wording clearly supports one interface, or a clear label used where the AC is genuinely ambiguous |
 | API hand-off described | level-api scenarios only: the cited Story AC describes one component sending, creating, updating, or exposing data or an event, and another component receiving or using it | AC describes no hand-off |
-| API components named in sources | level-api scenarios only: both components appear exactly as written in the Story, its ACs, or the Test Strategy | A component is invented, renamed, or unnamed in the sources |
-| API Integration Point valid | level-api scenarios only: Integration Point follows [provider] → [business data or event passed] | Missing, malformed, or inconsistent with the AC |
+| API components named in sources | level-api scenarios only: both components appear exactly as written in the Story AC or the Story description | A component is invented, renamed, taken from the Test Strategy, an API specification or a wireframe, or unnamed in the Story |
+| API Integration Point valid | level-api scenarios only: Integration Point follows [provider] -> [consumer]: [business data or event passed] | Missing, malformed, or inconsistent with the AC |
 | API Expected Result | level-api scenarios only: Expected Result states what the receiving component holds or does after the hand-off, as stated in the AC | Expected Result describes only a screen outcome, or adds behaviour not in the AC |
 | E2E multi-Story coverage | level-e2e scenarios only: the scenario demonstrably covers at least two distinct valid Stories of the Epic | Fewer than two Stories covered |
 | E2E business-result end | level-e2e scenarios only: the Expected Result is a complete business outcome, not an intermediate system state | Expected Result is a partial or technical state |
 | E2E no step duplication | level-e2e scenarios only: the Navigable Path and Expected Result are not copied or trivially paraphrased from an existing Story-level scenario | Steps or result duplicated from a Story scenario |
 | E2E per-Epic cap | level-e2e scenarios only: no Epic has more than five level-e2e scenarios in the evaluated set | More than five level-e2e scenarios present for a single Epic |
 
-**Evaluation method:** For every scenario, extract the label array from the S3 file. Locate the trace-ID fingerprint, the source-* entry, and the level label. Re-fetch the source issue from Jira using the key from the source-* label and record its issue type. Compare the level label against the issue type mapping. For level-api scenarios, compare the AC text, the named components, the Integration Point, and the Expected Result against the re-fetched Story, its ACs, and the Test Strategy, following Section 9 of the Test Scenario Writer Best Practices KB. For level-e2e scenarios, additionally cross-check the scenario's Navigable Path and SourceIssueId against the valid Story inventory and existing Story-level scenarios.
+**Evaluation method:** For every scenario, extract the label array from the S3 file. Locate the trace-ID fingerprint, the source-* entry, the level label, and the interface label. Re-fetch the source issue from Jira using the key from the source-* label and record its issue type. Compare the level label against the issue type mapping. Check the interface label against the pairing table and the cited Story AC wording using Best Practices KB Section 10; never open a wireframe or API specification to decide it. For level-api scenarios, compare the AC text, the named components, the Integration Point, and the Expected Result against the re-fetched Story and its ACs, following Section 9 of the Test Scenario Writer Best Practices KB. For level-e2e scenarios, additionally cross-check the scenario's Navigable Path and SourceIssueId against the valid Story inventory and existing Story-level scenarios.
 
 The trace-ID fingerprint must already be present before any source or level label check is performed. Checks for source key consistency, source existence, and level-type match are always derived from freshly fetched Jira data, never from the writer's metadata.
 
@@ -334,7 +352,11 @@ The evaluator MAY fix the following label issues WITHOUT escalation (G9):
 
 **Missing source-<KEY> label:** Add it only when the correct key can be taken directly and unambiguously from the trace-ID fingerprint already present in the scenario's label. The added entry is source-<KEY> where <KEY> is the leading Jira key in the fingerprint.
 
-**Missing level label:** Add it only when the correct value can be taken directly and unambiguously from the Jira issue type of the re-fetched source issue: level-task for Task, level-e2e for Epic. For a Story source, add level-api only when the scenario has an Integration Point key, and level-story only when it has none. If the source issue type is ambiguous or unavailable, escalate.
+**level-story label:** Replace it with level-feature when the re-fetched source issue type is Story and the scenario has no Integration Point key.
+
+**Missing level label:** Add it only when the correct value can be taken directly and unambiguously from the Jira issue type of the re-fetched source issue: level-task for Task, level-e2e for Epic. When the scenario has an Integration Point key and the source is a Story or Task, add level-api. Otherwise add level-feature for a Story source. If the source issue type is ambiguous or unavailable, escalate.
+
+**Missing or wrong interface label on a level-api scenario:** Set it to interface-api (deterministic from the pairing rule).
 
 The evaluator MUST escalate the following:
 
@@ -360,11 +382,15 @@ Duplicate (SourceIssueId, AC ID) in the source Jira Story inventory.
 
 Removing an out-of-scope or duplicate scenario would leave its Story AC uncovered.
 
-A split AC (G3) where the level-story or level-api scenario is missing. The evaluator never creates the missing scenario.
+A split AC (G3) where the level-feature/level-task or level-api scenario is missing. The evaluator never creates the missing scenario.
 
 Missing trace-ID fingerprint in label (G9). The fingerprint is a prerequisite; without it, source and level checks cannot proceed.
 
 Level label that conflicts with the re-fetched source issue type (G9).
+
+Missing interface label on a non-level-api scenario, more than one interface label, or a disallowed interface value (G9). The evaluator never chooses the interface from AC wording on its own.
+
+Interface label that contradicts the cited Story AC wording, or interface-unresolved used where the wording clearly supports one interface (G9).
 
 level-nfr present in label (G9).
 

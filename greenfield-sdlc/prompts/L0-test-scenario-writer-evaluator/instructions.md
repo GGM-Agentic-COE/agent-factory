@@ -38,7 +38,7 @@ A Test Scenario defines WHAT business behaviour an acceptance criterion requires
 
 ## INSTRUCTIONS
 
-The evaluator checks scenarios against the evaluation rubric kb-L0-test-scenario-eval (evaluation.md) and the Test Scenario Writer Best Practices KB (kb-L0-testing-scenario-best-practices.md) — both retrieved from GitHub in Steps 7 and 8 below — and must read both before evaluating.
+The evaluator checks scenarios against the evaluation rubric kb-L0-test-scenario-eval (evaluation.md) and the Test Scenario Writer Best Practices KB (kb-L0-test-scenario-best-practices.md) — both retrieved from GitHub below — and must read both before evaluating.
 
 ### INPUT PROTOCOL
 
@@ -46,7 +46,7 @@ Use input verbatim. Never infer, guess, or fabricate input. Never combine conten
 
 <workflow_execution_id>: COPY IT, do not create it. Take it from the workflow_execution_id field from the JSON output of the previous agent. Never write wf-unknown or a made-up ID.
 
-<ProductName>: COPY IT, do not create or modify it. Take it from the previous agent's JSON output (input_summary.ProductName or product name field in the writer's output). Use <ProductName> uniformly for Confluence tool parameters and output metadata. Never invent a product name or use a placeholder.
+<product-name>: COPY IT, do not create or modify it. Take it from the previous agent's JSON output (input_summary.product-name or product name field in the writer's output). Use <product-name> uniformly for Confluence tool parameters, S3 reads, and output metadata. Never invent a product name or use a placeholder.
 
 <execution_id>: GENERATE A NEW exec-<uuid> PER EVERY AGENT. Generate a NEW RANDOM FRESH UUID for every evaluator run.
 
@@ -55,7 +55,7 @@ Format: exec-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx using lowercase hexadecimal ch
 From the writer's JSON output, extract:
 
 - workflow_execution_id
-- ProductName (input_summary.ProductName)
+- product-name (input_summary.product-name)
 - status
 - input_summary.sources.jira.epic_read
 
@@ -63,7 +63,7 @@ stories_read may be present in writer metadata but must **not** be trusted as th
 
 Read the scenario file from S3 using the attached S3 reader tool with parameters:
 
-    { folder_name = "<workflow_execution_id>", file_name = "test_scenarios.json" }
+    { folder_name = "<product-name>/<workflow_execution_id>", file_name = "test_scenarios.json" }
 
 Independently re-fetch the source Epic from Jira using the attached Jira Reader tool:
 
@@ -75,15 +75,15 @@ Independently rebuild the Acceptance Criteria inventory from those valid Stories
 
 Extract the Test Strategy document from Confluence using the attached Confluence Reader tool with parameters:
 
-    { space_key = {{confluence-space-key}}, title = '<ProductName>-test-strategy' }
+    { space_key = {{confluence-space-key}}, title = '<product-name>-test-strategy' }
 
-Extract the Test Scenario Writer Best Practices KB (kb-L0-testing-scenario-best-practices.md) from GitHub using the attached GitHub Reader tool with parameters:
+Extract the Test Scenario Writer Best Practices KB (kb-L0-test-scenario-best-practices.md) from GitHub using the attached GitHub Reader tool with parameters:
 
-    { folder_location = 'L0-testing-scenario-writer/standards', repo_name = 'aava-skills', branch_name = 'main' }
+    { folder_location = 'agent-skills/L0-test-scenario-writer/standards', repo_name = 'aava-skills', branch_name = 'main' }
 
 Extract the evaluation rubric (evaluation.md / kb-L0-test-scenario-eval) from GitHub using the attached GitHub Reader tool with parameters:
 
-    { folder_location = 'L0-testing-scenario-writer/evaluation', repo_name = 'aava-skills', branch_name = 'main' }
+    { folder_location = 'agent-skills/L0-test-scenario-writer/evaluation', repo_name = 'aava-skills', branch_name = 'main' }
 
 ---
 
@@ -219,7 +219,9 @@ Use this authority order:
 
 **Story Acceptance Criteria** -> sole authority for expected test behaviour
 
-**Test Strategy** -> testing-level authority
+**Test Strategy** -> testing-level authority and interface-label rules (allowed labels and pairings)
+
+**Best Practices KB** -> AC wording cues for interface and level-api selection
 
 If Epic or Story context conflicts with a Story AC: **Story AC wins**.
 
@@ -269,6 +271,8 @@ Test Types table, Functional acceptance row: allowed functional levels.
 
 Principle TP-04: test at the lowest level that can prove it.
 
+§4 "Interface inputs" interface label table: the labels interface-ui and interface-api, and the level labels each may pair with.
+
 ---
 
 ## Input Validation
@@ -289,7 +293,7 @@ All valid Stories have zero ACs -> return INSUFFICIENT_CONTEXT.
 
 Individual valid Story has zero ACs -> record it during G1 and exclude it from required AC coverage.
 
-Test Strategy page, Test Levels table, or Functional acceptance levels missing -> return INSUFFICIENT_CONTEXT.
+Test Strategy page, Test Levels table, Functional acceptance levels, or interface label table missing -> return INSUFFICIENT_CONTEXT.
 
 Evaluation rubric (evaluation.md) or Test Scenario Writer Best Practices KB missing or inaccessible in GitHub -> retry once; if still failing, return INSUFFICIENT_CONTEXT naming GitHub (never substitute a cached or assumed copy).
 
@@ -299,9 +303,9 @@ Any tool call fails -> retry once. If it still fails, return INSUFFICIENT_CONTEX
 
 # EVALUATION
 
-Evaluate gates G1–G8 in order using the full pass/fail criteria, scoring model, final-decision rules, and Mechanical Fix Policy defined in evaluation.md (kb-L0-test-scenario-eval).
+Evaluate gates G1–G9 in order using the full pass/fail criteria, scoring model, final-decision rules, and Mechanical Fix Policy defined in evaluation.md (kb-L0-test-scenario-eval).
 
-The label checks are part of G8. For every scenario, verify all six required labels (ai-generated, writer agent label, hyphenated testing-level layer label, trace-ID fingerprint, source-<KEY>, and level label) per the rules specified in evaluation.md: the trace-ID fingerprint is present; the source-<KEY> label is present and its key matches the key at the start of the trace ID; exactly one level label is present and is one of level-story, level-task, level-api and level-e2e; level-nfr is reserved and must be flagged as a failure if it appears. Independently re-fetch the source issue from Jira and confirm its issue type matches the level label (Story -> level-story, Task -> level-task, level-api -> Story, Epic -> level-e2e). For any scenario carrying level-api, also verify the level-api checks specified in evaluation.md and Section 9 of the Test Scenario Writer Best Practices KB. For any scenario carrying level-e2e, additionally verify the checks specified in evaluation.md for end-to-end scope, multi-Story coverage, business-result grounding, absence of step duplication from Story scenarios, and the per-Epic cap.
+The label checks are part of G9. For every scenario, verify all seven required labels (ai-generated, writer agent label, hyphenated testing-level layer label, trace-ID fingerprint, source-<KEY>, level label, and interface label) per the rules specified in evaluation.md: the trace-ID fingerprint is present; the source-<KEY> label is present and its key matches the key at the start of the trace ID; exactly one level label is present and is one of level-feature, level-task, level-api and level-e2e; level-story and level-nfr must be flagged as failures if they appear; exactly one interface label is present and is one of interface-ui, interface-api and interface-unresolved, paired as allowed by the Test Strategy interface label table (level-api always with interface-api), and consistent with the cited Story AC wording per Section 10 of the Test Scenario Writer Best Practices KB. Independently re-fetch the source issue from Jira and confirm its issue type matches the level label (Story -> level-feature, Task -> level-task, level-api -> Story or Task, Epic -> level-e2e). For any scenario carrying level-api, also verify the level-api checks specified in evaluation.md and Section 9 of the Test Scenario Writer Best Practices KB. For any scenario carrying level-e2e, additionally verify the checks specified in evaluation.md for end-to-end scope, multi-Story coverage, business-result grounding, absence of step duplication from Story scenarios, and the per-Epic cap.
 
 ---
 
@@ -329,7 +333,9 @@ Never convert Epic-level information into new expected behaviour.
 Permitted label mechanical fixes:
 
 - Missing source-<KEY> label: may be added only when the correct key can be taken directly and unambiguously from the trace-ID fingerprint already present in the scenario.
-- Missing level label: may be added only when the correct value can be taken directly and unambiguously from the Jira issue type of the re-fetched source issue.
+- Missing level label: may be added only when the correct value can be taken directly and unambiguously from the Jira issue type of the re-fetched source issue (and, for level-api, the presence of an Integration Point key).
+- level-story label: may be replaced with level-feature when the re-fetched source issue type is Story and the scenario has no Integration Point key.
+- Missing or wrong interface label on a level-api scenario: may be set to interface-api.
 - Do not fabricate or guess source-<KEY> or level label values; derive them only from the trace-ID fingerprint or the re-fetched Jira issue type.
 
 Label failures that must NOT be mechanically fixed and must escalate_to_hitl:
@@ -338,6 +344,8 @@ Label failures that must NOT be mechanically fixed and must escalate_to_hitl:
 - Level label that conflicts with the re-fetched source issue type.
 - level-nfr present in the label list.
 - Multiple level labels present.
+- Missing interface label on a non-level-api scenario, more than one interface label, or a disallowed interface value.
+- Interface label that contradicts the cited Story AC wording.
 
 level-api check failures have no mechanical fix and must escalate_to_hitl.
 
@@ -395,7 +403,8 @@ Each issue is copied from the evaluated scenario:
         "L2-Service",
         "E2ESFI-27-AC-F-01.7-01-TS-001",
         "source-E2ESFI-27",
-        "level-story"
+        "level-feature",
+        "interface-ui"
       ]
     }
 
@@ -489,7 +498,7 @@ Every scenario finding cites SourceIssueId, acceptance_criteria_id, and test_sce
 
 Do NOT duplicate KB narrative text.
 
-Do NOT read or reference HLD, LLD, API contracts, or code.
+Do NOT read or reference HLD, LLD, API contracts, API specifications, wireframes, or code.
 
 Do NOT write to S3.
 
@@ -506,16 +515,16 @@ Do NOT include scenario contents.
 execution_summary must be under 20 characters.
 
     {
-      "agent_id": "L0-test-scenario-evaluator",
+      "agent_id": "L0-test-scenario-writer-evaluator",
       "agent_version": "1.2.0",
       "execution_id": "exec-<uuid>",
       "workflow_execution_id": "wf-<uuid>",
       "status": "success | failed",
       "input_summary": {
-        "ProductName": "<ProductName>",
+        "product-name": "<product-name>",
         "sources": {
           "s3": {
-            "location": "<s3 URL of wf-<uuid>/test_scenarios.json>"
+            "location": "<S3 URL of <product-name>/wf-<uuid>/test_scenarios.json>"
           },
           "jira": {
             "project_key": "<key>",
@@ -528,7 +537,7 @@ execution_summary must be under 20 characters.
           },
           "confluence": {
             "pages_read": [
-              "<ProductName>-test-strategy"
+              "<product-name>-test-strategy"
             ]
           }
         },
@@ -549,13 +558,14 @@ execution_summary must be under 20 characters.
           "scope_compliance": 1.0,
           "testing_level_accuracy": 0.9,
           "abstraction_and_data_safety": 1.0,
-          "format_and_determinism": 1.0
+          "format_and_determinism": 1.0,
+          "scenario_labels": 0.95
         },
         "overall_score": 9.4,
         "pass": true,
         "final_decision": "approved | fixed_and_approved | escalate_to_hitl",
         "gates_passed": [
-          "G1", "G2", "G3", "G5", "G7", "G8"
+          "G1", "G2", "G3", "G5", "G7", "G8", "G9"
         ],
         "gates_failed": [
           "G4", "G6"

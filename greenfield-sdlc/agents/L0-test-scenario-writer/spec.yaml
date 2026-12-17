@@ -1,7 +1,7 @@
 spec_version: '1.0'
 artifact_type: agent
 metadata:
-  name: L0-testing-scenario-writer
+  name: L0-test-scenario-writer
   version: 1.6.0
   layer: L0
   phase: testing
@@ -10,22 +10,23 @@ metadata:
 purpose:
   description: Produce a baseline suite of requirement-grounded test scenarios (test_scenarios.json)
     covering every observable Acceptance Criterion across valid Epic-scoped Jira
-    Stories and assigning each scenario the lowest appropriate testing level.
-  input: ProductName ({{ProductName}} or upstream output), Source Epic and valid child
-    Stories (Jira), Test Strategy document (<ProductName>-test-strategy from Confluence
+    Stories and assigning each scenario the lowest appropriate testing level and
+    exactly one interface label.
+  input: product-name ({{product-name}} or upstream output), Source Epic and valid child
+    Stories (Jira), Test Strategy document (<product-name>-test-strategy from Confluence
     {{confluence-space-key}}), and Test Scenario Writer Best Practices KB (GitHub
-    aava-skills@main:L0-testing-scenario-writer/standards).
+    aava-skills@main:agent-skills/L0-test-scenario-writer/standards, kb-L0-test-scenario-best-practices.md).
   output: AgentOutput content.type=test_scenarios (agent_id=L0-test-scenario-writer)
-    referencing test_scenarios.json in S3 storage.
+    referencing test_scenarios.json in S3 storage (<product-name>/<workflow_execution_id>/test_scenarios.json).
   business_value: Establishes an independent, requirement-grounded behavioural test
     oracle (WHAT behaviour must be tested) before downstream evaluation and test-case
     generation without path expansion or invented behaviour.
 prompt:
-  ref: prompts/L0-testing-scenario-writer/instructions.md
+  ref: prompts/L0-test-scenario-writer/instructions.md
   version: 1.6.0
   description: Extract valid Jira Stories and Acceptance Criteria under the source
-    Epic, apply Test Strategy functional acceptance levels and TP-04 with the GitHub
-    best-practices KB, and write test_scenarios.json to S3.
+    Epic, apply Test Strategy functional acceptance levels, §4 interface label rules,
+    and TP-04 with the GitHub best-practices KB, and write test_scenarios.json to S3.
 contract:
   input_schema: '$ref: schemas/agent-input-contract-schema.json'
   output_schema: '$ref: schemas/agent-output-schema.json'
@@ -37,18 +38,18 @@ contract:
       enabled: false
       formats: []
     required_parameters:
-      ProductName:
+      product-name:
         type: string
-        description: Product name supplied at runtime ({{ProductName}}) or copied from
-          upstream agent output; used for Confluence title (<ProductName>-test-strategy)
-          and input_summary.ProductName.
+        description: Product name supplied at runtime ({{product-name}}) or copied from
+          upstream agent output; used for Confluence title (<product-name>-test-strategy),
+          S3 folder path, and input_summary.product-name.
       EpicSourceIssueId:
         type: string
         description: Jira key of the source Epic whose valid child Stories and Acceptance
           Criteria are processed.
       confluence-space-key:
         type: string
-        description: Confluence space key containing the <ProductName>-test-strategy
+        description: Confluence space key containing the <product-name>-test-strategy
           document.
     optional_parameters: {}
   output:
@@ -56,10 +57,10 @@ contract:
     artifact:
       name: test_scenarios.json
       provider: s3
-      folder_name: <workflow_execution_id>
+      folder_name: <product-name>/<workflow_execution_id>
 context:
-  knowledge_bases: 
-  - kb-L0-testing-scenario-best-practices.md
+  knowledge_bases:
+  - kb-L0-test-scenario-best-practices.md
   tools:
   - tool-L0-confluence-reader-using-page-title
   - tool-L0-github-reader-using-PAT
@@ -73,4 +74,4 @@ quality:
 versioning:
   input_version: '1.0'
   output_version: '1.6'
-  instruction_hash: sha256:9b55abf480dcfb75205afdc1facef1dd35069cce3207d2deb2073661a7e77002
+  instruction_hash: sha256:c79bfc4bbf54750d01cb6c778fb3b0625942bd7b51d94edbb19249762078126d
