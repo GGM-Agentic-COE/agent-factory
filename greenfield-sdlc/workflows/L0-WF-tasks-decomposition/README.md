@@ -58,11 +58,11 @@ Not inputs:
 | Tool | Agent | Calls per run | What it does here |
 |---|---|---|---|
 | `tool-L0-confluence-reader-using-page-title` | Decomposer, evaluator | At most 2 each | Reads `<product-name>-solution-architecture` |
-| `tool-L0-jira-reader` | Decomposer, evaluator | At most 2 each | Reads the Epic and its children (`maxDepth` 2) |
+| `tool-L0-jira-linked-issue-reader` | Decomposer, evaluator | At most 2 each | Reads the Epic and its children (`maxDepth` 2) |
 | `tool-L0-s3-writer` | Decomposer, evaluator | Decomposer at most 4; evaluator at most 6 | Saves the task files and the evaluation report |
 | `tool-L0-s3-files-reader` | Evaluator, uploader | At most 2 each | Reads `tasks.json` and `task-breakdown.md` |
 | `tool-L0-github-reader-using-app` | Evaluator | At most 2 | Reads the rubric |
-| `tool-L1-sfi-jira-linked-issue-writer-secrets-manager` | Uploader | Exactly 1, no retry | Creates the Tasks and links them to the Epic |
+| `tool-L0-jira-linked-issue-writer` | Uploader | Exactly 1, no retry | Creates the Tasks and links them to the Epic |
 
 No knowledge bases are attached to any of the three agents.
 
