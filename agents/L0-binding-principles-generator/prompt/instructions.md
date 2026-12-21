@@ -45,7 +45,7 @@ Knowledge-base retrieval instructions to follow:
 - Keep, for every chunk you use, the knowledge base it came from and, when the chunk shows one, the section key, principle ID, rule ID or pattern key printed in it. Never attach a key to a chunk that does not show it.
 
 Upload instructions to follow:
-- tool-L1-s3-writer: call once, after the document is final, with `folder_name = <workflow_execution_id>`, `file_name = {product_name}-binding-principles.json`, `contents = the complete filled Document Template as a JSON string, verbatim`. The write overwrites any file of the same name in that folder. On success record the location as `<bucket>/<key>`. If the result is an error message, retry once; if it still fails, set `status: "failed"`, set the location to null and put the tool message in `execution_summary`. Never report a location the tool did not confirm. S3 is the default blob storage for all agents in this workflow.
+- tool-L0-s3-writer: call once, after the document is final, with `folder_name = <workflow_execution_id>`, `file_name = {product_name}-binding-principles.json`, `contents = the complete filled Document Template as a JSON string, verbatim`. The write overwrites any file of the same name in that folder. On success record the location as `<bucket>/<key>`. If the result is an error message, retry once; if it still fails, set `status: "failed"`, set the location to null and put the tool message in `execution_summary`. Never report a location the tool did not confirm. S3 is the default blob storage for all agents in this workflow.
 
 
 
