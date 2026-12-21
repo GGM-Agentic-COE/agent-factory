@@ -2,7 +2,7 @@
 
 Breaks the Features under a Jira Epic into engineering tasks, grounded in
 the product's solution architecture, checks them, and creates them in
-Jira, each Task under its own Feature.
+Jira, each Task linked to its own Feature.
 
 ## Agents, in order
 
@@ -10,7 +10,7 @@ Jira, each Task under its own Feature.
 |---|---|---|---|---|
 | 1 | [`L0-tasks-decomposer`](../../agents/L0-tasks-decomposer/README.md) | Finds the valid Features under the Epic and breaks each into typed, estimated, dependency-linked tasks; every task belongs to one Feature | Jira: the Epic and its children · Confluence: `<product-name>-solution-architecture` | S3: `<product-name>/<workflow_execution_id>/task-breakdown.md` and `tasks.json` |
 | 2 | [`L0-tasks-decomposer-evaluator`](../../agents/L0-tasks-decomposer-evaluator/README.md) | Re-judges every Feature and task against Jira and the solution architecture, fixes both files, and gives a verdict | S3: the decomposer's files · Jira: the Epic · Confluence: the same page · GitHub: the rubric | S3: `task-evaluation.md`, and corrected `tasks.json` and `task-breakdown.md` over the originals when fixed |
-| 3 | [`L0-jira-task-uploader`](../../agents/L0-jira-task-uploader/README.md) | Creates every task in Jira, under its Feature and linked (Relates) to the Epic; skips the upload when the evaluator rejected | S3: `tasks.json` and `task-breakdown.md` | Jira: one Task per task |
+| 3 | [`L0-jira-task-uploader`](../../agents/L0-jira-task-uploader/README.md) | Creates every task in Jira, linked (Relates) to its own Feature, never the Epic; skips the upload when the evaluator rejected | S3: `tasks.json` and `task-breakdown.md` | Jira: one Task per task |
 
 ```
 Epic (Jira), solution architecture (Confluence)
@@ -24,7 +24,7 @@ L0-tasks-decomposer ──► S3: <product-name>/<wf-id>/task-breakdown.md, task
 L0-tasks-decomposer-evaluator ──► S3: task-evaluation.md (+ corrected files when fixed)
         │
         ▼  (only when the verdict is approved or fixed_and_approved)
-L0-jira-task-uploader ──► Jira: Tasks under their Features, related to the Epic
+L0-jira-task-uploader ──► Jira: Tasks linked (Relates) to their Features
 ```
 
 The evaluator and the uploader find the S3 folder through the previous
@@ -62,7 +62,7 @@ Not inputs:
 | `tool-L0-s3-writer` | Decomposer, evaluator | Decomposer at most 4; evaluator at most 6 | Saves the task files and the evaluation report |
 | `tool-L0-s3-files-reader` | Evaluator, uploader | At most 2 each | Reads `tasks.json` and `task-breakdown.md` |
 | `tool-L0-github-reader-using-app` | Evaluator | At most 2 | Reads the rubric |
-| `tool-L0-jira-linked-issue-writer` | Uploader | Exactly 1, no retry | Creates the Tasks and links them to the Epic |
+| `tool-L0-jira-linked-issue-writer` | Uploader | Exactly 1, no retry | Creates the Tasks and links each to its Feature |
 
 No knowledge bases are attached to any of the three agents.
 
@@ -73,7 +73,7 @@ No knowledge bases are attached to any of the three agents.
 | Task breakdown | S3: `<product-name>/<workflow_execution_id>/task-breakdown.md` |
 | Tasks (data) | S3: `<product-name>/<workflow_execution_id>/tasks.json`, corrected in place by the evaluator |
 | Evaluation report | S3: `<product-name>/<workflow_execution_id>/task-evaluation.md`; verdict `approved`, `fixed_and_approved` or `rejected` |
-| Jira Tasks | One per task, child of its Feature, related to the Epic, labelled `[task_id, task_type]` |
+| Jira Tasks | One per task, linked (Relates) to its Feature, labelled `[task_id, task_type]` |
 | Upload status | The uploader's JSON: counts, created keys with URLs, failures |
 
 ## Before a run
