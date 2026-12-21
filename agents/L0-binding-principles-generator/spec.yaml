@@ -10,9 +10,9 @@ metadata:
   created: "2026-11-18"
 
 purpose:
-  description: "Resolves every principle in the enterprise architecture catalogue (kb_L0_architecture_patterns AP2) against the product's PRD, giving each a RULE-04 verdict, cited evidence, the patterns that realise it and, where needed, a bounded deviation record, and writes the result to S3 as {product_name}-binding-principles.json."
+  description: "Resolves every principle in the enterprise architecture catalogue (kb_L0_architecture_patterns AP2) against the product's PRD, giving each a RULE-04 verdict, cited evidence, the patterns that realise it and, where needed, a bounded deviation record, and writes the result to S3 as <product-name>-binding-principles.json."
   input: "The PRD (read whole from Confluence by page ID), the architecture-patterns, enterprise-architecture and enterprise-security knowledge bases (retrieved as paragraph-level chunks through the attached AAVA knowledge base / RAG mechanism), and optionally an existing approved binding-principles document and reviewer notes."
-  output: "{product_name}-binding-principles.json written to S3 under <workflow_execution_id>/, plus items restating each principle's structural fields with a <=150 char rationale_summary, open questions (BPQ-NN), the delta register, and the S3 location in artifacts[0].storage."
+  output: "<product-name>-binding-principles.json written to S3 under <workflow_execution_id>/, plus items restating each principle's structural fields with a <=150 char rationale_summary, open questions (BPQ-NN), the delta register, and the S3 location in artifacts[0].storage."
   business_value: "Enterprise principles are written for every product and a PRD is written without them in mind. This document is the governance baseline the target architecture must honour and that conformance is assessed against at every release, so it must exist, and be correct, before any architecture is drawn."
 
 prompt:
@@ -50,7 +50,7 @@ context:
     - gr-L3-hallucination-detector
     - gr-L3-citation-validator         # every evidence locator must be a real prd: key or KB section key
     - gr-L3-consistency-checker        # items must agree with the document written to S3
-    - gr-L1-tool-permissions           # holds a write tool — writes only <workflow_execution_id>/{product_name}-binding-principles.json
+    - gr-L1-tool-permissions           # holds a write tool — writes only <workflow_execution_id>/<product-name>-binding-principles.json
     - gr-L3-agent-rate-limit
   tools:
     - tool-L0-confluence-reader        # reads the PRD by page ID (KBs come through RAG)

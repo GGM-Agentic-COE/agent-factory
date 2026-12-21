@@ -13,7 +13,7 @@ design. It never proposes bounded contexts, components or technology.
 ## What does it do?
 
 Reads the PRD and three knowledge bases from Confluence and produces
-`{product_name}-binding-principles.json` in S3, containing:
+`<product-name>-binding-principles.json` in S3, containing:
 - **One entry per principle** in the `kb_L0_architecture_patterns` AP2
   catalogue: exactly once, ID and statement verbatim, nothing added, merged
   or dropped
@@ -64,7 +64,7 @@ stored document.
 8. Runs a mechanical self-check: principle count, verdicts, deviation fields,
    no placeholders, delta completeness, summaries not holding the full
    rationale
-9. Writes the document to `<workflow_execution_id>/{product_name}-binding-principles.json`
+9. Writes the document to `<workflow_execution_id>/<product-name>-binding-principles.json`
    via `tool-L0-s3-writer` and records the confirmed location
 
 ## Input
@@ -86,7 +86,7 @@ stored document.
 - **Items:** `document_version`, `document_status`, `principles[]` (id,
   verdict, evidence_locators, applies_via, deviation_scope, approved_by,
   rationale_summary, confidence, reasoning), `open_questions[]`, `delta[]`
-- **Artifacts:** `{product_name}-binding-principles.json`, format `json`,
+- **Artifacts:** `<product-name>-binding-principles.json`, format `json`,
   `storage.provider: s3`, location `<bucket>/<key>`. The location is null
   when the write failed
 - **Metadata:** `confidence` (0.9+ explicit, 0.7–0.8 inferred, below 0.7
