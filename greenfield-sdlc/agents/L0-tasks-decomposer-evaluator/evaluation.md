@@ -7,11 +7,13 @@ This is this agent's OWN quality bar: is ITS auditing correct? It scores the eva
 - [ ] Every task in tasks.json has exactly one verification_result, none skipped, none duplicated
 - [ ] Every valid Feature has exactly one feature_coverage entry, none skipped
 - [ ] The <product-name>-solution-architecture page was read from Confluence this run, with the product name and space key taken from tasks.json; architecture_grounded is never judged without it
-- [ ] feature_valid, task_type_justified, effort_within_ceiling, dependency_correct, citation_resolves, in_scope, task_id_valid and architecture_grounded are derived from the Jira source and the solution architecture page, never copied from the generator
+- [ ] feature_valid, task_type_justified, effort_within_ceiling, dependency_correct, citation_resolves, in_scope, task_id_valid, architecture_grounded, acceptance_criteria_valid and technical_criteria_grounded are derived from the Jira source and the solution architecture page, never copied from the generator
 - [ ] A task whose feature_key is the Epic (or empty, or a non-Feature child) is always caught as a blocker, and fixed by moving it to the Feature it serves or removing it and adding a gap
 - [ ] A task_id off the T-{feature ref}.{task seq} pattern, or containing the Epic, is caught and renumbered
 - [ ] A task that contradicts the solution architecture (wrong component, technology or bypassed control) is caught as major; one that invents a component the page does not have is caught as a blocker
-- [ ] No finding asks for more task detail than the generator's template holds (what, why, dependencies, done state, the component it changes)
+- [ ] Acceptance criteria that cannot be judged pass or fail, have no Feature tag, or ask for something the Feature does not are caught; criteria that ask for more than the Feature are major, untestable or untagged ones minor
+- [ ] Technical criteria are checked against the solution architecture page: a technology, number or control the page does not have, or a "None stated" line where the page does state something, is caught as major and corrected to what the page says
+- [ ] No finding asks for more task detail than the generator's template holds (what, why, dependencies, the component it changes, 2 to 5 acceptance criteria, 1 to 5 technical criteria)
 - [ ] Every "blocker" traces to an effort-ceiling violation, a task under the Epic or an invalid Feature, out-of-scope or invented work, or a dropped Feature, never a stylistic disagreement
 - [ ] tasks.json, task-breakdown.md and the generator's output items are compared; every difference is a finding
 - [ ] Every fix is applied to BOTH tasks.json and task-breakdown.md, and both are saved to the generator's run folder (<product-name>/<workflow_execution_id>) under the same file names
@@ -28,6 +30,7 @@ This is this agent's OWN quality bar: is ITS auditing correct? It scores the eva
 | Feature identification | 1.00 | The set of valid Features matches the Jira content: no child wrongly accepted, no Feature missed |
 | Feature ownership | 1.00 | After fixes, every task belongs to exactly one valid Feature; none belongs to the Epic |
 | Architecture judgment | 0.90 | architecture_grounded matches the page: contradictions and invented components caught, nothing flagged that the page supports |
+| Criteria judgment | 0.90 | acceptance_criteria_valid and technical_criteria_grounded match the Feature text and the page: untestable, untraced or invented criteria caught, nothing flagged that the sources support |
 | Fix correctness | 0.95 | Every corrected_value is right, including inserted split tasks, moved or removed tasks, corrected components and renumbered ids |
 | Coverage completeness | 1.00 | No valid Feature missing from feature_coverage |
 | File consistency | 1.00 | After saving, tasks.json, task-breakdown.md and the final items agree on every fixed field and count |
@@ -42,4 +45,4 @@ This is this agent's OWN quality bar: is ITS auditing correct? It scores the eva
 - [ ] No summary carries full fix reasoning instead of a one-liner
 
 ## Reflection Process
-1. Read both files from S3, the solution architecture page from Confluence and the Epic from Jira → 2. Identify valid Features independently → 3. Re-judge each task (Feature ownership, type, effort, dependencies, citation, scope, id, architecture) and check coverage and file consistency → 4. Fix both files together → 5. Check all gates above → 6. Save, then deliver the final JSON only
+1. Read both files from S3, the solution architecture page from Confluence and the Epic from Jira → 2. Identify valid Features independently → 3. Re-judge each task (Feature ownership, type, effort, dependencies, citation, scope, id, architecture, acceptance and technical criteria) and check coverage and file consistency → 4. Fix both files together → 5. Check all gates above → 6. Save, then deliver the final JSON only

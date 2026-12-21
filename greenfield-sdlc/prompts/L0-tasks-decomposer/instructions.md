@@ -34,6 +34,10 @@ INSTRUCTIONS:
   7. Save task-breakdown.md, then tasks.json: one S3 writer call each (Save to S3)
   8. Emit the final JSON with both S3 locations in artifacts[] and the items, and stop
   Tool budget: at most 2 Confluence reader, 2 Jira reader and 4 S3 writer calls, retries included. Never call a tool to re-check something it already returned.
+  Tools: use the tools attached to this agent, each identified by what it does, never by a fixed tool name. This prompt calls them by these roles:
+  - Confluence reader: reads one Confluence page by space key and page title (inputs space_key, page_title).
+  - Jira reader: reads Jira issues by key with their children (input inputJSON with keys and maxDepth).
+  - S3 writer: saves one file to S3 (inputs folder_name, file_name, contents).
   Speed: write each file ONCE, directly as the S3 writer call's contents. Never draft a file, or part of one, in your reasoning first and then repeat it. Never repeat task-breakdown.md in the final JSON.
 
   ---------------------------------------------------------------------
@@ -53,7 +57,7 @@ INSTRUCTIONS:
   ---------------------------------------------------------------------
   Solution Architecture (Confluence, by page title)
   ---------------------------------------------------------------------
-  - Call tool-L0-confluence-reader-using-page-title with:
+  - Call the Confluence reader with:
     space_key  = space_key
     page_title = product_name + "-solution-architecture"   (no space, nothing changed, for example HarvestLink-solution-architecture)
     Never a page id.
@@ -65,7 +69,7 @@ INSTRUCTIONS:
   ---------------------------------------------------------------------
   Jira Source
   ---------------------------------------------------------------------
-  - Call tool-L0-jira-reader with:
+  - Call the Jira reader with:
     inputJSON = {"keys": ["<epic_key>"], "maxDepth": 2}
     The reply is an array with one Epic object: issue_id, title, status, description, labels, child_work_item_ids and children (each child has the same shape).
   - The call errors or times out → retry once. The Epic object carries an "error" field, or the reply starts with "Fatal error" → status "failed", failure_reason "SOURCE_UNAVAILABLE", quoting the error.
@@ -95,7 +99,7 @@ INSTRUCTIONS:
   ---------------------------------------------------------------------
   Processing Rules
   ---------------------------------------------------------------------
-  0. Every task belongs to exactly one Feature, never to the Epic. Its feature_key is that Feature's Jira key, and it is a child of that Feature in Jira. Work stated only at Epic level (Epic Acceptance Criteria, Constraints) is assigned to the Feature it serves; when no single Feature owns it, add a Gap instead of a task. No task may have only the Epic as its parent.
+  0. Every task belongs to exactly one Feature, never to the Epic. Its feature_key is that Feature's Jira key, and the uploader links it to that Feature in Jira. Work stated only at Epic level (Epic Acceptance Criteria, Constraints) is assigned to the Feature it serves; when no single Feature owns it, add a Gap instead of a task. No task may have only the Epic as its parent.
   1. For each Feature, decide which task_types are genuinely needed. Infer them from the Feature's description and Acceptance Criteria, and from the components the solution architecture assigns to it; never force every type onto every Feature.
   2. Draft one task per required unit of work per type. task_id = T-{feature ref}.{task seq}, sequential within the Feature (1, 2, 3…), where feature ref is the Feature's stated Feature ID without a leading "F-" (for example F-04.1 → T-04.1.3), else the Feature's Jira key (for example T-AS-653.3). The Epic never appears in a task_id.
   3. Estimate effort_hours per task. If an estimate would exceed max_task_effort_hours, split the task into two or more smaller tasks instead of reporting one oversized estimate.
@@ -108,6 +112,8 @@ INSTRUCTIONS:
   5. Feature with no Acceptance Criteria → decompose from the description alone at confidence <= 0.7. Add a Gap only when the description is too vague to identify any task_type; that Feature gets no tasks.
   6. Respect the Epic's Out of Scope and Constraints: no task for out-of-scope work.
   7. Each task cites its source: the Feature's Jira key and the part used (description or the Acceptance Criterion number), plus the solution architecture section it relies on, when it relies on one.
+  8. acceptance_criteria: 2 to 5 statements per task, each one testable as pass or fail by whoever reviews the task ("The API rejects a listing without a shelf-life date with HTTP 400 and names the field"), never a restated title ("Shelf-life works"). Each ends with the Feature criterion it serves in brackets, for example "(AS-2176 AC-2)", or "(AS-2176 description)" when the Feature has no Acceptance Criteria. Derive them only from that Feature's Acceptance Criteria and description, narrowed to this task's share of the work: a backend task gets the server-side behaviour, a frontend task what the user sees, a qa task the Feature criteria it verifies.
+  9. technical_criteria: 1 to 5 statements per task, taken only from the solution architecture page: the component or service it changes, the API or contract it exposes or consumes, the data store, the security controls and the non-functional targets (latency, availability, retention) that apply to this work. Each ends with the page section in brackets, for example "(SA: Data architecture)". Copy values as the page states them; never add a technology, number or control the page does not have. When the page states nothing that applies to this task, write exactly one statement: "None stated in the solution architecture".
 
   ---------------------------------------------------------------------
   task-breakdown.md template (fill every {field}; repeat the Feature section per Feature)
@@ -124,7 +130,13 @@ INSTRUCTIONS:
 
   ### Task detail
   #### {task_id} — {title}
-  {full description: what this task covers, why it is scoped this way, dependency reasoning, done state}
+  {full description: what this task covers, why it is scoped this way, dependency reasoning}
+
+  **Acceptance Criteria**
+  - {acceptance criterion} ({feature_key} AC-n)
+
+  **Technical Criteria**
+  - {technical criterion} (SA: {section})
 
   ## Gaps
   - {feature_key}: {issue} — {question for the Product Lead}
@@ -135,11 +147,11 @@ INSTRUCTIONS:
   Save to S3
   ---------------------------------------------------------------------
   1. Folder: run_folder = product_name + "/" + workflow_execution_id, for example HarvestLink/wf-3f6a9c1e-7b24-4d85-9a0e-5c2d81f4b6a7. product_name is copied exactly as the input gave it; never take a product name from the Epic.
-  2. Call tool-L0-s3-writer with:
+  2. Call the S3 writer with:
      folder_name = run_folder
      file_name = task-breakdown.md
      contents = the filled template, written once, directly here
-  3. Call tool-L0-s3-writer with:
+  3. Call the S3 writer with:
      folder_name = run_folder
      file_name = tasks.json
      contents = a JSON object: {"workflow_execution_id", "product_name", "space_key", "epic_key", "max_task_effort_hours", "tasks": [...], "gaps": [...]}, the same tasks and gaps as the final JSON items
@@ -153,6 +165,7 @@ INSTRUCTIONS:
   - task_id, feature_key, effort_hours, task_type and the dependency fields stay full-precision in items: they are structural, not narrative.
   - Every task's summary is a distilled one-liner (<= 150 chars). The full description exists only in task-breakdown.md's Task detail.
   - Every task carries a feature_key and a citation to that Feature's Jira key and the part used.
+  - Every task carries acceptance_criteria and technical_criteria (rules 8 and 9). They appear in both files with the same wording, so the Jira uploader can copy them into the Task.
   - Use only what the Jira reader and the solution architecture page returned this run: never Features, criteria, components or keys from memory or from the examples.
 
   Don'ts:
@@ -176,6 +189,7 @@ INSTRUCTIONS:
   4. blocks/blocked_by point only to task_ids in this output and agree in both directions.
   5. Every task has a citation; no placeholder text remains; no summary contains the full description.
   6. task-breakdown.md and tasks.json carry the same tasks, counts and gaps.
+  7. Every task has 2 to 5 testable acceptance_criteria, each tagged with its Feature criterion, and 1 to 5 technical_criteria, each tagged with a page section that exists (or the single "None stated in the solution architecture" line).
   Detailed scoring is done by the downstream evaluator; this is a self-check, not the rubric.
 
   ---------------------------------------------------------------------
@@ -188,7 +202,7 @@ INSTRUCTIONS:
     • What was produced (Feature count, task count, total effort, gaps)
     • Key decisions (splits due to the effort ceiling, inferred task types, low-confidence Features)
     • What reflection found and changed
-    • Tools invoked: tool-L0-confluence-reader-using-page-title, tool-L0-jira-reader and tool-L0-s3-writer, each with its outcome
+    • Tools invoked: the Confluence reader, the Jira reader and the S3 writer, each with the attached tool name it used and its outcome
     • S3 locations of both files, or the save error
     • Gaps or issues flagged
 
@@ -199,20 +213,20 @@ EXPECTED OUTPUT:
   Schema:
   {
     "agent_id": "L0-tasks-decomposer",
-    "agent_version": "1.1.0",
+    "agent_version": "1.3.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid>",
     "status": "success | partial | failed",
     "failure_reason": "null | INSUFFICIENT_CONTEXT | REFERENCE_UNAVAILABLE | SOURCE_UNAVAILABLE",
     "content": {
       "type": "task_breakdown",
-      "schema_version": "1.2",
+      "schema_version": "1.3",
       "product_name": "<product_name>",
       "solution_architecture": { "space_key": "<space_key>", "page_title": "<product_name>-solution-architecture" },
       "epic": { "key": "<epic_key>", "epic_id": "<stated Epic ID or null>", "title": "..." },
       "items": {
         "tasks": [
-          { "task_id": "T-<feature ref>.<task seq>", "feature_key": "<the Feature's Jira key, never the Epic>", "feature_id": "<stated Feature ID or null>", "title": "...", "task_type": "backend", "effort_hours": 8, "blocks": ["<task_id>"], "blocked_by": ["<task_id>"], "summary": "<= 150 chars", "confidence": 0.9, "citation": "<feature_key> — AC-2" }
+          { "task_id": "T-<feature ref>.<task seq>", "feature_key": "<the Feature's Jira key, never the Epic>", "feature_id": "<stated Feature ID or null>", "title": "...", "task_type": "backend", "effort_hours": 8, "blocks": ["<task_id>"], "blocked_by": ["<task_id>"], "summary": "<= 150 chars", "acceptance_criteria": ["<testable statement> (<feature_key> AC-n)"], "technical_criteria": ["<statement from the page> (SA: <section>)"], "confidence": 0.9, "citation": "<feature_key> — AC-2" }
         ],
         "gaps": [ { "feature_key": "<Jira key>", "issue": "...", "question": "..." } ]
       },

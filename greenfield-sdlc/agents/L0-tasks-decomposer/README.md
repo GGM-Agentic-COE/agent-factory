@@ -11,9 +11,10 @@ A Feature is still too coarse to hand to an engineer. This agent reads an Epic f
 3. Reads the Epic and its children from Jira with `tool-L0-jira-reader`.
 4. Keeps only children with real Feature content (Feature ID, parent Epic, description or Acceptance Criteria). Being a child is not enough.
 5. For each Feature, infers the task types it needs from the Feature and the solution architecture, drafts tasks, estimates effort and splits any task over the ceiling (16 hours). Each task gets its Feature's Jira key; Epic-level work goes to the Feature it serves, or becomes a gap.
-6. Links tasks: QA after implementation, frontend after the backend contract it uses, provisioning before its users, cross-Feature links from Jira.
-7. Runs a self-check, then saves `task-breakdown.md` and `tasks.json` to `<product-name>/<workflow_execution_id>` in S3 with `tool-L0-s3-writer`.
-8. Returns the tasks, gaps and both S3 locations in `artifacts[].storage`.
+6. Gives each task 2 to 5 testable acceptance criteria, each tagged with the Feature criterion it serves, and 1 to 5 technical criteria taken from the solution architecture page, each tagged with its section. The uploader copies both into the Jira Task.
+7. Links tasks: QA after implementation, frontend after the backend contract it uses, provisioning before its users, cross-Feature links from Jira.
+8. Runs a self-check, then saves `task-breakdown.md` and `tasks.json` to `<product-name>/<workflow_execution_id>` in S3 with `tool-L0-s3-writer`.
+9. Returns the tasks, gaps and both S3 locations in `artifacts[].storage`.
 
 This agent starts the run: it generates a new `workflow_execution_id`.
 

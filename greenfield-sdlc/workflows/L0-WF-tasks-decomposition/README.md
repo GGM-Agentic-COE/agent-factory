@@ -8,7 +8,7 @@ Jira, each Task linked to its own Feature.
 
 | Step | Agent | Does | Reads | Writes |
 |---|---|---|---|---|
-| 1 | [`L0-tasks-decomposer`](../../agents/L0-tasks-decomposer/README.md) | Finds the valid Features under the Epic and breaks each into typed, estimated, dependency-linked tasks; every task belongs to one Feature | Jira: the Epic and its children · Confluence: `<product-name>-solution-architecture` | S3: `<product-name>/<workflow_execution_id>/task-breakdown.md` and `tasks.json` |
+| 1 | [`L0-tasks-decomposer`](../../agents/L0-tasks-decomposer/README.md) | Finds the valid Features under the Epic and breaks each into typed, estimated, dependency-linked tasks with acceptance and technical criteria; every task belongs to one Feature | Jira: the Epic and its children · Confluence: `<product-name>-solution-architecture` | S3: `<product-name>/<workflow_execution_id>/task-breakdown.md` and `tasks.json` |
 | 2 | [`L0-tasks-decomposer-evaluator`](../../agents/L0-tasks-decomposer-evaluator/README.md) | Re-judges every Feature and task against Jira and the solution architecture, fixes both files, and gives a verdict | S3: the decomposer's files · Jira: the Epic · Confluence: the same page · GitHub: the rubric | S3: `task-evaluation.md`, and corrected `tasks.json` and `task-breakdown.md` over the originals when fixed |
 | 3 | [`L0-jira-task-uploader`](../../agents/L0-jira-task-uploader/README.md) | Creates every task in Jira, linked (Relates) to its own Feature, never the Epic; skips the upload when the evaluator rejected | S3: `tasks.json` and `task-breakdown.md` | Jira: one Task per task |
 
@@ -73,7 +73,7 @@ No knowledge bases are attached to any of the three agents.
 | Task breakdown | S3: `<product-name>/<workflow_execution_id>/task-breakdown.md` |
 | Tasks (data) | S3: `<product-name>/<workflow_execution_id>/tasks.json`, corrected in place by the evaluator |
 | Evaluation report | S3: `<product-name>/<workflow_execution_id>/task-evaluation.md`; verdict `approved`, `fixed_and_approved` or `rejected` |
-| Jira Tasks | One per task, linked (Relates) to its Feature, labelled `[task_id, task_type]` |
+| Jira Tasks | One per task, linked (Relates) to its Feature, labelled `[task_id, task_type]`, with acceptance criteria (from the Feature) in the Acceptance Criteria field `customfield_10240` and technical criteria (from the solution architecture) in the Technical Criteria field `customfield_10705` |
 | Upload status | The uploader's JSON: counts, created keys with URLs, failures |
 
 ## Before a run
@@ -82,3 +82,4 @@ No knowledge bases are attached to any of the three agents.
 2. **Jira:** check that the Epic's Features are its children and carry Feature content (Feature ID, description or Acceptance Criteria).
 3. **GitHub:** check that `aava-skills` (branch `main`) has `agents/L0-tasks-decomposer-evaluator/evaluation/evaluation.md`.
 4. **Duplicates:** the uploader creates new Tasks on every run. Check the Features for Tasks from an earlier run first.
+5. **Jira writer version:** the tool attached to the uploader must be the version that sends `customfield_<id>` keys (on `main` since commit `fc72a04`). An older one drops the Acceptance Criteria and Technical Criteria fields without an error.

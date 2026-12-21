@@ -8,9 +8,11 @@
 - [ ] Task types and components are grounded in the <product-name>-solution-architecture page read from Confluence this run
 - [ ] No task's effort_hours exceeds max_task_effort_hours
 - [ ] Every task cites its Feature's Jira key and the part used (description or AC number)
+- [ ] Every task has 2 to 5 acceptance criteria, each testable as pass or fail and tagged with the Feature criterion it serves ("(<feature_key> AC-n)" or "(<feature_key> description)"), asking for nothing the Feature does not
+- [ ] Every task has 1 to 5 technical criteria taken only from the solution architecture page, each tagged with its section ("(SA: <section>)"), or the single line "None stated in the solution architecture" when the page states nothing that applies
 - [ ] No task covers work the Epic lists as Out of Scope
 - [ ] task-breakdown.md and tasks.json are saved to S3 at <product-name>/<workflow_execution_id>, with product-name copied exactly from the input, and artifacts[].storage is copied from the S3 writer replies
-- [ ] tasks.json, task-breakdown.md and the output items carry the same tasks, gaps and counts
+- [ ] tasks.json, task-breakdown.md and the output items carry the same tasks, criteria, gaps and counts
 - [ ] No summary/*_summary field contains the full artifact task description
 
 ## Scores (>= threshold to pass)
@@ -27,6 +29,7 @@
 - [ ] All features present as tasks or gaps; task_id pattern and sequencing correct
 - [ ] No placeholder text; no description silently copied into an item summary
 - [ ] No task_type forced onto a feature that doesn't need it
+- [ ] Acceptance and technical criteria present on every task, tagged, and worded the same in both files
 - [ ] Gaps reported (not guessed) for any feature too vague to decompose
 
 ## Reflection Process
