@@ -14,7 +14,7 @@ design. It never proposes bounded contexts, components or technology.
 
 Reads the PRD and three knowledge bases from Confluence and produces
 `{product_name}-binding-principles.json` in S3, containing:
-- **One entry per principle** in the `kb-L0-architecture-patterns` AP2
+- **One entry per principle** in the `kb_L0_architecture_patterns` AP2
   catalogue: exactly once, ID and statement verbatim, nothing added, merged
   or dropped
 - **A verdict** from RULE-04 for each principle:

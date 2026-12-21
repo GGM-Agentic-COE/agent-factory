@@ -10,7 +10,7 @@ metadata:
   created: "2026-11-18"
 
 purpose:
-  description: "Resolves every principle in the enterprise architecture catalogue (kb-L0-architecture-patterns AP2) against the product's PRD, giving each a RULE-04 verdict, cited evidence, the patterns that realise it and, where needed, a bounded deviation record, and writes the result to S3 as {product_name}-binding-principles.json."
+  description: "Resolves every principle in the enterprise architecture catalogue (kb_L0_architecture_patterns AP2) against the product's PRD, giving each a RULE-04 verdict, cited evidence, the patterns that realise it and, where needed, a bounded deviation record, and writes the result to S3 as {product_name}-binding-principles.json."
   input: "The PRD (read whole from Confluence by page ID), the architecture-patterns, enterprise-architecture and enterprise-security knowledge bases (retrieved as paragraph-level chunks through the attached AAVA knowledge base / RAG mechanism), and optionally an existing approved binding-principles document and reviewer notes."
   output: "{product_name}-binding-principles.json written to S3 under <workflow_execution_id>/, plus items restating each principle's structural fields with a <=150 char rationale_summary, open questions (BPQ-NN), the delta register, and the S3 location in artifacts[0].storage."
   business_value: "Enterprise principles are written for every product and a PRD is written without them in mind. This document is the governance baseline the target architecture must honour and that conformance is assessed against at every release, so it must exist, and be correct, before any architecture is drawn."
@@ -41,9 +41,9 @@ contract:
 context:
   knowledge_bases:
     # attached through the AAVA knowledge base (RAG, paragraph-level chunks); not read from Confluence
-    - kb-L0-architecture-patterns      # AP2 principle catalogue (the source of truth for principle IDs), AP2.1, AP3 pattern keys, AP4 rules
-    - kb-L0-enterprise-architecture    # EA section keys cited as evidence
-    - kb-L0-enterprise-security        # ES section keys cited as evidence; floors for retention/classification
+    - kb_L0_architecture_patterns      # AP2 principle catalogue (the source of truth for principle IDs), AP2.1, AP3 pattern keys, AP4 rules
+    - kb_L0_enterprise_architecture    # EA section keys cited as evidence
+    - kb_L0_enterprise_security        # ES section keys cited as evidence; floors for retention/classification
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
