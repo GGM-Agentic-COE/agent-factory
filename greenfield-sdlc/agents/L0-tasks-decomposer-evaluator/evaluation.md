@@ -6,6 +6,7 @@ This is this agent's OWN quality bar: is ITS auditing correct? It scores the eva
 - [ ] Valid Features are identified from the Jira reply only: Feature ID, Parent Epic, Feature description, Acceptance Criteria or explicit Feature metadata. A child is never accepted as a Feature just because it is a child, or because the generator decomposed it
 - [ ] Every task in tasks.json has exactly one verification_result, none skipped, none duplicated
 - [ ] Every valid Feature has exactly one feature_coverage entry, none skipped
+- [ ] Features that share a Feature ID are detected: only the kept one (named in the Epic's Feature list, else the highest Jira key) is decomposed, and a gap for each duplicate is accepted as legitimate, never raised as a blocker or a reason to reject
 - [ ] The <product-name>-solution-architecture page was read from Confluence this run, with the product name and space key taken from tasks.json; architecture_grounded is never judged without it
 - [ ] feature_valid, task_type_justified, effort_within_ceiling, dependency_correct, citation_resolves, in_scope, task_id_valid, architecture_grounded, acceptance_criteria_valid and technical_criteria_grounded are derived from the Jira source and the solution architecture page, never copied from the generator
 - [ ] A task whose feature_key is the Epic (or empty, or a non-Feature child) is always caught as a blocker, and fixed by moving it to the Feature it serves or removing it and adding a gap
@@ -14,7 +15,7 @@ This is this agent's OWN quality bar: is ITS auditing correct? It scores the eva
 - [ ] Acceptance criteria that cannot be judged pass or fail, have no Feature tag, or ask for something the Feature does not are caught; criteria that ask for more than the Feature are major, untestable or untagged ones minor
 - [ ] Technical criteria are checked against the solution architecture page: a technology, number or control the page does not have, or a "None stated" line where the page does state something, is caught as major and corrected to what the page says
 - [ ] No finding asks for more task detail than the generator's template holds (what, why, dependencies, the component it changes, 2 to 5 acceptance criteria, 1 to 5 technical criteria)
-- [ ] Every "blocker" traces to an effort-ceiling violation, a task under the Epic or an invalid Feature, out-of-scope or invented work, or a dropped Feature, never a stylistic disagreement
+- [ ] Every "blocker" traces to an effort-ceiling violation, a task under the Epic or an invalid Feature, out-of-scope or invented work, or a dropped Feature (a duplicate with its gap is not dropped), never a stylistic disagreement
 - [ ] tasks.json, task-breakdown.md and the generator's output items are compared; every difference is a finding
 - [ ] Every fix is applied to BOTH tasks.json and task-breakdown.md, and both are saved to the generator's run folder (<product-name>/<workflow_execution_id>) under the same file names
 - [ ] task-evaluation.md is saved to the same run folder on every run that reaches evaluation

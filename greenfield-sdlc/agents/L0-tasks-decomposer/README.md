@@ -9,7 +9,7 @@ A Feature is still too coarse to hand to an engineer. This agent reads an Epic f
 1. Checks the three inputs. If any is missing, it fails with `INSUFFICIENT_CONTEXT`.
 2. Reads the page titled `<product-name>-solution-architecture` from the given Confluence space with `tool-L0-confluence-reader-using-page-title`. Without it the run fails with `REFERENCE_UNAVAILABLE`.
 3. Reads the Epic and its children from Jira with `tool-L0-jira-reader`.
-4. Keeps only children with real Feature content (Feature ID, parent Epic, description or Acceptance Criteria). Being a child is not enough.
+4. Keeps only children with real Feature content (Feature ID, parent Epic, description or Acceptance Criteria). Being a child is not enough. When two Features share a Feature ID, it decomposes only the one the Epic's Feature list names (else the highest Jira key) and reports the other as a "Duplicate Feature" gap.
 5. For each Feature, infers the task types it needs from the Feature and the solution architecture, drafts tasks, estimates effort and splits any task over the ceiling (16 hours). Each task gets its Feature's Jira key; Epic-level work goes to the Feature it serves, or becomes a gap.
 6. Gives each task 2 to 5 testable acceptance criteria, each tagged with the Feature criterion it serves, and 1 to 5 technical criteria taken from the solution architecture page, each tagged with its section. The uploader copies both into the Jira Task.
 7. Links tasks: QA after implementation, frontend after the backend contract it uses, provisioning before its users, cross-Feature links from Jira.

@@ -9,7 +9,7 @@ The tasks decomposer's self-check is light: complete, no placeholders, ids valid
 1. Takes the run folder (`<product-name>/<workflow_execution_id>`) and ids from the generator's output.
 2. Reads `tasks.json` and `task-breakdown.md` from that folder with `tool-L0-s3-files-reader`.
 3. Reads `<product-name>-solution-architecture` from Confluence with `tool-L0-confluence-reader-using-page-title`, using the product name and space key saved in `tasks.json`.
-4. Re-reads the Epic and its children with `tool-L0-jira-reader` and decides on its own which children are valid Features.
+4. Re-reads the Epic and its children with `tool-L0-jira-reader` and decides on its own which children are valid Features. A Feature that repeats another's Feature ID is accepted as a legitimate gap, never a reason to reject.
 5. Checks every task: it belongs to a valid Feature and never the Epic, justified type, effort within 16 hours (or the run's ceiling), correct two-way dependencies, citation that resolves, in scope, task id `T-<feature ref>.<seq>`, consistent with the solution architecture, testable acceptance criteria traced to the Feature, and technical criteria that match the architecture page.
 6. Checks every valid Feature is covered by tasks or a legitimate gap, and that the two files agree.
 7. Applies every fix to both files, saves `task-evaluation.md` to the folder, and saves corrected `tasks.json` and `task-breakdown.md` over the originals when anything changed.

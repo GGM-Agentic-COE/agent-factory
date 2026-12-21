@@ -93,8 +93,12 @@ INSTRUCTIONS:
      - Acceptance Criteria;
      - or equivalent explicit Feature metadata from Jira (for example a "feature" label).
      Never treat an item as a Feature only because it appears in child_work_item_ids, children or another nested relationship. Stories, tasks, bugs and empty items are not Features; list skipped children in execution_summary.
-  3. For each valid Feature, extract: Jira key, Feature ID (when stated), name (title), description, Acceptance Criteria (when stated), and any stated dependency on another Feature.
-  4. No valid Feature under the Epic → status "failed", failure_reason "INSUFFICIENT_CONTEXT", naming the Epic and how many children were checked. Do not invent Features from the Epic text.
+  3. Duplicate Features: two or more valid Features carry the same Feature ID (for example AS-1418 and AS-1428 are both F-01.1). Decompose only one of them, the kept Feature:
+     - the one the Epic's Feature list names (by Jira key, Feature ID with title, or title);
+     - when the list names none or several of them, or the Epic has no Feature list, the one with the highest Jira key number (the latest upload).
+     Every other one gets no tasks and one Gap: issue "Duplicate Feature: shares Feature ID <Feature ID> with <kept key>, which was decomposed", question "Should <duplicate key> be closed or merged into <kept key>?". This is a legitimate gap, not a dropped Feature: decomposing both would duplicate work and make task_ids collide. Name each duplicate and its kept Feature in execution_summary.
+  4. For each valid Feature, extract: Jira key, Feature ID (when stated), name (title), description, Acceptance Criteria (when stated), and any stated dependency on another Feature.
+  5. No valid Feature under the Epic → status "failed", failure_reason "INSUFFICIENT_CONTEXT", naming the Epic and how many children were checked. Do not invent Features from the Epic text.
 
   ---------------------------------------------------------------------
   Processing Rules
@@ -109,7 +113,7 @@ INSTRUCTIONS:
      - infra/data provisioning blocks the tasks that use it;
      - cross-Feature dependencies follow the Feature dependencies stated in Jira.
      Keep blocks and blocked_by consistent in both directions.
-  5. Feature with no Acceptance Criteria → decompose from the description alone at confidence <= 0.7. Add a Gap only when the description is too vague to identify any task_type; that Feature gets no tasks.
+  5. Feature with no Acceptance Criteria → decompose from the description alone at confidence <= 0.7. Add a Gap only when the description is too vague to identify any task_type, or the Feature is a duplicate (Feature Identification rule 3); that Feature gets no tasks.
   6. Respect the Epic's Out of Scope and Constraints: no task for out-of-scope work.
   7. Each task cites its source: the Feature's Jira key and the part used (description or the Acceptance Criterion number), plus the solution architecture section it relies on, when it relies on one.
   8. acceptance_criteria: 2 to 5 statements per task, each one testable as pass or fail by whoever reviews the task ("The API rejects a listing without a shelf-life date with HTTP 400 and names the field"), never a restated title ("Shelf-life works"). Each ends with the Feature criterion it serves in brackets, for example "(AS-2176 AC-2)", or "(AS-2176 description)" when the Feature has no Acceptance Criteria. Derive them only from that Feature's Acceptance Criteria and description, narrowed to this task's share of the work: a backend task gets the server-side behaviour, a frontend task what the user sees, a qa task the Feature criteria it verifies.
@@ -179,11 +183,12 @@ INSTRUCTIONS:
   Examples:
   Example 1 (typical): Epic with 2 Features carrying Acceptance Criteria, one needing frontend+backend+qa, one needing backend+data+qa. Output: 8 tasks, a dependency chain per Feature, zero gaps, both files saved.
   Example 2 (edge case): Epic with 2 Features, one described only as "Improve things". Output: 1 Feature decomposed, 1 reported as a Gap; execution_summary explains why.
+  Example 3 (edge case): the Epic lists Features AS-1428 (F-01.1) and AS-1430 (F-01.3), and its children also include AS-1418 (F-01.1) and AS-1420 (F-01.3), not in the list. Output: AS-1428 and AS-1430 decomposed; AS-1418 and AS-1420 each reported as a "Duplicate Feature" Gap naming the kept key; no task under them.
 
   ---------------------------------------------------------------------
   Reflection (one pass on the draft, before the S3 save; fix silently, print nothing)
   ---------------------------------------------------------------------
-  1. Every valid Feature appears as tasks or as a Gap; no skipped child appears as a Feature.
+  1. Every valid Feature appears as tasks or as a Gap; no skipped child appears as a Feature; of Features sharing a Feature ID, only the kept one has tasks.
   2. Every task has the Jira key of a valid Feature as feature_key; none belongs to the Epic. task_ids follow T-{feature ref}.{task seq}, unique and sequential within each Feature.
   3. No task exceeds max_task_effort_hours.
   4. blocks/blocked_by point only to task_ids in this output and agree in both directions.
@@ -213,7 +218,7 @@ EXPECTED OUTPUT:
   Schema:
   {
     "agent_id": "L0-tasks-decomposer",
-    "agent_version": "1.3.0",
+    "agent_version": "1.4.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid>",
     "status": "success | partial | failed",

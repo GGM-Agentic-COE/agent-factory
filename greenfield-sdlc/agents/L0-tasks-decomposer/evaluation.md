@@ -3,6 +3,7 @@
 ## Quality Gates
 - [ ] Only Epic children with real Feature content (Feature ID, Parent Epic, description, Acceptance Criteria or explicit Feature metadata) are treated as Features
 - [ ] Every valid Feature appears as one or more tasks, or as a gap — never silently dropped
+- [ ] Of Features that share a Feature ID, only the kept one (named in the Epic's Feature list, else the highest Jira key) has tasks; each duplicate is a "Duplicate Feature" gap naming the kept key
 - [ ] Every task belongs to exactly one valid Feature (feature_key = that Feature's Jira key), never to the Epic; Epic-level work is assigned to a Feature or reported as a gap
 - [ ] task_id is unique and sequential within its Feature (T-{feature ref}.{task_seq}); the Epic never appears in it
 - [ ] Task types and components are grounded in the <product-name>-solution-architecture page read from Confluence this run
