@@ -3,7 +3,7 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-binding-principles-generator
-  version: "1.0.0"
+  version: "1.1.0"
   layer: L0
   phase: design
   owner: agentic-ai-coe
@@ -11,13 +11,13 @@ metadata:
 
 purpose:
   description: "Resolves every principle in the enterprise architecture catalogue (kb-L0-architecture-patterns AP2) against the product's PRD, giving each a RULE-04 verdict, cited evidence, the patterns that realise it and, where needed, a bounded deviation record, and writes the result to S3 as {product_name}-binding-principles.json."
-  input: "The PRD (read from Confluence by page ID), the architecture-patterns, enterprise-architecture and enterprise-security knowledge bases (read from Confluence), and optionally an existing approved binding-principles document and reviewer notes."
+  input: "The PRD (read whole from Confluence by page ID), the architecture-patterns, enterprise-architecture and enterprise-security knowledge bases (retrieved as paragraph-level chunks through the attached AAVA knowledge base / RAG mechanism), and optionally an existing approved binding-principles document and reviewer notes."
   output: "{product_name}-binding-principles.json written to S3 under <workflow_execution_id>/, plus items restating each principle's structural fields with a <=150 char rationale_summary, open questions (BPQ-NN), the delta register, and the S3 location in artifacts[0].storage."
   business_value: "Enterprise principles are written for every product and a PRD is written without them in mind. This document is the governance baseline the target architecture must honour and that conformance is assessed against at every release, so it must exist, and be correct, before any architecture is drawn."
 
 prompt:
   ref: "agents/L0-binding-principles-generator/prompt/instructions.md"
-  version: "1.0.0"
+  version: "1.1.0"   # 1.1.0: KBs read via RAG; catalogue and KB evidence resolved by meaning, not by exact line/section key
   description: "Builds a PRD index and the AP2 catalogue, resolves each principle under RULE-04 (satisfied | deviation-required | applied-in-solution-architecture | at-risk | not-applicable) with prd:/KB-keyed evidence, applies the stricter value on PRD/KB conflicts and raises an open question, carries an approved baseline verbatim with every change in delta[], fills the embedded JSON document template (S4) and writes it to S3."
 
 contract:
@@ -31,9 +31,6 @@ contract:
       enabled: false
     required_parameters:
       prd-confluence-page-id: { type: string, description: "Confluence page ID of the published PRD; product_name is read from the PRD's title or document control" }
-      architecture-patterns-confluence-page-id: { type: string, description: "Confluence page ID of kb-L0-architecture-patterns (AP2 catalogue, AP2.1 carried rules, AP3 patterns, AP4 RULE-01 to RULE-05)" }
-      enterprise-architecture-confluence-page-id: { type: string, description: "Confluence page ID of kb-L0-enterprise-architecture" }
-      enterprise-security-confluence-page-id: { type: string, description: "Confluence page ID of kb-L0-enterprise-security" }
     optional_parameters:
       existing_binding_principles: { type: object, default: null, description: "A previously approved binding-principles document; turns the run into an update with a delta register. Ignored (with a gap recorded) if it is not valid JSON with principles[]" }
       reviewer_notes: { type: string, default: null, description: "Human decisions to honour, including deviation approvers and authorised changes to approved deviations" }
@@ -43,6 +40,7 @@ contract:
 
 context:
   knowledge_bases:
+    # attached through the AAVA knowledge base (RAG, paragraph-level chunks); not read from Confluence
     - kb-L0-architecture-patterns      # AP2 principle catalogue (the source of truth for principle IDs), AP2.1, AP3 pattern keys, AP4 rules
     - kb-L0-enterprise-architecture    # EA section keys cited as evidence
     - kb-L0-enterprise-security        # ES section keys cited as evidence; floors for retention/classification
@@ -55,7 +53,7 @@ context:
     - gr-L1-tool-permissions           # holds a write tool — writes only <workflow_execution_id>/{product_name}-binding-principles.json
     - gr-L3-agent-rate-limit
   tools:
-    - tool-L0-confluence-reader        # reads the PRD and the three KBs by page ID
+    - tool-L0-confluence-reader        # reads the PRD by page ID (KBs come through RAG)
     - tool-L0-s3-writer                # writes the document once, after it is final
 
 quality:
