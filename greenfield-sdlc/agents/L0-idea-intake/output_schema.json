@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "L0-idea-intake-output-schema-v1.1",
   "title": "IdeaIntakeItems",
-  "description": "Shape of content.items for L0-idea-intake, nested inside the standard AgentOutput envelope (schemas/agent-output-schema.json). The same object is stored as idea-brief.json and follows the Idea Brief Template (aava-skills, main, agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json): these keys, in this order, and no others. Each narrative item is grounded by traced_to, a verbatim idea-note excerpt.",
+  "description": "Shape of content.items for L0-idea-intake, nested inside the standard AgentOutput envelope (schemas/agent-output-schema.json). The same object is stored as idea-brief.json: these keys, in this order, and no others. Each narrative item is grounded by traced_to, a verbatim idea-note excerpt.",
   "type": "object",
   "required": [
     "product_name",

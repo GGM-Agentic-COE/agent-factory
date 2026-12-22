@@ -14,14 +14,13 @@ filling gaps with invented content.
 
 Second agent of the `L0-WF-idea-vision` workflow. Reads `idea-brief.json`
 from blob storage (the folder L0-idea-intake reported), checks it
-against the rubric and the Idea Brief Template, and produces:
+against the rubric, and produces:
 - Independent scores (0.0–1.0) on 8 thresholded dimensions: accuracy, fix
   quality, completeness, grounding, schema compliance, traceability, metric
   classification, and execution reporting, drawn from the dimensions defined
   in the rubric
-- A status (pass, fail, not_evaluated, or not_applicable) for each of 23
-  quality gates, including template conformance, the product name and the
-  jurisdiction
+- A status (pass, fail, not_evaluated, or not_applicable) for each of 22
+  quality gates, including the product name and the jurisdiction
 - Findings, each with category, specific issue, affected content, rubric
   criterion, severity, and whether a fix was applied
 - Grounded fixes applied directly to the brief and written back to the same
@@ -42,13 +41,12 @@ A dimension or gate that wasn't actually evaluated is reported as
    result without reading the rubric, scoring or fixing
 3. Takes the original idea from `idea-note`, plus the uploaded file when
    one is given, to check every `traced_to`
-4. Reads the rubric and the template from GitHub in one call (fixed
-   location below; the reader is recursive). No evaluation KB is attached;
+4. Reads the rubric from GitHub in one call (fixed location below). No evaluation KB is attached;
    the rubric is the only source of dimensions, thresholds and gates. If it
-   can't be read, it doesn't invent any, and returns a fail with all scores
+   can't be read, it doesn't invent any, and escalates with all scores
    `not_evaluated`
 5. Checks `product_name` and the folder against `product-name`, the keys
-   against the template, validates the structure, evaluates every applicable quality gate,
+   against the rubric's Artifact shape, validates the structure, evaluates every applicable quality gate,
    scores each dimension, and records a finding for every failed criterion
 6. Applies a fix only when the document or its source evidence directly
    supports it. A gap that can't be safely corrected stays in place and is
@@ -73,9 +71,8 @@ otherwise null. It is never generated.
 
 Not inputs:
 - Blob folder — L0-idea-intake's `content.document_reference.folder`
-- Rubric and template — fixed in the prompt: repo `aava-skills`,
-  branch `main`, folder `agent/agent-skills/L0-idea-intake`,
-  files `evaluation/evaluation.md` and `templates/idea-brief-template.json`
+- Rubric — fixed in the prompt: repo `aava-skills`, branch `main`,
+  folder `agent/agent-skills/L0-idea-intake/evaluation`, file `evaluation.md`
 - `workflow_execution_id` — copied from L0-idea-intake's output, or the
   folder's `wf-` segment
 - Output file names — `idea-brief.json` (corrected brief) and
@@ -86,7 +83,7 @@ Not inputs:
 | Tool | Calls per run | What each call does |
 |---|---|---|
 | Blob storage files reader | 1 (+1 retry) | `folder_name` = the resolved folder, `file_names` = `["idea-brief.json"]` |
-| `tool-L1-github-reader-secrets-manager-using-app` | 1 (+1 retry) | `repo`, `branch`, `folder_location` as above; uses `evaluation/evaluation.md` and `templates/idea-brief-template.json` |
+| `tool-L1-github-reader-secrets-manager-using-app` | 1 (+1 retry) | `repo`, `branch`, `folder_location` as above; uses `evaluation.md` |
 | Blob storage writer | up to 2 (+1 retry each) | Parameters `folder_name`, `file_name` and the content parameter (`content` or `contents`, as the attached writer names it). Writes the corrected `idea-brief.json` (only when fixes were applied), then `idea-brief-evaluation.json` (always), both to the resolved folder. Content is always one valid JSON object, no Markdown |
 
 Knowledge bases attached: **none**. The rubric comes from GitHub.
@@ -96,7 +93,7 @@ Knowledge bases attached: **none**. The rubric comes from GitHub.
 - **Type:** `evaluation_result`
 - **Items:** `source_folder`, `evaluation_kb` (GitHub path and retrieval
   status), `threshold_used`, scores per dimension, `overall_score`, `pass`,
-  status for all 23 quality gates, `findings[]`, `fixes_applied[]`,
+  status for all 22 quality gates, `findings[]`, `fixes_applied[]`,
   `artifact_reupload` (corrected brief), `evaluation_output` (evaluation
   file), `tools_invoked`, `guardrails_evaluated`, `unresolved_gaps`,
   `final_decision`. See `output_schema.json`

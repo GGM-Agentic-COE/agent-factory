@@ -13,8 +13,7 @@ raw idea becomes a structured, traceable brief. It is the first agent of
 ## What does it do?
 
 First agent of the `L0-WF-idea-vision` workflow. Takes the idea note
-(typed text, an uploaded file, or both) and produces, in the shape of the
-Idea Brief Template read from GitHub:
+(typed text, an uploaded file, or both) and produces:
 - `product_name`: the `product-name` input, verbatim
 - A problem statement (1-3 sentences, grounded in the idea note)
 - One or more target user segments (`TU-01`, `TU-02`, ...)
@@ -45,14 +44,13 @@ agents.
    same id): `workflow_execution_id` = `wf-<run-id>`
 3. Fails fast with `INSUFFICIENT_CONTEXT` when `product-name` or the idea
    note is missing, or the idea note can't ground all three core fields
-4. Reads the Idea Brief Template from GitHub (one call)
-5. Extracts problem, users, value proposition, jurisdiction and metrics,
+4. Extracts problem, users, value proposition, jurisdiction and metrics,
    each tagged with the exact idea-note excerpt it's grounded in
    (`traced_to`, max 50 words); suggested metrics always score below 0.90
-6. Surfaces anything unresolved as an open question rather than guessing
-7. Self-checks grounding, classification, IDs, template keys and order,
+5. Surfaces anything unresolved as an open question rather than guessing
+6. Self-checks grounding, classification, IDs, keys and order,
    and the product name (internal only, not output)
-8. Stores `idea-brief.json` with the attached blob storage writer at
+7. Stores `idea-brief.json` with the attached blob storage writer at
    `<product-name>/wf-<run-id>/idea-brief.json`. The stored file contains
    exactly `content.items`, with no envelope or runtime metadata
 
@@ -69,9 +67,6 @@ unless the writer's reply confirms it.
 | Uploaded idea file | No | `harvestlink-idea.md` | Used as the idea note, or added to the typed text |
 
 Not inputs:
-- Template — fixed in the prompt: repo `aava-skills`,
-  branch `main`, folder `agent/agent-skills/L0-idea-intake/templates`,
-  file `idea-brief-template.json`
 - Run id — the `/app/<run-id>/` path → `wf-<run-id>`
 - Blob folder — `<product-name>/wf-<run-id>`
 
@@ -79,7 +74,6 @@ Not inputs:
 
 | Tool | Calls per run | What each call does |
 |---|---|---|
-| `tool-L1-github-reader-secrets-manager-using-app` | 1 (+1 retry) | `repo`, `branch`, `folder_location` as above; only `idea-brief-template.json` is used |
 | Blob storage writer | 1 (+1 retry) | `folder_name` = `<product-name>/wf-<run-id>`, `file_name` = `idea-brief.json`, and the content parameter (`content` or `contents`, as the attached writer names it) = `content.items` as one JSON object. After the self-check |
 
 Knowledge bases attached: none.
@@ -89,25 +83,22 @@ Knowledge bases attached: none.
 - **Type:** `idea_brief`
 - **Items:** `product_name`, `problem_statement`, `target_users[]`,
   `value_proposition`, `jurisdiction`, `success_metrics[]`,
-  `open_questions[]`, in the template's order. The narrative fields
+  `open_questions[]`, in this order (the shape is set in the prompt). The narrative fields
   (`text`) carry the full statement directly
 - **Metadata:** every narrative item carries `confidence` and `traced_to`.
   Open questions carry only `id` and `question`
 - **Document reference:** on success, the confirmed blob storage location
   (`store`, `url`, `folder`, `file_name`, `key`, `workflow_id`) from the
   writer reply. `null` on any failure
-- **Summary:** counts produced, the idea note source, the template read,
-  the run id, the jurisdiction basis, and the blob write result
-- **Failures:** `status: failed` with `INSUFFICIENT_CONTEXT`,
-  `REFERENCE_UNAVAILABLE` (template not read) or `STORAGE_FAILED`
+- **Summary:** counts produced, the idea note source, the run id, the jurisdiction basis, and the blob write result
+- **Failures:** `status: failed` with `INSUFFICIENT_CONTEXT` or
+  `STORAGE_FAILED`
 
-## Evaluation and template
+## Evaluation
 
-`evaluation.md` and `idea-brief-template.json` here are the copies to put
-in `aava-skills` (branch `main`) at
-`agent/agent-skills/L0-idea-intake/evaluation/evaluation.md` and
-`agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json`.
-The agents read the aava-skills copies, so edit those.
+`evaluation.md` here is the copy to put in `aava-skills` (branch `main`)
+at `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md`. The
+evaluator reads the aava-skills copy, so edit that one.
 
 ## Composition
 

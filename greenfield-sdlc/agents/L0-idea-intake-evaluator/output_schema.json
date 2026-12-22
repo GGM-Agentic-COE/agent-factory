@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "L0-idea-intake-evaluator-output-schema-v1.3",
+  "$id": "L0-idea-intake-evaluator-output-schema-v1.5",
   "title": "IdeaIntakeEvaluatorItems",
   "description": "Shape of content.items for L0-idea-intake-evaluator in L0-WF-idea-vision. The same envelope is saved as idea-brief-evaluation.json in the folder idea-brief.json was read from. Dimensions, thresholds and gates come from the rubric read from GitHub (aava-skills, main, agent/agent-skills/L0-idea-intake/evaluation/evaluation.md); this schema holds only the result shape.",
   "type": "object",
@@ -49,12 +49,6 @@
           "type": "string"
         },
         "source": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "template": {
           "type": [
             "string",
             "null"
@@ -341,7 +335,6 @@
         "metrics_correctly_classified",
         "citations_valid",
         "schema_valid",
-        "template_conformant",
         "product_name_matches_input",
         "jurisdiction_valid",
         "no_agent_output_metadata_embedded",
@@ -463,15 +456,6 @@
           ]
         },
         "schema_valid": {
-          "type": "string",
-          "enum": [
-            "pass",
-            "fail",
-            "not_evaluated",
-            "not_applicable"
-          ]
-        },
-        "template_conformant": {
           "type": "string",
           "enum": [
             "pass",

@@ -2,18 +2,15 @@
 
 This covers the evaluator's own meta-quality in `L0-WF-idea-vision`. The
 rubric it applies to the idea brief is not here: it reads it at runtime
-from GitHub, together with the Idea Brief Template, in one call:
-
-- repo `aava-skills`, branch `main`,
-  folder_location `agent/agent-skills/L0-idea-intake`
-- rubric `evaluation/evaluation.md` (copy in `../L0-idea-intake/evaluation.md`)
-- template `templates/idea-brief-template.json`
+from GitHub: repo `aava-skills`, branch `main`, folder_location
+`agent/agent-skills/L0-idea-intake/evaluation`, file `evaluation.md`
+(copy in `../L0-idea-intake/evaluation.md`).
 
 ## Quality Gates
 - [ ] The brief was read from the folder in L0-idea-intake's `content.document_reference.folder`, and both writes went to that same folder
 - [ ] original_input is the `idea-note` input, plus the uploaded file when one was given; never the brief itself
 - [ ] `product_name` and the folder's first segment were checked against the `product-name` input
-- [ ] The brief was checked against the template read from GitHub: keys, order, field names, no placeholder text
+- [ ] The brief was checked against the rubric's Artifact shape: keys, order, field names, no placeholder text
 - [ ] Every finding cites a specific gate or dimension of the rubric, not a vague impression
 - [ ] Every score is independently justified, not copied from the generator's confidence fields
 - [ ] Every fix in `fixes_applied` has a correct, grounded `after` value

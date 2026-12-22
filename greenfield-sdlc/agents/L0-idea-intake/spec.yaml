@@ -3,7 +3,7 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-idea-intake
-  version: "1.2.0"
+  version: "1.3.0"
   layer: L0
   phase: vision
   owner: agentic-ai-coe
@@ -12,12 +12,12 @@ metadata:
 purpose:
   description: "Structures a raw idea into a problem statement, target users, value proposition, jurisdiction (one country), and candidate success metrics, without inventing anything the input does not support."
   input: "Two workflow inputs of L0-WF-idea-vision: product-name and idea-note (typed text). An uploaded idea file is optional and is read as the idea note, or added to it. The run id comes from the /app/<run-id>/ path."
-  output: "Structured items (problem statement, target users, value proposition, jurisdiction, success metrics, open questions), each carried in full and grounded via a verbatim traced_to excerpt, returned in a success/failed envelope. On success the items are also persisted as idea-brief.json in blob storage (<product-name>/wf-<run-id>/idea-brief.json), shaped by the Idea Brief Template read from GitHub, and referenced via document_reference. No separate narrative document artifact."
+  output: "Structured items (problem statement, target users, value proposition, jurisdiction, success metrics, open questions), each carried in full and grounded via a verbatim traced_to excerpt, returned in a success/failed envelope. On success the items are also persisted as idea-brief.json in blob storage (<product-name>/wf-<run-id>/idea-brief.json), and referenced via document_reference. No separate narrative document artifact."
   business_value: "Every downstream Phase 0 agent (market analysis, regulatory feasibility, vision synthesis) needs the same structured starting facts. Without this agent, each would re-interpret the raw idea text independently and drift."
 
 prompt:
   ref: "prompts/L0-idea-intake/instructions.md"
-  version: "1.2.0"
+  version: "1.3.0"
   description: "Extracts problem statement, target users, value proposition, and success metrics from a raw idea; classifies metrics as stated or suggested; flags anything missing rather than inventing it; self-checks and stores the validated brief in blob storage."
 
 contract:
@@ -41,18 +41,12 @@ contract:
 
 context:
   knowledge_bases: []
-  template:
-    repo: aava-skills
-    branch: main
-    folder_location: agent/agent-skills/L0-idea-intake/templates
-    file: idea-brief-template.json
   guardrails:
     - gr-L0-output-schema-validator
     - gr-L0-pii-detection
     - gr-L0-hallucination-check
     - gr-L0-consistency-check   # AAVA guardrail, runs automatically on the final answer; the agent does not invoke it
   tools:
-    - tool-L1-github-reader-secrets-manager-using-app   # params repo, branch, folder_location; reads the Idea Brief Template
     - blob-storage-writer   # the writer attached in AAVA; params folder_name, file_name, content (or contents). Writes idea-brief.json (exactly content.items, one JSON object) to <product-name>/wf-<run-id> after the self-check
 
 quality:

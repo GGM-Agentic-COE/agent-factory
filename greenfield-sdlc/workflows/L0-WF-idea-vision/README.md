@@ -7,16 +7,16 @@ Turns a product idea into a structured, checked idea brief
 
 | Step | Agent | Does | Reads | Writes |
 |---|---|---|---|---|
-| 1 | [`L0-idea-intake`](../../agents/L0-idea-intake/README.md) | Extracts the problem, target users, value proposition, jurisdiction, success metrics and open questions from the idea note, shaped like the Idea Brief Template | `idea-note` and/or the uploaded idea file · GitHub: the template | Blob storage: `<product-name>/wf-<run-id>/idea-brief.json` |
-| 2 | [`L0-idea-intake-evaluator`](../../agents/L0-idea-intake-evaluator/README.md) | Checks the brief against the rubric, the template, `product-name` and the idea note, fixes what it can, escalates the rest | Blob storage: step 1's file · `idea-note` and/or the uploaded file · GitHub: the rubric and the template | Blob storage: the same `idea-brief.json`, only when it corrected it · `idea-brief-evaluation.json`, always |
+| 1 | [`L0-idea-intake`](../../agents/L0-idea-intake/README.md) | Extracts the problem, target users, value proposition, jurisdiction, success metrics and open questions from the idea note | `idea-note` and/or the uploaded idea file | Blob storage: `<product-name>/wf-<run-id>/idea-brief.json` |
+| 2 | [`L0-idea-intake-evaluator`](../../agents/L0-idea-intake-evaluator/README.md) | Checks the brief against the rubric, `product-name` and the idea note, fixes what it can, escalates the rest | Blob storage: step 1's file · `idea-note` and/or the uploaded file · GitHub: the rubric | Blob storage: the same `idea-brief.json`, only when it corrected it · `idea-brief-evaluation.json`, always |
 
 ```
-product-name, idea-note (text and/or uploaded file), template (GitHub)
+product-name, idea-note (text and/or uploaded file)
         │
         ▼
 L0-idea-intake ──► Blob storage: <product-name>/wf-<run-id>/idea-brief.json
         │
-        │   idea-note, rubric + template (GitHub)
+        │   idea-note, rubric (GitHub)
         ▼
 L0-idea-intake-evaluator ──► Blob storage: same folder
                                idea-brief.json (re-saved only when corrected)
@@ -43,7 +43,6 @@ Not inputs:
 |---|---|
 | Run id | The `/app/<run-id>/` path of the run's uploaded files; the same for both agents. `workflow_execution_id` = `wf-<run-id>` |
 | Blob folder | `<product-name>/wf-<run-id>`, passed to the evaluator in `content.document_reference` |
-| Idea Brief Template | GitHub, fixed: `aava-skills`, branch `main`, `agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json` |
 | Rubric | GitHub, fixed: `aava-skills`, branch `main`, `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md` |
 | Jurisdiction | Decided by the intake from the idea note only: a stated or inferred country, else null with an open question |
 
@@ -51,13 +50,13 @@ Not inputs:
 
 | Tool | Agent | Calls per run | What it does here |
 |---|---|---|---|
-| `tool-L1-github-reader-secrets-manager-using-app` | Both | 1 each (+1 retry) | `repo`, `branch`, `folder_location`. Intake: the `templates` folder. Evaluator: the `L0-idea-intake` folder, which returns the rubric and the template in one recursive read |
+| `tool-L1-github-reader-secrets-manager-using-app` | Evaluator | 1 (+1 retry) | `repo`, `branch`, `folder_location`; reads `evaluation.md` from `agent/agent-skills/L0-idea-intake/evaluation` |
 | Blob storage writer | Both | Intake 1, evaluator up to 2 (+1 retry each) | `folder_name`, `file_name`, and `content` or `contents` as the attached writer names it. JSON only |
 | Blob storage files reader | Evaluator | 1 (+1 retry) | `folder_name` = the intake folder, `file_names` = `["idea-brief.json"]` |
 
 ## Knowledge bases
 
-None attached to either agent. The template and the rubric are read from
+None attached to either agent. The evaluator reads the rubric from
 GitHub.
 
 ## Outputs
@@ -65,10 +64,10 @@ GitHub.
 | Output | Where |
 |---|---|
 | Idea brief | Blob storage: `<product-name>/wf-<run-id>/idea-brief.json`, overwritten by the evaluator only when it corrected it |
-| Evaluation | Blob storage: `<product-name>/wf-<run-id>/idea-brief-evaluation.json`, and the evaluator JSON: scores, 23 quality gates, findings, fixes and `final_decision` (`approved`, `fixed_and_approved` or `escalate_to_hitl`) |
+| Evaluation | Blob storage: `<product-name>/wf-<run-id>/idea-brief-evaluation.json`, and the evaluator JSON: scores, 22 quality gates, findings, fixes and `final_decision` (`approved`, `fixed_and_approved` or `escalate_to_hitl`) |
 
 ## Before a run
 
 1. **Inputs:** give `product-name` exactly as later agents should use it (it becomes the folder name), and either type the idea into `idea-note` or upload it.
-2. **GitHub:** check that `aava-skills` (branch `main`) has `agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json` and `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md`, and that the GitHub App is installed on that repo.
-3. **Tools:** attach the GitHub reader and the blob storage writer to both agents, and the blob storage files reader to the evaluator. Use the same storage as the Vision agents, so they find the brief.
+2. **GitHub:** check that `aava-skills` (branch `main`) has `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md`, and that the GitHub App is installed on that repo.
+3. **Tools:** attach the blob storage writer to both agents, and the GitHub reader and the blob storage files reader to the evaluator. Use the same storage as the Vision agents, so they find the brief.

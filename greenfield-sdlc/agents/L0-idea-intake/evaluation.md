@@ -1,13 +1,9 @@
 # Evaluation — L0-idea-intake
 
 Rubric for the idea brief that `L0-idea-intake` writes in the `L0-WF-idea-vision` workflow.
-`L0-idea-intake-evaluator` reads this file and the Idea Brief Template from GitHub in one call:
+`L0-idea-intake-evaluator` reads this file from GitHub: repo `aava-skills`, branch `main`, folder `agent/agent-skills/L0-idea-intake/evaluation`.
 
-- repo `aava-skills`, branch `main`, folder `agent/agent-skills/L0-idea-intake`
-- this file: `evaluation/evaluation.md`
-- the template: `templates/idea-brief-template.json`
-
-No evaluation knowledge base is attached. This file is the only source of dimensions, thresholds and quality gates.
+No evaluation knowledge base is attached. This file is the only source of the brief shape, dimensions, thresholds and quality gates.
 
 ---
 
@@ -22,7 +18,7 @@ No evaluation knowledge base is attached. This file is the only source of dimens
 
 ## Artifact shape
 
-The stored `idea-brief.json` is exactly `content.items` of the L0-idea-intake output, laid out like the template. Top-level keys, in this order, and no others:
+The stored `idea-brief.json` is exactly `content.items` of the L0-idea-intake output. Top-level keys, in this order, and no others:
 
 1. `product_name`: string, equal to `product-name`
 2. `problem_statement`: `text`, `traced_to`, `confidence`
@@ -34,7 +30,7 @@ The stored `idea-brief.json` is exactly `content.items` of the L0-idea-intake ou
 
 Never inside the file: `agent_id`, `agent_version`, `execution_id`, `workflow_execution_id`, a top-level `status`, `content`, `type`, `schema_version`, `document_reference`, `execution_summary`, `citations`. Those belong to the agent output, and `document_reference` and `execution_summary` are checked there.
 
-No template placeholder text in angle brackets may remain in any value.
+No placeholder text in angle brackets may remain in any value.
 
 ---
 
@@ -87,8 +83,8 @@ No template placeholder text in angle brackets may remain in any value.
 - Every problem statement, target user, value proposition, success metric and non-null jurisdiction has a `traced_to`.
 - Each `traced_to` is a verbatim excerpt of the idea note, at most 50 words, with only whitespace and quote-style differences allowed.
 
-### 11. Schema and template
-- Valid JSON, the template keys in template order, template field names, correct types.
+### 11. Schema
+- Valid JSON with exactly the keys in Artifact shape, in that order, with those field names and correct types.
 - IDs sequential and unique per category (TU, SM, OQ), zero-padded to two digits.
 - No agent-output metadata inside the file.
 
@@ -97,7 +93,7 @@ In the agent output, not the file:
 - `document_reference.folder` is `<product-name>/wf-<run-id>`, `file_name` is `idea-brief.json`, and `key` is folder plus file name.
 - `store` and `url` come from the writer reply, or are null; `workflow_id` equals `workflow_execution_id`.
 - `workflow_execution_id` is `wf-` plus the run id from the `/app/<run-id>/` path.
-- `execution_summary` counts match the file, it names the idea note source (typed text, uploaded file, or both), the template read, the run id and the jurisdiction basis, and it reports only tools that ran.
+- `execution_summary` counts match the file, it names the idea note source (typed text, uploaded file, or both), the run id and the jurisdiction basis, and it reports only tools that ran.
 
 ### 13. Failure handling
 - With a too-short or ungroundable idea note, or no `product-name`, the generator returns `failed` with `INSUFFICIENT_CONTEXT` and a specific reason, writes nothing, and sets `document_reference` to null.
@@ -126,18 +122,17 @@ The keys match `quality_gates` in the evaluator output. Each is pass, fail, not_
 11. `metrics_correctly_classified`: dimension 7 passes.
 12. `citations_valid`: every `traced_to` is a verbatim excerpt of the idea note.
 13. `schema_valid`: dimension 11 passes.
-14. `template_conformant`: the brief has exactly the template keys, order and field names, and no placeholder text.
-15. `product_name_matches_input`: dimension 2 passes.
-16. `jurisdiction_valid`: dimension 6 passes.
-17. `no_agent_output_metadata_embedded`: none of the listed envelope keys is in the file.
-18. `execution_summary_accurate`: dimension 12 passes.
-19. `tools_reported_actually_invoked`: only tools that ran are reported.
-20. `knowledge_sources_actually_used`: no KB is reported as consulted. Neither agent has an evaluation KB attached.
-21. `guardrail_reporting_accurate`: only guardrails the runtime reported by name are listed.
-22. `reupload_to_same_location_if_fixed`: a corrected brief was written to the folder it was read from, or no fix was needed.
-23. `verdict_consistent_with_scores`: the final decision follows the scores and gates below.
+14. `product_name_matches_input`: dimension 2 passes.
+15. `jurisdiction_valid`: dimension 6 passes.
+16. `no_agent_output_metadata_embedded`: none of the listed envelope keys is in the file.
+17. `execution_summary_accurate`: dimension 12 passes.
+18. `tools_reported_actually_invoked`: only tools that ran are reported.
+19. `knowledge_sources_actually_used`: no KB is reported as consulted. Neither agent has an evaluation KB attached.
+20. `guardrail_reporting_accurate`: only guardrails the runtime reported by name are listed.
+21. `reupload_to_same_location_if_fixed`: a corrected brief was written to the folder it was read from, or no fix was needed.
+22. `verdict_consistent_with_scores`: the final decision follows the scores and gates below.
 
-Mandatory gates: 1, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 22, 23. A failed mandatory gate cannot be outweighed by the overall score.
+Mandatory gates: 1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 21, 22. A failed mandatory gate cannot be outweighed by the overall score.
 
 ---
 
@@ -149,7 +144,7 @@ Each score is 0.0 to 1.0. A dimension not evaluated is null with status not_eval
 - `fix_quality`, at least 0.85: fixes resolve findings without new issues. not_applicable when no fix was needed.
 - `completeness`, at least 0.90: every applicable dimension evaluated, and every material gap is an open question.
 - `grounding`, at least 0.90: no unsupported or invented content, jurisdiction included.
-- `schema_compliance`, at least 0.95: template shape, keys, order, types and IDs.
+- `schema_compliance`, at least 0.95: Artifact shape keys, order, types and IDs.
 - `traceability`, at least 0.90: every required `traced_to` present and verbatim.
 - `metric_classification`, at least 0.90: stated and suggested correctly applied.
 - `execution_reporting`, at least 0.90: document_reference, run id, tools and summary match what happened.
@@ -174,7 +169,7 @@ Only when the right value is certain from the brief, the idea note, the inputs o
 
 - set `product_name` to `product-name`
 - reclassify a metric from stated to suggested, and lower its confidence below 0.90
-- renumber IDs, and reorder or rename keys to match the template
+- renumber IDs, and reorder or rename keys to match Artifact shape
 - remove envelope metadata from the file
 - set an unsupported jurisdiction to null with basis not_stated, and add the open question
 - replace a `traced_to` with the exact supporting excerpt when that excerpt exists in the idea note
@@ -189,5 +184,5 @@ Each finding has: `id` (FND-01 and so on), `category`, `severity` (critical, maj
 
 Severity guide:
 - critical: invented content, a wrong country, a wrong product name, invalid JSON, envelope metadata in the file
-- major: a misclassified metric, a missing or non-verbatim `traced_to`, a template mismatch, a missing material open question
+- major: a misclassified metric, a missing or non-verbatim `traced_to`, a shape mismatch, a missing material open question
 - minor: ID numbering, wording, a confidence slightly out of band
