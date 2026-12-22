@@ -4,7 +4,7 @@ This covers the evaluator's own meta-quality in `L0-WF-idea-vision`. The
 rubric it applies to the idea brief is not here: it reads it at runtime
 from GitHub, together with the Idea Brief Template, in one call:
 
-- repo `agentic-sdlc-knowledge-bases`, branch `architecture-kb`,
+- repo `aava-skills`, branch `main`,
   folder_location `agent/agent-skills/L0-idea-intake`
 - rubric `evaluation/evaluation.md` (copy in `../L0-idea-intake/evaluation.md`)
 - template `templates/idea-brief-template.json`

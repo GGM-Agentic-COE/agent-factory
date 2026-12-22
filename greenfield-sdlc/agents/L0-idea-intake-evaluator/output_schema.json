@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "L0-idea-intake-evaluator-output-schema-v1.3",
   "title": "IdeaIntakeEvaluatorItems",
-  "description": "Shape of content.items for L0-idea-intake-evaluator in L0-WF-idea-vision. The same envelope is saved as idea-brief-evaluation.json in the folder idea-brief.json was read from. Dimensions, thresholds and gates come from the rubric read from GitHub (agentic-sdlc-knowledge-bases, architecture-kb, agent/agent-skills/L0-idea-intake/evaluation/evaluation.md); this schema holds only the result shape.",
+  "description": "Shape of content.items for L0-idea-intake-evaluator in L0-WF-idea-vision. The same envelope is saved as idea-brief-evaluation.json in the folder idea-brief.json was read from. Dimensions, thresholds and gates come from the rubric read from GitHub (aava-skills, main, agent/agent-skills/L0-idea-intake/evaluation/evaluation.md); this schema holds only the result shape.",
   "type": "object",
   "required": [
     "source_folder",

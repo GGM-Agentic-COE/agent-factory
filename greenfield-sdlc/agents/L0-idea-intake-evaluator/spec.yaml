@@ -4,7 +4,7 @@ artifact_type: agent
 
 metadata:
   name: L0-idea-intake-evaluator
-  version: "1.3.0"
+  version: "1.4.0"
   layer: L0
   phase: vision
   owner: agentic-ai-coe
@@ -44,11 +44,11 @@ purpose:
 
 prompt:
   ref: "prompts/L0-idea-intake-evaluator/instructions.md"
-  version: "1.3.0"
+  version: "1.4.0"
   description: >
     Reads idea-brief.json from the blob folder L0-idea-intake reported, evaluates it against
-    the rubric and template read from the agentic-sdlc-knowledge-bases
-    GitHub repo, branch architecture-kb (no evaluation KB attached), applies only grounded corrections, records
+    the rubric and template read from the aava-skills
+    GitHub repo, branch main (no evaluation KB attached), applies only grounded corrections, records
     unfixable gaps as findings, and writes the corrected brief and the
     evaluation result back to the same blob folder.
 
@@ -93,8 +93,7 @@ contract:
         file name); missing → input failure.
       workflow_execution_id: >
         Copied from generator_output when present, otherwise the folder's
-        last segment when it starts with wf-, otherwise wf- plus the run id
-        from the /app/<run-id>/ path, otherwise null. Never
+        last segment when it starts with wf-, otherwise null. Never
         generated or replaced with an execution_id.
 
   output:
@@ -105,8 +104,8 @@ context:
 
   rubric:
     source: github
-    repo: agentic-sdlc-knowledge-bases
-    branch: architecture-kb
+    repo: aava-skills
+    branch: main
     folder_location: agent/agent-skills/L0-idea-intake   # read recursively; one call returns both files
     file: evaluation/evaluation.md
     template: templates/idea-brief-template.json

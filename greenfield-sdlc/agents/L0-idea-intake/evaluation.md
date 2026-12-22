@@ -3,7 +3,7 @@
 Rubric for the idea brief that `L0-idea-intake` writes in the `L0-WF-idea-vision` workflow.
 `L0-idea-intake-evaluator` reads this file and the Idea Brief Template from GitHub in one call:
 
-- repo `agentic-sdlc-knowledge-bases`, branch `architecture-kb`, folder `agent/agent-skills/L0-idea-intake`
+- repo `aava-skills`, branch `main`, folder `agent/agent-skills/L0-idea-intake`
 - this file: `evaluation/evaluation.md`
 - the template: `templates/idea-brief-template.json`
 

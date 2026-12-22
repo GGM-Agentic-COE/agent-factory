@@ -69,8 +69,8 @@ unless the writer's reply confirms it.
 | Uploaded idea file | No | `harvestlink-idea.md` | Used as the idea note, or added to the typed text |
 
 Not inputs:
-- Template — fixed in the prompt: repo `agentic-sdlc-knowledge-bases`,
-  branch `architecture-kb`, folder `agent/agent-skills/L0-idea-intake/templates`,
+- Template — fixed in the prompt: repo `aava-skills`,
+  branch `main`, folder `agent/agent-skills/L0-idea-intake/templates`,
   file `idea-brief-template.json`
 - Run id — the `/app/<run-id>/` path → `wf-<run-id>`
 - Blob folder — `<product-name>/wf-<run-id>`
@@ -101,12 +101,13 @@ Knowledge bases attached: none.
 - **Failures:** `status: failed` with `INSUFFICIENT_CONTEXT`,
   `REFERENCE_UNAVAILABLE` (template not read) or `STORAGE_FAILED`
 
-## Evaluation
+## Evaluation and template
 
-`evaluation.md` here is a copy of the rubric the evaluator reads from
-`agentic-sdlc-knowledge-bases` (`architecture-kb`,
-`agent/agent-skills/L0-idea-intake/evaluation/evaluation.md`). Edit the KB
-repo copy; this one is for reference.
+`evaluation.md` and `idea-brief-template.json` here are the copies to put
+in `aava-skills` (branch `main`) at
+`agent/agent-skills/L0-idea-intake/evaluation/evaluation.md` and
+`agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json`.
+The agents read the aava-skills copies, so edit those.
 
 ## Composition
 

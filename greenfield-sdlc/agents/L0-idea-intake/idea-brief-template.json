@@ -1,0 +1,45 @@
+{
+  "product_name": "<the product-name input, verbatim>",
+  "problem_statement": {
+    "text": "<1 to 3 sentences that keep the full meaning of the problem in the idea note>",
+    "traced_to": "<verbatim excerpt from the idea note, at most 50 words>",
+    "confidence": 0.0
+  },
+  "target_users": [
+    {
+      "id": "TU-01",
+      "segment": "<user segment named in the idea note>",
+      "description": "<who they are and what they need, from the idea note only>",
+      "traced_to": "<verbatim excerpt from the idea note, at most 50 words>",
+      "confidence": 0.0
+    }
+  ],
+  "value_proposition": {
+    "text": "<the solution, capability or value the idea note states, with no invented features>",
+    "traced_to": "<verbatim excerpt from the idea note, at most 50 words>",
+    "confidence": 0.0
+  },
+  "jurisdiction": {
+    "country": "<one English country name, or null>",
+    "iso_code": "<ISO 3166-1 alpha-2 code of that country, or null>",
+    "basis": "<stated | inferred | not_stated>",
+    "traced_to": "<verbatim excerpt naming the country or its signal, or null>",
+    "confidence": 0.0
+  },
+  "success_metrics": [
+    {
+      "id": "SM-01",
+      "metric": "<what is measured>",
+      "target": "<the explicit target from the idea note, or null>",
+      "classification": "<stated | suggested>",
+      "traced_to": "<verbatim excerpt from the idea note, at most 50 words>",
+      "confidence": 0.0
+    }
+  ],
+  "open_questions": [
+    {
+      "id": "OQ-01",
+      "question": "<a material gap the idea note leaves open>"
+    }
+  ]
+}

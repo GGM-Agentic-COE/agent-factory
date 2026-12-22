@@ -61,7 +61,7 @@ A dimension or gate that wasn't actually evaluated is reported as
 
 `workflow_execution_id` is copied from L0-idea-intake's output when present,
 otherwise from the folder's last segment when it starts with `wf-`,
-otherwise `wf-` + the run id from the `/app/<run-id>/` path, otherwise null. It is never generated.
+otherwise null. It is never generated.
 
 ## Inputs
 
@@ -73,8 +73,8 @@ otherwise `wf-` + the run id from the `/app/<run-id>/` path, otherwise null. It 
 
 Not inputs:
 - Blob folder — L0-idea-intake's `content.document_reference.folder`
-- Rubric and template — fixed in the prompt: repo `agentic-sdlc-knowledge-bases`,
-  branch `architecture-kb`, folder `agent/agent-skills/L0-idea-intake`,
+- Rubric and template — fixed in the prompt: repo `aava-skills`,
+  branch `main`, folder `agent/agent-skills/L0-idea-intake`,
   files `evaluation/evaluation.md` and `templates/idea-brief-template.json`
 - `workflow_execution_id` — copied from L0-idea-intake's output, or the
   folder's `wf-` segment
@@ -102,7 +102,7 @@ Knowledge bases attached: **none**. The rubric comes from GitHub.
   `final_decision`. See `output_schema.json`
 - **Saved to blob storage:** `<folder>/idea-brief-evaluation.json` always;
   `<folder>/idea-brief.json` overwritten only when fixes were applied
-- **Input-failure result:** verdict fail, every score null and
+- **Input-failure result:** `escalate_to_hitl`, every score null and
   `not_evaluated`, `input_content_sufficient` fail with all other gates
   `not_evaluated`, one critical finding stating the exact reason, and
   `artifact_reupload` `not_attempted`

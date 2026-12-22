@@ -43,8 +43,8 @@ Not inputs:
 |---|---|
 | Run id | The `/app/<run-id>/` path of the run's uploaded files; the same for both agents. `workflow_execution_id` = `wf-<run-id>` |
 | Blob folder | `<product-name>/wf-<run-id>`, passed to the evaluator in `content.document_reference` |
-| Idea Brief Template | GitHub, fixed: `agentic-sdlc-knowledge-bases`, branch `architecture-kb`, `agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json` |
-| Rubric | GitHub, fixed: `agentic-sdlc-knowledge-bases`, branch `architecture-kb`, `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md` |
+| Idea Brief Template | GitHub, fixed: `aava-skills`, branch `main`, `agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json` |
+| Rubric | GitHub, fixed: `aava-skills`, branch `main`, `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md` |
 | Jurisdiction | Decided by the intake from the idea note only: a stated or inferred country, else null with an open question |
 
 ## Tools (names as attached in AAVA)
@@ -70,5 +70,5 @@ GitHub.
 ## Before a run
 
 1. **Inputs:** give `product-name` exactly as later agents should use it (it becomes the folder name), and either type the idea into `idea-note` or upload it.
-2. **GitHub:** check that `agentic-sdlc-knowledge-bases` (branch `architecture-kb`) has `agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json` and `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md`, and that the GitHub App is installed on that repo.
+2. **GitHub:** check that `aava-skills` (branch `main`) has `agent/agent-skills/L0-idea-intake/templates/idea-brief-template.json` and `agent/agent-skills/L0-idea-intake/evaluation/evaluation.md`, and that the GitHub App is installed on that repo.
 3. **Tools:** attach the GitHub reader and the blob storage writer to both agents, and the blob storage files reader to the evaluator. Use the same storage as the Vision agents, so they find the brief.
