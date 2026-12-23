@@ -14,8 +14,8 @@
 - [ ] Every build unit is blocked by its Feature's design-approval unit and carries a verification_ref naming the case-ID unit and the Feature criteria it covers
 - [ ] The risk tier and design-approval owner follow the page's PLT-6 register; build effort above cycle capacity has a "Does not fit one cycle" gap
 - [ ] Components, data stores, APIs and controls are grounded in the <product-name>-solution-architecture page read from Confluence this run
-- [ ] Build and test units have 2 to 5 acceptance criteria tagged "(<feature_key> AC-n)"; other kinds 1 to 3 tagged "(cycle)"; each testable as pass or fail, asking for nothing the Feature does not
-- [ ] Design and build units have 1 to 5 technical criteria taken only from the page, tagged "(SA: <section>)"; build units have 1 to 4 testing lines tagged with tier feature or contract
+- [ ] Build units have 3 to 6 acceptance criteria in Given/when/then form, naming the concrete endpoint, screen, field, entity, event and result, with at least one failure or boundary case; test units 2 to 4 naming the cases covered and the pass condition; both tagged "(<feature_key> AC-n)" and asking for nothing the Feature does not. Other kinds have 2 to 4 tagged "(cycle)", naming the output, its required content and the pass condition. No criterion is vague ("works correctly", "as expected")
+- [ ] Design and build units have 1 to 6 technical criteria taken only from the page, each "<Area>: …" naming the specific component, interface, store, topic, control or target and the value the page states, tagged "(SA: <section>)", one per area the page covers for the unit; build units have 1 to 4 testing lines tagged with tier feature or contract
 - [ ] No unit covers work the Epic lists as Out of Scope
 - [ ] task-breakdown.md and tasks.json are saved to S3 at <product-name>/<workflow_execution_id>, with product-name copied exactly from the input, and artifacts[].storage is copied from the S3 writer replies
 - [ ] tasks.json, task-breakdown.md and the output items carry the same cycles, units, criteria, testing, gaps and counts

@@ -3,7 +3,7 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-tasks-decomposer
-  version: "2.0.0"
+  version: "2.1.0"
   layer: L0
   phase: inception
   owner: agentic-ai-coe
@@ -17,7 +17,7 @@ purpose:
 
 prompt:
   ref: "prompts/L0-tasks-decomposer/instructions.md"
-  version: "2.0.0"
+  version: "2.1.0"
   description: "Reads the solution architecture page by title and the Epic from Jira, keeps only children with real Feature content, builds each Feature's standard cycle plus the design and build units it needs, with acceptance criteria, technical criteria from the solution architecture, and testing and verification_ref per build unit, and saves task-breakdown.md and tasks.json to S3."
 
 contract:

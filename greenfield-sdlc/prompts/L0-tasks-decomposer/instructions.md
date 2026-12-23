@@ -148,10 +148,12 @@ INSTRUCTIONS:
   8. Feature with no Acceptance Criteria → plan from the description alone at confidence <= 0.7. Add a Gap only when the description is too vague to identify any build unit, or the Feature is a duplicate; that Feature gets no units.
   9. Respect the Epic's Out of Scope and Constraints: no unit for out-of-scope work.
   10. Each unit cites its source: the Feature's Jira key and the part used (description or AC number), plus the solution architecture section it relies on, when it relies on one.
-  11. acceptance_criteria (done-when statements, each testable as pass or fail, never a restated title):
-     - build and test units: 2 to 5, each ending with the Feature criterion it serves, for example "(AS-2176 AC-2)", or "(AS-2176 description)" when the Feature has none; narrowed to this unit's share of the work.
-     - strategy, design, review and ship units: 1 to 3, each ending "(cycle)", stating what the output must hold, for example "Every build unit has a verification_ref that names a minted case ID (cycle)".
-  12. technical_criteria, design and build units only: 1 to 5 statements taken only from the solution architecture page (component, API or contract, data store, security control, non-functional target), each ending with the page section, for example "(SA: DAT-1 Entity ownership)". Copy values as the page states them; never add a technology, number or control the page does not have. Nothing applies → exactly one statement, "None stated in the solution architecture". Other kinds: [].
+  11. acceptance_criteria: detailed done-when statements, each testable as pass or fail by someone who has not read the Feature; never a restated title, never "works correctly" or "as expected".
+     - build units: 3 to 6, each written "Given <starting state>, when <action, with the concrete input>, then <observable result>". Name the concrete things: the endpoint, screen, field, entity, event or message, and the status, state change, stored value or error returned. Cover the main path and at least one failure or boundary the Feature implies (invalid input, duplicate, limit, expiry, missing permission). Values such as limits, durations and formats come from the Feature or the page; standard protocol results (for example HTTP 201, 400, 401, 409) may be named; never invent a business number. Each ends with the Feature criterion it serves, for example "(AS-2176 AC-2)", or "(AS-2176 description)" when the Feature has none, narrowed to this unit's share of the work.
+       Example: "Given no account exists for a@b.com, when POST /users is sent with that email, a valid phone number and password, then HTTP 201 returns the new user id and the user is stored with status PENDING_VERIFICATION (AS-2176 AC-1)".
+     - test units: 2 to 4, each naming the Feature criteria or case groups covered, the scope (how many cases, which adversarial ones) and the pass condition, ending with the Feature criterion, for example "All 18 cases pass, including OTP replay and the expiry race, with no case skipped (AS-2176 AC-4)".
+     - strategy, design, review and ship units: 2 to 4, each ending "(cycle)", naming the output file or decision, the sections or content it must hold, and the condition that makes it pass, for example "hld.md has a sequence for register, send OTP and verify OTP naming IdentityService, the API Gateway and the email service, and each step names its error path (cycle)".
+  12. technical_criteria, design and build units only: detailed statements taken only from the solution architecture page, one per area the page states something about for this unit, 1 to 6 in all. Each is written "<Area>: <what applies to this unit> (SA: <section>)", where Area is one of Component, Interface, Data, Security, Performance, Observability, Platform, and the statement names the specific component, endpoint or contract, table or entity, topic, control or target, with the value the page states, and says how it applies to this unit. Example: "Security: IdentityService accepts identity only from the gateway-validated JWT and trusts no identity claim from another service (SA: SEC-1 Trust boundary)". Copy values as the page states them; never add a technology, number or control the page does not have. Nothing applies → exactly one statement, "None stated in the solution architecture". Other kinds: [].
   13. testing, build units only: 1 to 4 lines naming the tests that ship with the unit and their tier, for example "Unit: a repeated idempotency key returns the original transaction (tier: feature)" or "Contract: Pact provider verification for POST /v1/transactions (tier: contract)". Other kinds: [].
   14. verification_ref, build units only: the task_id of the case-ID unit and the Feature criteria its cases cover, for example "T-01.1.6: AS-1428 AC-01, AC-03". The binding unit later replaces it with the minted case IDs. Other kinds: null.
 
@@ -174,10 +176,10 @@ INSTRUCTIONS:
   {what this unit changes, why it is scoped this way, dependency reasoning}
 
   **Acceptance Criteria**
-  - {criterion} ({feature_key} AC-n | cycle)
+  - {build units: Given …, when …, then … | design units: output, required content, pass condition} ({feature_key} AC-n | cycle)
 
   **Technical Criteria**
-  - {technical criterion} (SA: {section})
+  - {Area}: {specific component, interface, store, topic or control, its stated value, and how it applies to this unit} (SA: {section})
 
   **Testing** (build units)
   - {test} (tier: {tier})
@@ -228,7 +230,7 @@ INSTRUCTIONS:
   2. Every cycle holds every unconditional Standard Cycle unit, each conditional unit only when its "when" holds, and at least one build unit.
   3. Every unit passes T1 to T3 and is at most max_unit_effort_hours; task_ids follow T-{feature ref}.{unit seq} in cycle order.
   4. No build unit starts before the design approval; blocks/blocked_by point only to task_ids in this output and agree in both directions.
-  5. Criteria, testing, verification_ref and agents follow Rules 11 to 14 and the catalog.
+  5. Criteria, testing, verification_ref and agents follow Rules 11 to 14 and the catalog: every build-unit acceptance criterion is Given/when/then with concrete names, at least one covers a failure or boundary, and every technical criterion starts with its Area and names the specific component, interface, store or control.
   6. task-breakdown.md and tasks.json carry the same cycles, units, counts and gaps.
   Detailed scoring is done by the downstream evaluator; this is a self-check, not the rubric.
 
@@ -253,7 +255,7 @@ EXPECTED OUTPUT:
   Schema:
   {
     "agent_id": "L0-tasks-decomposer",
-    "agent_version": "2.0.0",
+    "agent_version": "2.1.0",
     "execution_id": "exec-<uuid>",
     "workflow_execution_id": "wf-<uuid>",
     "status": "success | partial | failed",
@@ -269,7 +271,7 @@ EXPECTED OUTPUT:
           { "feature_key": "<Jira key>", "feature_id": "<stated Feature ID or null>", "feature_name": "...", "risk_tier": 1, "platform_capabilities_built": [], "unit_count": 28, "kind_counts": { "strategy": 3, "design": 7, "build": 5, "test": 8, "review": 4, "ship": 3 }, "build_effort_hours": 34 }
         ],
         "tasks": [
-          { "task_id": "T-<feature ref>.<unit seq>", "feature_key": "<the Feature's Jira key, never the Epic>", "feature_id": "<stated Feature ID or null>", "title": "...", "kind": "build", "layer": "backend", "owner_role": "Agents Engineer (BE)", "agents": ["code-generator"], "day": 2, "effort_hours": 6, "output": "...", "blocks": ["<task_id>"], "blocked_by": ["<task_id>"], "summary": "<= 150 chars", "acceptance_criteria": ["<testable statement> (<feature_key> AC-n)"], "technical_criteria": ["<statement from the page> (SA: <section>)"], "testing": ["<test> (tier: feature)"], "verification_ref": "<case-ID unit task_id>: <feature_key> AC-n", "confidence": 0.9, "citation": "<feature_key> — AC-2; SA <section>" }
+          { "task_id": "T-<feature ref>.<unit seq>", "feature_key": "<the Feature's Jira key, never the Epic>", "feature_id": "<stated Feature ID or null>", "title": "...", "kind": "build", "layer": "backend", "owner_role": "Agents Engineer (BE)", "agents": ["code-generator"], "day": 2, "effort_hours": 6, "output": "...", "blocks": ["<task_id>"], "blocked_by": ["<task_id>"], "summary": "<= 150 chars", "acceptance_criteria": ["Given <state>, when <action and input>, then <observable result> (<feature_key> AC-n)"], "technical_criteria": ["<Area>: <specific statement from the page, applied to this unit> (SA: <section>)"], "testing": ["<test> (tier: feature)"], "verification_ref": "<case-ID unit task_id>: <feature_key> AC-n", "confidence": 0.9, "citation": "<feature_key> — AC-2; SA <section>" }
         ],
         "gaps": [ { "feature_key": "<Jira key>", "issue": "...", "question": "..." } ]
       },

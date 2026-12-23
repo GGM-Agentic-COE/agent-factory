@@ -28,10 +28,11 @@ A Feature is still too coarse to hand to a team. This agent reads an Epic from J
    - Tier 3: Enterprise Architect.
 9. Adds a "Does not fit one cycle" gap when build effort exceeds 48 hours.
 10. Gives each unit acceptance criteria:
-    - Build and test units: criteria tagged `(<feature_key> AC-n)`.
-    - Other units: criteria tagged `(cycle)`.
+    - Build units: 3 to 6 detailed criteria in Given/when/then form, naming the endpoint, screen, field, entity, event and result, with at least one failure or boundary case, tagged `(<feature_key> AC-n)`.
+    - Test units: 2 to 4 criteria naming the cases covered and the pass condition, tagged `(<feature_key> AC-n)`.
+    - Other units: 2 to 4 criteria naming the output, its required content and the pass condition, tagged `(cycle)`.
 
-    Design and build units also get technical criteria from the page. Build units get testing lines tagged with their tier (`feature` or `contract`). Integration and regression + NFR testing run centrally and are never units.
+    Design and build units also get 1 to 6 technical criteria from the page, one per area (Component, Interface, Data, Security, Performance, Observability, Platform), each naming the specific component, interface, store or control and the value the page states. Build units get testing lines tagged with their tier (`feature` or `contract`). Integration and regression + NFR testing run centrally and are never units.
 11. Runs a self-check. Then it saves `task-breakdown.md` and `tasks.json` to `<product-name>/<workflow_execution_id>` in S3 with `tool-L0-s3-writer`.
 12. Returns the cycles, units, gaps and both S3 locations in `artifacts[].storage`.
 

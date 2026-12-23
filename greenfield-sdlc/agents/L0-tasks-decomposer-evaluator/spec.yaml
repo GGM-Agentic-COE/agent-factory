@@ -3,7 +3,7 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-tasks-decomposer-evaluator
-  version: "2.0.0"
+  version: "2.1.0"
   layer: L0
   phase: inception
   owner: agentic-ai-coe
@@ -17,7 +17,7 @@ purpose:
 
 prompt:
   ref: "prompts/L0-tasks-decomposer-evaluator/instructions.md"
-  version: "2.0.0"
+  version: "2.1.0"
   description: "Reads tasks.json and task-breakdown.md from the generator's S3 folder, the Epic from Jira and the solution architecture page from Confluence, identifies valid Features independently, checks every cycle and re-judges every unit, fixes both files and saves them with an evaluation report."
 
 contract:
