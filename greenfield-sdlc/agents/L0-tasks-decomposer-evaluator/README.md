@@ -2,18 +2,38 @@
 
 ## Purpose
 
-The tasks decomposer's self-check is light: complete, no placeholders, ids valid. This evaluator does the deeper check against Jira and the solution architecture: was each Feature real, each task under a Feature and never the Epic, each task type justified, each oversized task split, each dependency right, each task consistent with the architecture, and its acceptance and technical criteria right. It fixes what is wrong in the generator's files in S3 and returns a verdict.
+The tasks decomposer's self-check is light. This evaluator does the deeper check against Jira and the solution architecture. It asks three questions:
+
+- **Is each Feature real?**
+- **Is each Feature's cycle complete?** The standard units are present, the conditional units appear exactly when they apply, there are no central-tier units, and the risk tier is right.
+- **Is each Work Unit right?** It is under a Feature and never the Epic, right-sized, placed correctly, and gated by design approval when it is a build unit. It is consistent with the architecture and its criteria and testing are correct.
+
+It fixes what is wrong in the generator's files in S3 and returns a verdict.
 
 ## What does it do?
 
 1. Takes the run folder (`<product-name>/<workflow_execution_id>`) and ids from the generator's output.
 2. Reads `tasks.json` and `task-breakdown.md` from that folder with `tool-L0-s3-files-reader`.
-3. Reads `<product-name>-solution-architecture` from Confluence with `tool-L0-confluence-reader-using-page-title`, using the product name and space key saved in `tasks.json`.
-4. Re-reads the Epic and its children with `tool-L0-jira-reader` and decides on its own which children are valid Features. A Feature that repeats another's Feature ID is accepted as a legitimate gap, never a reason to reject.
-5. Checks every task: it belongs to a valid Feature and never the Epic, justified type, effort within 16 hours (or the run's ceiling), correct two-way dependencies, citation that resolves, in scope, task id `T-<feature ref>.<seq>`, consistent with the solution architecture, testable acceptance criteria traced to the Feature, and technical criteria that match the architecture page.
-6. Checks every valid Feature is covered by tasks or a legitimate gap, and that the two files agree.
-7. Applies every fix to both files, saves `task-evaluation.md` to the folder, and saves corrected `tasks.json` and `task-breakdown.md` over the originals when anything changed.
-8. Returns `approved`, `fixed_and_approved` or `rejected` with scores.
+3. Reads its rubric from GitHub, at a fixed location.
+4. Reads `<product-name>-solution-architecture` from Confluence with `tool-L0-confluence-reader-using-page-title`, using the product name and space key saved in `tasks.json`.
+5. Re-reads the Epic and its children with `tool-L0-jira-reader` and decides on its own which children are valid Features. A Feature that repeats another's Feature ID is accepted as a legitimate gap, never a reason to reject.
+6. Checks each Feature's cycle:
+   - the standard units by day
+   - the conditional units (data, integration, screen and platform design; contract verification)
+   - no integration or regression + NFR units
+   - the risk tier and design approver
+   - the capacity gap
+7. Checks every Work Unit:
+   - belongs to a valid Feature, never the Epic
+   - passes T1 to T5 and the 8-hour ceiling
+   - kind, layer, owner, agents and day are valid
+   - dependencies are right, and every build unit is blocked by design approval
+   - the citation resolves, the unit is in scope and its id is valid
+   - it is consistent with the solution architecture
+   - its acceptance criteria, technical criteria, testing and verification_ref are right
+8. Checks every valid Feature is covered, and that the two files agree.
+9. Applies every fix to both files: it inserts missing units, splits oversized ones and renumbers ids. It saves `task-evaluation.md` to the folder, and saves corrected `tasks.json` and `task-breakdown.md` over the originals when anything changed.
+10. Returns `approved`, `fixed_and_approved` or `rejected` with scores.
 
 It copies the generator's `workflow_execution_id`; it never makes a new one.
 
@@ -23,7 +43,13 @@ It copies the generator's `workflow_execution_id`; it never makes a new one.
 |-------|-------------|----------|-------------|
 | Generator output | none (passed by the workflow) | ✓ | The tasks decomposer's AgentOutput. Run on its own, paste the JSON or just the S3 folder, e.g. `HarvestLink/wf-…`, in the request. |
 
-Everything else is derived: the run folder from the generator's `artifacts[].storage.folder`; the Epic key, product name, Confluence space key and effort ceiling from `tasks.json`. The rubric is read from a fixed GitHub location. If the solution architecture page or the rubric can't be read, the run fails with `REFERENCE_UNAVAILABLE`.
+Everything else is derived:
+
+- The run folder comes from the generator's `artifacts[].storage.folder`.
+- The Epic key, product name, Confluence space key and unit effort ceiling come from `tasks.json`. The ceiling defaults to 8 hours.
+- The rubric is read from a fixed GitHub location.
+
+If the solution architecture page or the rubric can't be read, the run fails with `REFERENCE_UNAVAILABLE`.
 
 ## Tools
 
@@ -41,11 +67,26 @@ Nothing is attached on AAVA. The rubric is read from GitHub at a fixed location:
 
 ## Output
 
-- **Type:** `task_breakdown_evaluation`
-- **Items:** `verification_results[]`, `feature_coverage[]`, `children_skipped[]`, `file_consistency`, `fixes_applied[]`
-- **Verdict:** `final_decision` with overall, faithfulness, hallucination, consistency, citation and architecture-alignment scores
-- **Artifacts in S3 (same run folder):** `task-evaluation.md` always; corrected `tasks.json` and `task-breakdown.md` when fixed
-- **Status:** `success`, `partial` (report not saved) or `failed` (`INSUFFICIENT_CONTEXT`, `SOURCE_UNAVAILABLE`, `UPSTREAM_FAILED`, `REFERENCE_UNAVAILABLE`)
+- **Type:** `task_breakdown_evaluation` (schema 2.0)
+- **Items:**
+  - `cycle_checks[]`
+  - `verification_results[]`
+  - `feature_coverage[]`
+  - `children_skipped[]`
+  - `file_consistency`
+  - `fixes_applied[]`
+- **Verdict:** `final_decision`, with these scores:
+  - overall
+  - faithfulness
+  - hallucination
+  - consistency
+  - citation
+  - architecture alignment
+  - cycle completeness
+- **Artifacts in S3 (same run folder):** `task-evaluation.md` always; corrected `tasks.json` and `task-breakdown.md` when fixed.
+- **Status:** `success`, `partial` or `failed`.
+  - `partial`: the report was not saved.
+  - `failed` reasons: `INSUFFICIENT_CONTEXT`, `SOURCE_UNAVAILABLE`, `UPSTREAM_FAILED`, `REFERENCE_UNAVAILABLE`.
 
 ## Composition
 

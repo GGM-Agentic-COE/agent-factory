@@ -2,36 +2,40 @@
 
 ## Quality Gates
 - [ ] Only Epic children with real Feature content (Feature ID, Parent Epic, description, Acceptance Criteria or explicit Feature metadata) are treated as Features
-- [ ] Every valid Feature appears as one or more tasks, or as a gap — never silently dropped
-- [ ] Of Features that share a Feature ID, only the kept one (named in the Epic's Feature list, else the highest Jira key) has tasks; each duplicate is a "Duplicate Feature" gap naming the kept key
-- [ ] Every task belongs to exactly one valid Feature (feature_key = that Feature's Jira key), never to the Epic; Epic-level work is assigned to a Feature or reported as a gap
-- [ ] task_id is unique and sequential within its Feature (T-{feature ref}.{task_seq}); the Epic never appears in it
-- [ ] Task types and components are grounded in the <product-name>-solution-architecture page read from Confluence this run
-- [ ] No task's effort_hours exceeds max_task_effort_hours
-- [ ] Every task cites its Feature's Jira key and the part used (description or AC number)
-- [ ] Every task has 2 to 5 acceptance criteria, each testable as pass or fail and tagged with the Feature criterion it serves ("(<feature_key> AC-n)" or "(<feature_key> description)"), asking for nothing the Feature does not
-- [ ] Every task has 1 to 5 technical criteria taken only from the solution architecture page, each tagged with its section ("(SA: <section>)"), or the single line "None stated in the solution architecture" when the page states nothing that applies
-- [ ] No task covers work the Epic lists as Out of Scope
+- [ ] Every valid Feature has one feature cycle of Work Units, or a gap — never silently dropped
+- [ ] Of Features that share a Feature ID, only the kept one has a cycle; each duplicate is a "Duplicate Feature" gap naming the kept key
+- [ ] Every cycle holds the standard units for each day (decompose, scope, change brief, scenarios, adversarial cases, case IDs, component design, design approval, verification binding; build; scripts and fixtures, first run; code review, full pack, change set; go/no-go, merge, deploy, promote, docs and retro, close the cycle)
+- [ ] Conditional units (data, integration, screen and platform design; contract verification) are present exactly when the Feature and the page call for them, never forced
+- [ ] No integration-tier or regression + NFR unit: those run centrally
+- [ ] Every unit belongs to exactly one valid Feature (feature_key = that Feature's Jira key), never to the Epic
+- [ ] task_id is unique and follows T-{feature ref}.{unit seq} in cycle order; the Epic never appears in it
+- [ ] Every unit has kind, layer, owner_role, agents (from the catalog), day and output from the allowed values
+- [ ] Every unit passes T1 to T3 (one coherent thing, context-bounded, independently verifiable) and is at most max_unit_effort_hours
+- [ ] Every build unit is blocked by its Feature's design-approval unit and carries a verification_ref naming the case-ID unit and the Feature criteria it covers
+- [ ] The risk tier and design-approval owner follow the page's PLT-6 register; build effort above cycle capacity has a "Does not fit one cycle" gap
+- [ ] Components, data stores, APIs and controls are grounded in the <product-name>-solution-architecture page read from Confluence this run
+- [ ] Build and test units have 2 to 5 acceptance criteria tagged "(<feature_key> AC-n)"; other kinds 1 to 3 tagged "(cycle)"; each testable as pass or fail, asking for nothing the Feature does not
+- [ ] Design and build units have 1 to 5 technical criteria taken only from the page, tagged "(SA: <section>)"; build units have 1 to 4 testing lines tagged with tier feature or contract
+- [ ] No unit covers work the Epic lists as Out of Scope
 - [ ] task-breakdown.md and tasks.json are saved to S3 at <product-name>/<workflow_execution_id>, with product-name copied exactly from the input, and artifacts[].storage is copied from the S3 writer replies
-- [ ] tasks.json, task-breakdown.md and the output items carry the same tasks, criteria, gaps and counts
-- [ ] No summary/*_summary field contains the full artifact task description
+- [ ] tasks.json, task-breakdown.md and the output items carry the same cycles, units, criteria, testing, gaps and counts
 
 ## Scores (>= threshold to pass)
 | Evaluator | >= | Checks |
 |-----------|---|--------|
-| Faithfulness | 0.90 | Every task traces to a specific feature/acceptance-criteria source |
-| Hallucination | <= 0.10 | No invented scope beyond what the feature/criteria imply |
-| Consistency | 0.90 | Dependency links (blocks/blocked_by) are mutually consistent, no orphan references |
-| Relevance | 0.85 | Tasks are directly assignable/sprint-ready |
-| Reasoning quality | 0.80 | Task type and split decisions explained in summary |
-| Citation completeness | 0.95 | Every task cites source |
+| Faithfulness | 0.90 | Every unit traces to a Feature criterion or the cycle, and to the page section it relies on |
+| Hallucination | <= 0.10 | No invented scope, component or technology beyond the Feature and the page |
+| Cycle completeness | 0.95 | Standard units present, conditional units exactly when they apply, no central-tier units |
+| Consistency | 0.90 | blocks/blocked_by are mutually consistent; build units gated by design approval; no orphan references |
+| Right-sizing | 0.90 | Units pass T1 to T5 and the effort ceiling |
+| Citation completeness | 0.95 | Every unit cites its source |
 
 ## Reflection Checklist
-- [ ] All features present as tasks or gaps; task_id pattern and sequencing correct
-- [ ] No placeholder text; no description silently copied into an item summary
-- [ ] No task_type forced onto a feature that doesn't need it
-- [ ] Acceptance and technical criteria present on every task, tagged, and worded the same in both files
-- [ ] Gaps reported (not guessed) for any feature too vague to decompose
+- [ ] All Features present as cycles or gaps; task_id pattern and sequencing correct
+- [ ] No placeholder text; no description copied into an item summary
+- [ ] No conditional unit forced onto a Feature that doesn't need it
+- [ ] Criteria, testing and verification_ref present where required and worded the same in both files
+- [ ] Gaps reported (not guessed) for any Feature too vague to decompose
 
 ## Reflection Process
 1. Generate → 2. Check all items above → 3. Fix silently → 4. Deliver final only

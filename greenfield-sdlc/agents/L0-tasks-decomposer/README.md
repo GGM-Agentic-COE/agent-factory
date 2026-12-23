@@ -2,19 +2,38 @@
 
 ## Purpose
 
-A Feature is still too coarse to hand to an engineer. This agent reads an Epic from Jira, finds the Features under it, and breaks each one into typed tasks (frontend, backend, qa, infra, data, design, devops, documentation). It grounds the tasks in the product's solution architecture page in Confluence. Every task belongs to one Feature, never to the Epic. Each task is sized under an effort ceiling and linked by dependency where one task's output gates another. The result is saved to S3.
+A Feature is still too coarse to hand to a team. This agent reads an Epic from Jira, finds the Features under it, and plans each Feature as one five-day **feature cycle** (the Feature Cycle Model): a set of **Work Units** covering strategy, design, build, test, review and ship. Each unit has an owner role, the agents that help, a day in the cycle and the output it produces. Units are grounded in the product's solution architecture page in Confluence. Every unit belongs to one Feature, never to the Epic. The result is saved to S3.
 
 ## What does it do?
 
 1. Checks the three inputs. If any is missing, it fails with `INSUFFICIENT_CONTEXT`.
 2. Reads the page titled `<product-name>-solution-architecture` from the given Confluence space with `tool-L0-confluence-reader-using-page-title`. Without it the run fails with `REFERENCE_UNAVAILABLE`.
 3. Reads the Epic and its children from Jira with `tool-L0-jira-reader`.
-4. Keeps only children with real Feature content (Feature ID, parent Epic, description or Acceptance Criteria). Being a child is not enough. When two Features share a Feature ID, it decomposes only the one the Epic's Feature list names (else the highest Jira key) and reports the other as a "Duplicate Feature" gap.
-5. For each Feature, infers the task types it needs from the Feature and the solution architecture, drafts tasks, estimates effort and splits any task over the ceiling (16 hours). Each task gets its Feature's Jira key; Epic-level work goes to the Feature it serves, or becomes a gap.
-6. Gives each task 2 to 5 testable acceptance criteria, each tagged with the Feature criterion it serves, and 1 to 5 technical criteria taken from the solution architecture page, each tagged with its section. The uploader copies both into the Jira Task.
-7. Links tasks: QA after implementation, frontend after the backend contract it uses, provisioning before its users, cross-Feature links from Jira.
-8. Runs a self-check, then saves `task-breakdown.md` and `tasks.json` to `<product-name>/<workflow_execution_id>` in S3 with `tool-L0-s3-writer`.
-9. Returns the tasks, gaps and both S3 locations in `artifacts[].storage`.
+4. Keeps only children with real Feature content (Feature ID, parent Epic, description or Acceptance Criteria). Being a child is not enough. When two Features share a Feature ID, it plans only the one the Epic's Feature list names (else the highest Jira key) and reports the other as a "Duplicate Feature" gap.
+5. For each Feature, builds the standard cycle:
+   - **Day 1:** decompose, scope and refined ACs, change brief (PLT-6 check, risk tier, viewpoints), scenarios, adversarial cases, case IDs, component design, design approval and verification binding.
+   - **Days 2 to 3:** build, scripts and fixtures, and the first run with triage.
+   - **Day 4:** code review, the full pack, and the change set checked against the design.
+   - **Day 5:** go/no-go, merge, deploy and demo, promote cases, docs and retro, and closing the cycle.
+6. Adds the conditional units only when the Feature and the page call for them:
+   - data design
+   - integration design
+   - screen design
+   - platform design
+   - contract verification
+7. Derives the build units from the Feature and the page. Each unit passes the right-sizing tests T1 to T5 and is at most 8 hours. Every build unit is blocked by design approval and carries a `verification_ref`.
+8. Sets the risk tier, which decides who approves the design:
+   - Tier 1: Tech Lead.
+   - Tier 2: Solution Architect, when a PLT-6 capability is PARTIAL or NOT PRESENT.
+   - Tier 3: Enterprise Architect.
+9. Adds a "Does not fit one cycle" gap when build effort exceeds 48 hours.
+10. Gives each unit acceptance criteria:
+    - Build and test units: criteria tagged `(<feature_key> AC-n)`.
+    - Other units: criteria tagged `(cycle)`.
+
+    Design and build units also get technical criteria from the page. Build units get testing lines tagged with their tier (`feature` or `contract`). Integration and regression + NFR testing run centrally and are never units.
+11. Runs a self-check. Then it saves `task-breakdown.md` and `tasks.json` to `<product-name>/<workflow_execution_id>` in S3 with `tool-L0-s3-writer`.
+12. Returns the cycles, units, gaps and both S3 locations in `artifacts[].storage`.
 
 This agent starts the run: it generates a new `workflow_execution_id`.
 
@@ -28,7 +47,11 @@ These three are the only inputs.
 | Jira Epic id | `{{jira-epic-id}}` | ✓ | Jira key of the Epic, e.g. `AS-626`. Only the first key is used. |
 | Product name | `{{product-name}}` | ✓ | The product's name exactly as used in Confluence page titles and S3 folders, e.g. `HarvestLink`. |
 
-Everything else is derived: the page title is `<product-name>-solution-architecture`; the S3 folder is `<product-name>/<workflow_execution_id>`; the effort ceiling is 16 hours unless the request text states another number.
+Everything else is derived:
+
+- The page title is `<product-name>-solution-architecture`.
+- The S3 folder is `<product-name>/<workflow_execution_id>`.
+- The unit effort ceiling is 8 hours and the cycle build capacity is 48 hours, unless the request text states other numbers.
 
 ## Tools
 
@@ -40,13 +63,26 @@ Everything else is derived: the page title is `<product-name>-solution-architect
 
 ## Output
 
-- **Type:** `task_breakdown`
-- **Items:** `tasks[]` (task_id `T-<feature ref>.<seq>`, feature_key, type, effort, blocks/blocked_by, summary, confidence, citation) and `gaps[]`
+- **Type:** `task_breakdown` (schema 2.0)
+- **Items:**
+  - `cycles[]`: one per Feature, with the risk tier, platform capabilities built, unit and kind counts, and build effort.
+  - `tasks[]`: the Work Units. Each has:
+    - `task_id` (`T-<feature ref>.<unit seq>`, in cycle order) and `feature_key`
+    - `kind`, `layer`, `owner_role`, `agents`, `day`, `effort_hours` and `output`
+    - `blocks` and `blocked_by`
+    - `acceptance_criteria`, `technical_criteria`, `testing` and `verification_ref`
+    - `confidence` and `citation`
+  - `gaps[]`.
 - **Artifacts in S3:**
-  - `task-breakdown.md`: per-Feature task tables and task detail
-  - `tasks.json`: the tasks and gaps, with product name, space key and Epic key, for the evaluator and the Jira uploader
-- **Status:** `success`, `partial` (an S3 save failed) or `failed` (`INSUFFICIENT_CONTEXT`: an input missing or no valid Feature; `REFERENCE_UNAVAILABLE`: solution architecture page not read; `SOURCE_UNAVAILABLE`: Jira read failed)
-- **Summary:** plain-text `execution_summary`
+  - `task-breakdown.md`: one section per Feature, with a unit table by day and detail for the design and build units.
+  - `tasks.json`: the cycles, units and gaps, with the product name, space key and Epic key. The evaluator and the Jira uploader read it.
+- **Status:** `success`, `partial` or `failed`.
+  - `partial`: an S3 save failed.
+  - `failed`, with one of these reasons:
+    - `INSUFFICIENT_CONTEXT`: an input is missing or there is no valid Feature.
+    - `REFERENCE_UNAVAILABLE`: the solution architecture page was not read.
+    - `SOURCE_UNAVAILABLE`: the Jira read failed.
+- **Summary:** plain-text `execution_summary`.
 
 ## Composition
 

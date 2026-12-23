@@ -3,22 +3,22 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-tasks-decomposer-evaluator
-  version: "1.4.0"
+  version: "2.0.0"
   layer: L0
   phase: inception
   owner: agentic-ai-coe
   created: "2026-08-20"
 
 purpose:
-  description: "Independently re-derives which Epic children are valid Features and whether each of L0-tasks-decomposer's tasks belongs to a Feature (never the Epic) and is justified in type, effort, dependencies, citation, scope, id, acceptance and technical criteria, and consistency with the solution architecture — never trusting the generator's self-check — and corrects tasks.json and task-breakdown.md in S3 when it finds an error."
+  description: "Independently re-derives which Epic children are valid Features, whether each Feature's cycle is complete, and whether each of L0-tasks-decomposer's Work Units belongs to a Feature (never the Epic) and is right-sized and correct in placement, dependencies, citation, scope, id, acceptance and technical criteria, testing and consistency with the solution architecture — never trusting the generator's self-check — and corrects tasks.json and task-breakdown.md in S3 when it finds an error."
   input: "The generator's output (for the S3 run folder and ids); the tasks are read from S3, the Epic is re-read from Jira and <product-name>-solution-architecture from Confluence."
-  output: "A verdict (approved | fixed_and_approved | rejected) with per-task findings, Feature coverage and fixes; task-evaluation.md saved to the run folder, and corrected tasks.json and task-breakdown.md saved over the originals when fixed."
-  business_value: "Catches dropped Features, tasks under the Epic or non-Features, tasks that contradict the architecture, effort-ceiling violations and wrong dependencies before the tasks are written to Jira."
+  output: "A verdict (approved | fixed_and_approved | rejected) with per-cycle and per-unit findings, Feature coverage and fixes; task-evaluation.md saved to the run folder, and corrected tasks.json and task-breakdown.md saved over the originals when fixed."
+  business_value: "Catches dropped Features, incomplete cycles, units under the Epic or non-Features, units that contradict the architecture, oversized units and build units not gated by design approval before the units are written to Jira."
 
 prompt:
   ref: "prompts/L0-tasks-decomposer-evaluator/instructions.md"
-  version: "1.4.0"
-  description: "Reads tasks.json and task-breakdown.md from the generator's S3 folder, the Epic from Jira and the solution architecture page from Confluence, identifies valid Features independently, re-judges every task, fixes both files and saves them with an evaluation report."
+  version: "2.0.0"
+  description: "Reads tasks.json and task-breakdown.md from the generator's S3 folder, the Epic from Jira and the solution architecture page from Confluence, identifies valid Features independently, checks every cycle and re-judges every unit, fixes both files and saves them with an evaluation report."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -35,7 +35,7 @@ contract:
       run_folder: "storage.folder of the generator's artifacts"
       workflow_execution_id: "copied from the generator"
       epic_key: "tasks.json epic_key, else the generator's content.epic.key"
-      max_task_effort_hours: "tasks.json value, else 16"
+      max_unit_effort_hours: "tasks.json value, else 8"
       product_name: "tasks.json product_name, else the generator's content.product_name, else run_folder's first segment"
       space_key: "tasks.json space_key, else the generator's content.solution_architecture.space_key"
 
@@ -64,6 +64,6 @@ quality:
   consistency_check: true
 
 versioning:
-  input_version: "1.3"
-  output_version: "1.3"
+  input_version: "2.0"
+  output_version: "2.0"
   instruction_hash: "sha256:pending"
