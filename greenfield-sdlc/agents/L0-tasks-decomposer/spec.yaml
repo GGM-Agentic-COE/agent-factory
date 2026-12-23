@@ -3,7 +3,7 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-tasks-decomposer
-  version: "2.1.0"
+  version: "2.2.0"
   layer: L0
   phase: inception
   owner: agentic-ai-coe
@@ -17,7 +17,7 @@ purpose:
 
 prompt:
   ref: "prompts/L0-tasks-decomposer/instructions.md"
-  version: "2.1.0"
+  version: "2.2.0"
   description: "Reads the solution architecture page by title and the Epic from Jira, keeps only children with real Feature content, builds each Feature's standard cycle plus the design and build units it needs, with acceptance criteria, technical criteria from the solution architecture, and testing and verification_ref per build unit, and saves task-breakdown.md and tasks.json to S3."
 
 contract:
@@ -35,6 +35,7 @@ contract:
       product-name: {type: string, description: "Product name exactly as used in Confluence titles and S3 folders ({{product-name}})."}
     derived:
       solution_architecture_page_title: "<product-name>-solution-architecture"
+      example: "GitHub, fixed: aava-skills / main / agents/L0-tasks-decomposer/examples"
       max_unit_effort_hours: "8, unless the request text states another number"
       cycle_build_capacity_hours: "48, unless the request text states another number"
       s3_folder: "<product-name>/<workflow_execution_id>"
@@ -44,7 +45,7 @@ contract:
     $ref: "output_schema.json"
 
 context:
-  knowledge_bases: []
+  knowledge_bases: []   # the example is read from GitHub, fixed: aava-skills / main / agents/L0-tasks-decomposer/examples
   guardrails:
     - gr-L1-output-schema-validator
     - gr-L1-pii-detection
@@ -54,6 +55,7 @@ context:
     - gr-L2-tool-permissions
     - gr-L3-agent-rate-limit
   tools:
+    - tool-L0-github-reader-using-app   # reads the example Feature cycle from aava-skills / main / agents/L0-tasks-decomposer/examples
     - tool-L0-confluence-reader-using-page-title   # reads <product-name>-solution-architecture from the space
     - tool-L0-jira-reader   # read-only: the Epic and its children, maxDepth 2
     - tool-L0-s3-writer     # saves task-breakdown.md and tasks.json to <product-name>/<workflow_execution_id>
