@@ -2,28 +2,28 @@
 
 ## Purpose
 
-Uploads the approved feature-cycle plan to Jira. It runs after the tasks decomposer and its evaluator. Every Work Unit becomes one Jira Task, linked (Relates) to its own Feature and never to the Epic. The Feature is already under the Epic. This agent only uploads: it never changes, splits or re-estimates units.
+Uploads the approved task breakdown to Jira. It runs after the tasks decomposer and its evaluator. Every task becomes one Jira Task, linked (Relates) to its own Feature and never to the Epic. The Feature is already under the Epic. This agent only uploads: it never changes, splits or re-estimates tasks.
 
 ## What does it do?
 
 1. Takes the run folder, `workflow_execution_id` and verdict from the upstream output. If the evaluator rejected the plan, it stops without uploading.
-2. Reads `tasks.json` and `task-breakdown.md` from the run folder with `tool-L0-s3-files-reader`, so what gets uploaded includes the evaluator's fixes.
-3. Drops a unit and logs it when:
+2. Reads `tasks.json` and `task-breakdown.md` from the run folder with `tool-L0-s3-files-reader`, so what gets uploaded includes the evaluator's fixes. If `tasks.json` is missing, it stops with `SOURCE_UNAVAILABLE`.
+3. Drops a task and logs it when:
    - a required field is missing;
    - its Feature or Epic isn't a Jira key; or
    - its `task_id` is a duplicate.
 
-   It then groups the remaining units by Feature.
+   It then groups the remaining tasks by Feature.
 4. Builds one payload per Feature, with no top-level `SourceIssueId`. Each issue gets:
    - **Summary:** `<task_id>: <title>`.
-   - **Labels:** `[task_id, kind, layer]`.
+   - **Labels:** `[task_id, task_type]`.
    - **`SourceIssueId`:** its own Feature's key.
    - **Description:** an object with these keys:
-     - `description`: the unit's detail paragraph.
-     - `testing`: build units only.
-     - `details`: Feature, Epic, kind, layer, owner, agents, day, effort, dependencies, output, verification and source.
-   - **Acceptance Criteria** in `customfield_10240`, on every unit.
-   - **Technical Criteria** in `customfield_10705`, on design and build units only. The key is left out when a unit has none.
+     - `description`: the task's detail paragraph.
+     - `testing`: build tasks only.
+     - `details`: Feature, Epic, type, effort, dependencies and source.
+   - **Acceptance Criteria** in `customfield_10240`, on every task.
+   - **Technical Criteria** in `customfield_10705`. The key is left out when a task has none.
 
    Both criteria fields are Paragraph fields, so each list is sent as a rich-text bullet list. The criteria are copied from `tasks.json`; the uploader never writes them.
 
@@ -34,7 +34,7 @@ Uploads the approved feature-cycle plan to Jira. It runs after the tasks decompo
 
 | Input | Placeholder | Required | Description |
 |-------|-------------|----------|-------------|
-| Upstream output | none (passed by the workflow) | ✓ | The evaluator's (or generator's) AgentOutput; gives the S3 run folder and `workflow_execution_id`. Units typed directly into the request are not accepted. |
+| Upstream output | none (passed by the workflow) | ✓ | The evaluator's (or generator's) AgentOutput; gives the S3 run folder and `workflow_execution_id`. Tasks typed directly into the request are not accepted. |
 
 Everything else is derived:
 
@@ -43,18 +43,18 @@ Everything else is derived:
 - **Custom field ids:** `customfield_10240` (Acceptance Criteria) and `customfield_10705` (Technical Criteria) are fixed for that site. Both fields are on the Task create screen in project AS (checked 2026-12-21).
 - **Jira writer version:** the attached Jira writer must be the version that sends `customfield_<id>` keys (on `main` since commit `fc72a04`). An older one drops them without an error.
 
-**Volume:** a cycle holds about 25 to 35 units, so an Epic with 7 Features creates about 200 Tasks in 7 Jira writer calls.
+**Volume:** a Feature usually has about 3 to 9 tasks, so an Epic with 7 Features creates about 30 to 60 Tasks in 7 Jira writer calls.
 
 ## Tools
 
 | AAVA tool | Calls | Purpose |
 |-----------|-------|---------|
 | `tool-L0-s3-files-reader` | 1 (retry 1) | Reads `tasks.json` and `task-breakdown.md` from the run folder |
-| `tool-L1-sfi-jira-linked-issue-writer-secrets-manager` | 1 per Feature, no retry | Creates each Work Unit as a Task and links it (Relates) to its Feature |
+| `tool-L1-sfi-jira-linked-issue-writer-secrets-manager` | 1 per Feature, no retry | Creates each task as a Jira Task and links it (Relates) to its Feature |
 
 ## Output
 
-- **Type:** `jira_task_upload_status` (schema 2.0). It uses the same envelope as `L0-jira-epic-formatter-and-uploader`: `input_summary`, then everything under `content.items`.
+- **Type:** `jira_task_upload_status` (schema 3.0). It uses the same envelope as `L0-jira-epic-formatter-and-uploader`: `input_summary`, then everything under `content.items`.
 - **Items:**
   - `agent_status` and `failure_reason`
   - `tool_call`, with `calls` and `fatal_features`

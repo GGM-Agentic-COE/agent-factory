@@ -3,22 +3,22 @@ spec_version: "1.0"
 artifact_type: agent
 metadata:
   name: L0-tasks-decomposer
-  version: "2.2.0"
+  version: "3.0.0"
   layer: L0
   phase: inception
   owner: agentic-ai-coe
   created: "2026-08-13"
 
 purpose:
-  description: "Reads an Epic from Jira, finds its Features, and plans each Feature as one five-day feature cycle of Work Units (strategy, design, build, test, review, ship), each with an owner role, agents, a day and an output, right-sized by tests T1 to T5."
+  description: "Reads an Epic from Jira, finds its Features, and decomposes each Feature into typed engineering tasks (frontend, backend, data, infra, devops, qa, design, documentation), each right-sized by checks T1 to T5, under the effort ceiling, and carrying its own tests."
   input: "A Confluence space key, a Jira Epic id and a product name; the Epic and its Features are read from Jira and <product-name>-solution-architecture from Confluence."
-  output: "tasks.json and task-breakdown.md saved to S3 at <product-name>/<workflow_execution_id>, plus the cycles, the Work Units (each under one Feature) and gaps in the AgentOutput items."
-  business_value: "Turns feature-level scope into the task board of each feature cycle, so design, build, test, review and ship can start without a manual breakdown pass."
+  output: "tasks.json and task-breakdown.md saved to S3 at <product-name>/<workflow_execution_id>; the AgentOutput items hold only a task index (each task under one Feature), totals and gaps."
+  business_value: "Turns feature-level scope into estimable, assignable engineering tasks with detailed acceptance and technical criteria, so development can start without a manual breakdown pass."
 
 prompt:
   ref: "prompts/L0-tasks-decomposer/instructions.md"
-  version: "2.2.0"
-  description: "Reads the solution architecture page by title and the Epic from Jira, keeps only children with real Feature content, builds each Feature's standard cycle plus the design and build units it needs, with acceptance criteria, technical criteria from the solution architecture, and testing and verification_ref per build unit, and saves task-breakdown.md and tasks.json to S3."
+  version: "3.0.0"
+  description: "Reads the example from GitHub, the solution architecture page by title and the Epic from Jira, keeps only children with real Feature content, decomposes each Feature into the task types it needs, with Given/when/then acceptance criteria, technical criteria from the solution architecture and testing lines per build task, and saves task-breakdown.md and tasks.json to S3."
 
 contract:
   input_schema: "$ref: schemas/agent-input-contract-schema.json"
@@ -36,8 +36,7 @@ contract:
     derived:
       solution_architecture_page_title: "<product-name>-solution-architecture"
       example: "GitHub, fixed: aava-skills / main / agents/L0-tasks-decomposer/examples"
-      max_unit_effort_hours: "8, unless the request text states another number"
-      cycle_build_capacity_hours: "48, unless the request text states another number"
+      max_task_effort_hours: "16, unless the request text states another number"
       s3_folder: "<product-name>/<workflow_execution_id>"
       workflow_execution_id: "generated new; this agent starts the run"
 
@@ -55,7 +54,7 @@ context:
     - gr-L2-tool-permissions
     - gr-L3-agent-rate-limit
   tools:
-    - tool-L0-github-reader-using-app   # reads the example Feature cycle from aava-skills / main / agents/L0-tasks-decomposer/examples
+    - tool-L0-github-reader-using-app   # reads the example task breakdown from aava-skills / main / agents/L0-tasks-decomposer/examples
     - tool-L0-confluence-reader-using-page-title   # reads <product-name>-solution-architecture from the space
     - tool-L0-jira-reader   # read-only: the Epic and its children, maxDepth 2
     - tool-L0-s3-writer     # saves task-breakdown.md and tasks.json to <product-name>/<workflow_execution_id>
@@ -67,6 +66,6 @@ quality:
   consistency_check: true
 
 versioning:
-  input_version: "2.0"
-  output_version: "2.0"
+  input_version: "3.0"
+  output_version: "3.0"
   instruction_hash: "sha256:pending"

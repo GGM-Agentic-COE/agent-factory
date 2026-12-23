@@ -2,11 +2,10 @@
 
 ## Purpose
 
-The tasks decomposer's self-check is light. This evaluator does the deeper check against Jira and the solution architecture. It asks three questions:
+The tasks decomposer's self-check is light. This evaluator does the deeper check against Jira and the solution architecture. It asks two questions:
 
 - **Is each Feature real?**
-- **Is each Feature's cycle complete?** The standard units are present, the conditional units appear exactly when they apply, there are no central-tier units, and the risk tier is right.
-- **Is each Work Unit right?** It is under a Feature and never the Epic, right-sized, placed correctly, and gated by design approval when it is a build unit. It is consistent with the architecture and its criteria and testing are correct.
+- **Is each task right?** It is under a Feature and never the Epic, its type is justified, it is right-sized and under the effort ceiling, its dependencies are right, it is consistent with the architecture, its criteria are detailed and traceable, and a build task carries its own tests.
 
 It fixes what is wrong in the generator's files in S3 and returns a verdict.
 
@@ -14,26 +13,24 @@ It fixes what is wrong in the generator's files in S3 and returns a verdict.
 
 1. Takes the run folder (`<product-name>/<workflow_execution_id>`) and ids from the generator's output.
 2. Reads `tasks.json` and `task-breakdown.md` from that folder with `tool-L0-s3-files-reader`.
+   - If one file is missing, it rebuilds it from the other.
+   - If both are missing, it fails with `SOURCE_UNAVAILABLE`. The generator's task index alone is never evaluated.
 3. Reads its rubric from GitHub, at a fixed location.
 4. Reads `<product-name>-solution-architecture` from Confluence with `tool-L0-confluence-reader-using-page-title`, using the product name and space key saved in `tasks.json`.
 5. Re-reads the Epic and its children with `tool-L0-jira-reader` and decides on its own which children are valid Features. A Feature that repeats another's Feature ID is accepted as a legitimate gap, never a reason to reject.
-6. Checks each Feature's cycle:
-   - the standard units by day
-   - the conditional units (data, integration, screen and platform design; contract verification)
-   - no integration or regression + NFR units
-   - the risk tier and design approver
-   - the capacity gap
-7. Checks every Work Unit:
-   - belongs to a valid Feature, never the Epic
-   - passes T1 to T5 and the 8-hour ceiling
-   - kind, layer, owner, agents and day are valid
-   - dependencies are right, and every build unit is blocked by design approval
-   - the citation resolves, the unit is in scope and its id is valid
-   - it is consistent with the solution architecture
-   - its acceptance criteria, technical criteria, testing and verification_ref are right
-8. Checks every valid Feature is covered, and that the two files agree.
-9. Applies every fix to both files: it inserts missing units, splits oversized ones and renumbers ids. It saves `task-evaluation.md` to the folder, and saves corrected `tasks.json` and `task-breakdown.md` over the originals when anything changed.
-10. Returns `approved`, `fixed_and_approved` or `rejected` with scores.
+6. Checks every task:
+   - It belongs to a valid Feature, never the Epic.
+   - Its type is justified. There is at most one qa task per Feature: the integration and NFR suite.
+   - It passes T1 to T5 and the 16-hour ceiling.
+   - Its dependencies are right.
+   - Its citation resolves, it is in scope and its id is valid.
+   - It is consistent with the solution architecture.
+   - Its acceptance criteria use Given/when/then for build tasks, with a failure or boundary case.
+   - Its technical criteria carry an Area and the right section.
+   - Its testing lines carry a tier.
+7. Checks every valid Feature is covered, and that the two files and the generator's index agree.
+8. Applies every fix to both files: it splits oversized tasks, moves or removes misplaced ones, and renumbers ids. It saves `task-evaluation.md` to the folder, and saves corrected `tasks.json` and `task-breakdown.md` over the originals when anything changed.
+9. Returns `approved`, `fixed_and_approved` or `rejected` with scores.
 
 It copies the generator's `workflow_execution_id`; it never makes a new one.
 
@@ -46,7 +43,7 @@ It copies the generator's `workflow_execution_id`; it never makes a new one.
 Everything else is derived:
 
 - The run folder comes from the generator's `artifacts[].storage.folder`.
-- The Epic key, product name, Confluence space key and unit effort ceiling come from `tasks.json`. The ceiling defaults to 8 hours.
+- The Epic key, product name, Confluence space key and task effort ceiling come from `tasks.json`. The ceiling defaults to 16 hours.
 - The rubric is read from a fixed GitHub location.
 
 If the solution architecture page or the rubric can't be read, the run fails with `REFERENCE_UNAVAILABLE`.
@@ -67,9 +64,8 @@ Nothing is attached on AAVA. The rubric is read from GitHub at a fixed location:
 
 ## Output
 
-- **Type:** `task_breakdown_evaluation` (schema 2.0)
+- **Type:** `task_breakdown_evaluation` (schema 3.0)
 - **Items:**
-  - `cycle_checks[]`
   - `verification_results[]`
   - `feature_coverage[]`
   - `children_skipped[]`
@@ -82,7 +78,7 @@ Nothing is attached on AAVA. The rubric is read from GitHub at a fixed location:
   - consistency
   - citation
   - architecture alignment
-  - cycle completeness
+  - sizing
 - **Artifacts in S3 (same run folder):** `task-evaluation.md` always; corrected `tasks.json` and `task-breakdown.md` when fixed.
 - **Status:** `success`, `partial` or `failed`.
   - `partial`: the report was not saved.
